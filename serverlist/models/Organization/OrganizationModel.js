@@ -8,20 +8,23 @@ const organizationSchema = new mongoose.Schema(
   {
     name: multilingualRequired,
 
-    parentOrg: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "OrganizationModel",
-    },
     description: multilingualOptional,
-    status: {
-      type: String,
-      enum: ["active", "inactive"],
-      default: "active",
-    },
     isBranch: {
       type: String,
       enum: ["yes", "no"],
       default: "no",
+    },
+    parentOrg: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationModel",
+      required: function () {
+        return this.isBranch === "yes";
+      },
+    },
+    status: {
+      type: String,
+      enum: ["active", "inactive"],
+      default: "active",
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -36,7 +39,7 @@ const organizationSchema = new mongoose.Schema(
 );
 
 organizationSchema.index({ parentOrg: 1 });
-organizationSchema.index({ "name.en": 1, "name.am": 1 });
+organizationSchema.index({ "name.en": 1, "name.am": 1 }, { unique: true });
 
 const OrganizationModel = mongoose.model(
   "OrganizationModel",

@@ -4,6 +4,19 @@ const {
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
 
+
+// const addressSchema = new Schema(
+//   {
+//     region: multilingualOptional,
+//     zone: multilingualOptional, // or sub-city for Addis Ababa
+//     woreda: multilingualOptional,
+//     kebele: multilingualOptional,
+//     city: multilingualOptional,
+//     details: multilingualOptional, // house number, landmark
+//   },
+//   { _id: false },
+// );
+
 const personSchema = new mongoose.Schema(
   {
     tenantIds: {
@@ -14,6 +27,10 @@ const personSchema = new mongoose.Schema(
         },
       ],
       default: [],
+    },
+    id_number: {
+      type: String,
+      required: true,
     },
     name: multilingualRequired,
     namewithTitle: multilingualOptional,
@@ -33,8 +50,11 @@ const personSchema = new mongoose.Schema(
       enum: ["male", "female"],
       required: true,
     },
-    dateOfBirth: Date,
-    address: multilingualOptional,
+    dateOfBirth: {
+      type: Date,
+      required: true,
+    },
+    address: multilingualOptional, // according to my opinion it is better to make it required if possible , all woreda, zone etc
     profilePictureAssetId: {
       type: String,
       trim: true,
@@ -61,6 +81,14 @@ personSchema.index(
   {
     unique: true,
     name: "person_email_unique",
+  },
+);
+
+personSchema.index(
+  { id_number: 1 },
+  {
+    unique: true,
+    name: "person_id_number_unique",
   },
 );
 

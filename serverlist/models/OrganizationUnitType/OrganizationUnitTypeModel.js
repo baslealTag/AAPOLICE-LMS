@@ -37,14 +37,18 @@ const organizationUnitTypeSchema = new mongoose.Schema(
 );
 
 organizationUnitTypeSchema.index(
-  {
-    tenantId: 1,
-    name: 1,
-  },
+  { tenantId: 1, "name.en": 1 },
   {
     unique: true,
   },
 );
+organizationUnitTypeSchema.index(
+  { tenantId: 1, "name.am": 1 },
+  {
+    unique: true,
+  },
+);
+
 
 const OrganizationUnitTypeModel = mongoose.model(
   "OrganizationUnitTypeModel",

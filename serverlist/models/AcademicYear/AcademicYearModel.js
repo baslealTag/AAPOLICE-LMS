@@ -29,7 +29,12 @@ const academicYearSchema = new mongoose.Schema(
       ref: "OrganizationUnitModel",
     },
     studyModeIds: {
-      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "StudyModeModel" }],
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "StudyModeModel"
+        }
+      ],
       default: [],
     },
     academicLevelIds: {

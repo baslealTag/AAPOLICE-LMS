@@ -10,10 +10,10 @@ const studentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "PersonModel",
     },
-    profilePictureAssetId: {
-      type: String,
-      trim: true,
-    }, // Profile picture media upload path.
+    // profilePictureAssetId: { // duplication already have this on personModel
+    //   type: String,
+    //   trim: true,
+    // }, // Profile picture media upload path.
     sourceSystem: {
       type: String,
       trim: true,
