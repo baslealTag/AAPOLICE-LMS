@@ -4,134 +4,68 @@ const {
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
 
-
-// const addressSchema = new Schema(
-//   {
-//     region: multilingualOptional,
-//     zone: multilingualOptional, // or sub-city for Addis Ababa
-//     woreda: multilingualOptional,
-//     kebele: multilingualOptional,
-//     city: multilingualOptional,
-//     details: multilingualOptional, // house number, landmark
-//   },
-//   { _id: false },
-// );
+const addressSchema = new mongoose.Schema(
+  {
+    region: multilingualOptional,
+    city: multilingualOptional,
+    zone: multilingualOptional, // Zone or sub-city, depending on locality
+    woreda: multilingualOptional,
+    kebele: multilingualOptional,
+    details: multilingualOptional,
+  },
+  { _id: false },
+);
 
 const personSchema = new mongoose.Schema(
   {
-    tenantIds: {
-      type: [
-        {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "OrganizationModel",
-        },
-      ],
-      default: [],
-    },
-    id_number: {
+    name: multilingualRequired, // question: What is two or more persons have same full name is it possible? is not how we control?
+    personalTitle: multilingualOptional, // e.g., Dr.; not a job title
+
+    personalPhone: {
       type: String,
-      required: true,
-    },
-    name: multilingualRequired,
-    namewithTitle: multilingualOptional,
-    phoneNumbers: {
-      type: String,
-      required: true,
       trim: true,
     },
-    email: {
-      type: String,
-      lowercase: true,
-      trim: true,
-      required: true,
-    },
+
     gender: {
       type: String,
       enum: ["male", "female"],
-      required: true,
     },
+
     dateOfBirth: {
       type: Date,
-      required: true,
+      required: true
     },
-    address: multilingualOptional, // according to my opinion it is better to make it required if possible , all woreda, zone etc
+
+    address: {
+      type: addressSchema,
+      default: undefined,
+    },
+
     profilePictureAssetId: {
       type: String,
       trim: true,
-    }, // Shared person profile-picture media upload path.
+    },
     signature: {
       type: String,
       trim: true,
     }, // Base64-encoded personal or student signature image/data URL.
-    status: {
-      type: String,
-      enum: ["active", "inactive"],
-      default: "active",
-    },
-    createdBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "UserModel",
-    },
   },
-  { timestamps: true, optimisticConcurrency: true },
-);
-
-personSchema.index(
-  { email: 1 },
   {
-    unique: true,
-    name: "person_email_unique",
+    timestamps: true,
+    optimisticConcurrency: true,
   },
 );
 
-personSchema.index(
-  { id_number: 1 },
-  {
-    unique: true,
-    name: "person_id_number_unique",
-  },
-);
-
-personSchema.index(
-  { phoneNumbers: 1 },
-  {
-    name: "person_phone_lookup",
-  },
-);
-
+// Keep these for name sorting and cursor pagination.
+// They do not scope queries to an organization.
 personSchema.index(
   { "name.en": 1, _id: 1 },
-  {
-    name: "person_name_en_search",
-  },
+  { name: "person_name_en_sort" },
 );
 
 personSchema.index(
   { "name.am": 1, _id: 1 },
-  {
-    name: "person_name_am_search",
-  },
+  { name: "person_name_am_sort" },
 );
 
-personSchema.index(
-  { tenantIds: 1, "name.en": 1, _id: 1 },
-  { name: "person_tenant_name_en_search" },
-);
-
-personSchema.index(
-  { tenantIds: 1, "name.am": 1, _id: 1 },
-  { name: "person_tenant_name_am_search" },
-);
-
-personSchema.index(
-  { tenantIds: 1, email: 1 },
-  { name: "person_tenant_email_lookup" },
-);
-
-personSchema.index(
-  { tenantIds: 1, phoneNumbers: 1 },
-  { name: "person_tenant_phone_lookup" },
-);
-
-const PersonModel = mongoose.model("PersonModel", personSchema);
-module.exports = PersonModel;
+module.exports = mongoose.model("PersonModel", personSchema);
