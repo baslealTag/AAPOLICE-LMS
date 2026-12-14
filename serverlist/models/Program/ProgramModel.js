@@ -9,8 +9,9 @@ const programSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
-    code: { type: String, trim: true, lowercase: true },
+    code: { type: String, trim: true, lowercase: true, required: true },
     name: multilingualRequired,
     academicLevels: [
       // TVET, Undergraduate, Graduate, Postgraduate, etc.
@@ -21,7 +22,6 @@ const programSchema = new mongoose.Schema(
       },
     ],
     programType: {
-      // Fast-track, Regular, Part-time, etc.
       type: mongoose.Schema.Types.ObjectId,
       ref: "ProgramTypeModel",
       required: true,

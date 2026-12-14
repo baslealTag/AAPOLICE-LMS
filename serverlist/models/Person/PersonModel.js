@@ -4,8 +4,21 @@ const {
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
 
+const addressSchema = new mongoose.Schema(
+  {
+    region: multilingualOptional,
+    city: multilingualOptional,
+    zone: multilingualOptional, // Zone or sub-city, depending on locality
+    woreda: multilingualOptional,
+    kebele: multilingualOptional,
+    details: multilingualOptional,
+  },
+  { _id: false },
+);
+
 const personSchema = new mongoose.Schema(
   {
+    // when he start to register fetch his info in this model by phone or email if found push this tenant in this array not create new row.
     tenantIds: {
       type: [
         {
@@ -16,11 +29,19 @@ const personSchema = new mongoose.Schema(
       default: [],
     },
     name: multilingualRequired,
-    namewithTitle: multilingualOptional,
+    personalTitle: multilingualOptional,
     phoneNumbers: {
       type: String,
       required: true,
       trim: true,
+    },
+    fyadaNumber: {
+      type: String,
+      required: true,
+    },
+    faydaVerifiedAt: {
+      type: Date,
+      default: null,
     },
     email: {
       type: String,
@@ -33,34 +54,53 @@ const personSchema = new mongoose.Schema(
       enum: ["male", "female"],
       required: true,
     },
-    dateOfBirth: Date,
-    address: multilingualOptional,
+    dateOfBirth: {
+      type: Date,
+      required: true,
+    },
+    address: {
+      type: addressSchema,
+      default: null,
+    },
+
     profilePictureAssetId: {
       type: String,
       trim: true,
-    }, // Shared person profile-picture media upload path.
+    },
     signature: {
       type: String,
       trim: true,
     }, // Base64-encoded personal or student signature image/data URL.
-    status: {
-      type: String,
-      enum: ["active", "inactive"],
-      default: "active",
-    },
-    createdBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "UserModel",
-    },
+    // suggestion remove the status
+    // status: {
+    //   type: String,
+    //   enum: ["active", "inactive"],
+    //   default: "active",
+    // },
   },
-  { timestamps: true, optimisticConcurrency: true },
+
+  {
+    timestamps: true,
+    optimisticConcurrency: true,
+  },
 );
+
+// Keep these for name sorting and cursor pagination.
+// They do not scope queries to an organization.
 
 personSchema.index(
   { email: 1 },
   {
     unique: true,
     name: "person_email_unique",
+  },
+);
+
+personSchema.index(
+  { fyadaNumber: 1 },
+  {
+    unique: true,
+    name: "person_fyadaNumber_unique",
   },
 );
 
@@ -105,5 +145,4 @@ personSchema.index(
   { name: "person_tenant_phone_lookup" },
 );
 
-const PersonModel = mongoose.model("PersonModel", personSchema);
-module.exports = PersonModel;
+module.exports = mongoose.model("PersonModel", personSchema);

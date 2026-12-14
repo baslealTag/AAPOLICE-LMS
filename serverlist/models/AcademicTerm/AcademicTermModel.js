@@ -9,19 +9,21 @@ const academicTermSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     academicYearId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicYearModel",
+      required: true,
     },
-    code: { type: String, trim: true, lowercase: true }, // AY2023-2024-T1, AY2023-2024-T2, etc.
+    code: { type: String, trim: true, lowercase: true, required: true }, // AY2023-2024-T1, AY2023-2024-T2, etc.
     name: multilingualRequired, // Academic Year 2023-2024 Term 1, Academic Year 2023-2024 Term 2, etc.
     description: multilingualOptional,
     isRegular: { type: String, enum: ["yes", "no"], default: "yes" },
-    regularTermNumber: Number, // 1, 2, 3, etc. for regular terms. Null for non-regular terms.
+    regularTermNumber: Number, // 1, 2, 3, etc. for regular terms. Null for non-regular terms. // depending on the regularTermCount on AcadamicYearModel
     startDate: Date,
-    // Exclusive end of the academic term.
-    endDate: Date,
+    // Exclusive end of the academic term. Depending on academic start date
+    endDate: Date, // Depending on acadamic end date
     events: {
       type: [
         new mongoose.Schema({

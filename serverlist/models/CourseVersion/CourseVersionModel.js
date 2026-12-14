@@ -9,6 +9,7 @@ const courseVersionSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     courseId: { type: mongoose.Schema.Types.ObjectId, ref: "CourseModel" },
     version: { type: Number, default: 1 },

@@ -9,18 +9,21 @@ const academicYearSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     calendarCode: {
-      // regular_main or evening_main
+      // regular_main or evening_main, extention , online
       type: String,
       trim: true,
       lowercase: true,
-    },
+      required: true,
+    }, // calander code does it need schema?
     code: {
       // AY2023-2024, AY2024-2025, etc.
       type: String,
       trim: true,
       lowercase: true,
+      required: true,
     },
     name: multilingualRequired, // Academic Year 2023-2024, Academic Year 2024-2025, etc.
     description: multilingualOptional,

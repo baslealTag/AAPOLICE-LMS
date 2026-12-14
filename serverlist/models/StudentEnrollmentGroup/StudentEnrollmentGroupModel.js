@@ -5,10 +5,12 @@ const studentEnrollmentGroupSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
+      required: true,
     },
     groupTypeId: {
       // fast-track, dual-degree, concurrent study etc.

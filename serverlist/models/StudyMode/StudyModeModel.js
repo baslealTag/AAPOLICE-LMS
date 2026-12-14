@@ -9,6 +9,7 @@ const studyModeSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     name: multilingualRequired, // regular, extension, evening, weekend, online, etc.
     description: multilingualOptional,

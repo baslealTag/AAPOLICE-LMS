@@ -3,6 +3,10 @@ const { multilingualRequired } = require("../../utils/Language/multilingual");
 
 const groupSchema = new mongoose.Schema(
   {
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationModel",
+    },
     name: multilingualRequired,
     lstOfPrms: [
       {
@@ -18,7 +22,7 @@ const groupSchema = new mongoose.Schema(
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
-      default: null,
+      required: true,
     },
   },
   {

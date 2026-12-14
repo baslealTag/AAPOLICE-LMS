@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       select: false,
     },
+
     status: {
       type: String,
       enum: ["active", "inactive"],

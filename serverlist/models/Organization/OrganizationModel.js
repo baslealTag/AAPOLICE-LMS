@@ -36,6 +36,9 @@ const organizationSchema = new mongoose.Schema(
 );
 
 organizationSchema.index({ parentOrg: 1 });
+organizationSchema.index({ status: 1 });
+organizationSchema.index({ isBranch: 1 });
+
 organizationSchema.index({ "name.en": 1, "name.am": 1 });
 
 const OrganizationModel = mongoose.model(

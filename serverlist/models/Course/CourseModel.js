@@ -1,12 +1,16 @@
 const mongoose = require("mongoose");
+const { multilingualRequired } = require("../../utils/Language/multilingual");
 
 const courseSchema = new mongoose.Schema(
   {
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
+
     code: { type: String, trim: true, lowercase: true }, // CSE101, MATH201, etc. It's commonly known as the course code or course number.
+    description: multilingualOptional,
     organizationUnitId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationUnitModel",

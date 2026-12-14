@@ -5,14 +5,17 @@ const studentIdentifierSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
+      required: true,
     },
     studentNumber: {
       type: String,
       trim: true,
+      required: true,
     },
     numberPolicy: {
       type: String,

@@ -15,13 +15,14 @@ const permissionCategorySchema = new mongoose.Schema(
   },
 );
 
-permissionCategorySchema.index({ createdAt: 1 });
-permissionCategorySchema.index({ createdAt: -1 });
-permissionCategorySchema.index({ createdBy: 1, createdAt: -1 });
+// English and Amharic names are each unique across the catalog.
+permissionCategorySchema.index({ "name.en": 1 }, { unique: true });
 
-permissionCategorySchema.index({ createdAt: 1, _id: 1 });
-permissionCategorySchema.index({ "name.en": 1, createdAt: -1, _id: -1 });
-permissionCategorySchema.index({ "name.am": 1, createdAt: -1, _id: -1 });
+permissionCategorySchema.index({ "name.am": 1 }, { unique: true });
+
+// Stable pagination by creation date, with _id as the tie-breaker.
+// Supports newest-first and oldest-first listing.
+permissionCategorySchema.index({ createdAt: -1, _id: -1 });
 
 const PermissionCategoryModel = mongoose.model(
   "PermissionCategoryModel",
