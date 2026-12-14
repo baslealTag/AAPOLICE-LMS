@@ -10,10 +10,7 @@ const studentProgramPlacementSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentProgramEnrollmentModel",
     },
-    programId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "ProgramModel",
-    },
+
     curriculumVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CurriculumVersionModel",

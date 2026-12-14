@@ -9,6 +9,7 @@ const registrationCampaignSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
+      required: true,
     },
     code: { type: String, trim: true, lowercase: true },
     version: { type: Number, default: 1 },
