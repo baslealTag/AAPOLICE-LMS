@@ -55,7 +55,7 @@ module.exports = {
   WorkflowDefinitionModel: require("./WorkflowDefinition/WorkflowDefinitionModel"),
   WorkflowInstanceModel: require("./WorkflowInstance/WorkflowInstanceModel"),
   WorkflowTaskModel: require("./WorkflowTask/WorkflowTaskModel"),
-  // Batches 4-7: admission, delivery, registration, timetables and attendance.
+  // Batches 4-8A: admission, delivery, registration, attendance and e-learning courses.
   AdmissionApplicationModel: require("./AdmissionApplication/AdmissionApplicationModel"),
   InitialStudentRegistrationModel: require("./InitialStudentRegistration/InitialStudentRegistrationModel"),
   RegistrationExceptionRequestModel: require("./RegistrationExceptionRequest/RegistrationExceptionRequestModel"),
@@ -70,4 +70,7 @@ module.exports = {
   TimetableEntryModel: require("./TimetableEntry/TimetableEntryModel"),
   ClassSessionModel: require("./ClassSession/ClassSessionModel"),
   AttendanceRecordModel: require("./AttendanceRecord/AttendanceRecordModel"),
+  ELearningCourseModel: require("./ELearningCourse/ELearningCourseModel"),
+  CourseTeachingPlanModel: require("./CourseTeachingPlan/CourseTeachingPlanModel"),
+  CourseLearningMaterialModel: require("./CourseLearningMaterial/CourseLearningMaterialModel"),
 };
