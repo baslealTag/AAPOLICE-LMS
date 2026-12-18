@@ -5,9 +5,8 @@ const studentProgramEnrollmentSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
-      required: true,
     },
-    // studentId: { type: mongoose.Schema.Types.ObjectId, ref: "StudentModel" }, // populate from student identifier
+    studentId: { type: mongoose.Schema.Types.ObjectId, ref: "StudentModel" },
     studentIdentifierId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentIdentifierModel",

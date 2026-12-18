@@ -1,0 +1,207 @@
+const mongoose = require("mongoose");
+const {
+  multilingualRequired,
+  multilingualOptional,
+} = require("../../utils/Language/multilingual");
+
+// One revision of a question. familyId groups revisions. A published revision
+// is never edited: a change creates version + 1.
+const questionSchema = new mongoose.Schema(
+  {
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationModel",
+      required: true,
+    },
+    bankId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "QuestionBankModel",
+    },
+    familyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "QuestionModel",
+    }, // First revision's _id.
+    version: { type: Number, default: 1 },
+    previousVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "QuestionModel",
+    },
+    questionTypeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "QuestionTypeModel",
+    },
+    typeCode: { type: String, trim: true, lowercase: true }, // Copied for filtering.
+    stem: multilingualRequired,
+    stemFilePaths: { type: [{ type: String, trim: true }], default: [] },
+    // Option and blank _ids are stable inside a revision; responses store them.
+    options: {
+      type: [
+        new mongoose.Schema({
+          label: multilingualRequired,
+          filePath: { type: String, trim: true }, // Option image upload path.
+        }),
+      ],
+      default: [],
+    },
+    blanks: {
+      type: [
+        new mongoose.Schema({
+          label: multilingualOptional,
+        }),
+      ],
+      default: [],
+    },
+    configuration: {
+      type: new mongoose.Schema(
+        {
+          minSelections: Number,
+          maxSelections: Number,
+          shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },
+          maxWords: Number,
+          allowedMimeTypes: {
+            type: [{ type: String, trim: true }],
+            default: [],
+          },
+          maxFiles: Number,
+          maxFileSizeBytes: Number,
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    // Private: never part of a student payload unless released by the assessment.
+    answerKey: {
+      type: new mongoose.Schema(
+        {
+          correctOptionIds: {
+            type: [mongoose.Schema.Types.ObjectId],
+            default: [],
+          },
+          correctBoolean: Boolean,
+          blankAnswers: {
+            type: [
+              new mongoose.Schema(
+                {
+                  blankId: mongoose.Schema.Types.ObjectId, // Embedded blanks._id; no ref.
+                  acceptedValues: {
+                    type: [{ type: String, trim: true }],
+                    default: [],
+                  },
+                  caseSensitive: {
+                    type: String,
+                    enum: ["yes", "no"],
+                    default: "no",
+                  },
+                  numericTolerance: Number,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+        },
+        { _id: false },
+      ),
+      select: false,
+    },
+    rubric: {
+      type: [
+        new mongoose.Schema({
+          criterion: multilingualRequired,
+          maxMarks: Number,
+          levels: {
+            type: [
+              new mongoose.Schema(
+                {
+                  label: { type: String, trim: true },
+                  marks: Number,
+                  description: multilingualOptional,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+        }),
+      ],
+      select: false,
+    },
+    // Worked solution.
+    explanation: {
+      type: new mongoose.Schema(multilingualOptional, { _id: false }),
+      select: false,
+    },
+    defaultMarks: Number,
+    scoring: {
+      type: new mongoose.Schema(
+        {
+          partialCredit: {
+            type: String,
+            enum: ["none", "proportional"],
+            default: "none",
+          },
+          negativeMarksPerWrong: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    gradingMode: { type: String, enum: ["automatic", "manual"] },
+    difficulty: { type: String, enum: ["easy", "medium", "hard"] },
+    tags: {
+      type: [{ type: String, trim: true, lowercase: true }],
+      default: [],
+    },
+    courseIds: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "CourseModel",
+        },
+      ],
+      default: [],
+    },
+    // A learning outcome lives inside one CourseVersion, so the version is stored
+    // with the embedded outcome _id to keep the pair resolvable.
+    learningOutcomes: {
+      type: [
+        new mongoose.Schema(
+          {
+            courseVersionId: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: "CourseVersionModel",
+            },
+            learningOutcomeId: mongoose.Schema.Types.ObjectId, // Embedded CourseVersion learningOutcomes._id; no ref.
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    status: {
+      type: String,
+      enum: ["draft", "published", "retired"],
+      default: "draft",
+    },
+    publishedAt: Date,
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserModel",
+    },
+  },
+  { timestamps: true, optimisticConcurrency: true },
+);
+
+questionSchema.index(
+  { tenantId: 1, familyId: 1, version: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { familyId: { $type: "objectId" } },
+  },
+);
+questionSchema.index({ tenantId: 1, bankId: 1, status: 1, typeCode: 1 });
+questionSchema.index({ tenantId: 1, bankId: 1, tags: 1 });
+questionSchema.index({ tenantId: 1, courseIds: 1, status: 1 });
+
+const QuestionModel = mongoose.model("QuestionModel", questionSchema);
+module.exports = QuestionModel;

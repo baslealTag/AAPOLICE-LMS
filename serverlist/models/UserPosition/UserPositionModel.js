@@ -1,25 +1,13 @@
 const mongoose = require("mongoose");
 const { multilingualRequired } = require("../../utils/Language/multilingual");
 
-const buildMultilingualLines = (languages) => {
-  const output = {};
-
-  for (const lang of Object.keys(languages)) {
-    output[lang] = {
-      type: Number,
-      required: true,
-    };
-  }
-
-  return output;
-};
 const userPositionSchema = new mongoose.Schema(
   {
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
     },
-    userId: {
+    userID: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
     },
@@ -28,10 +16,7 @@ const userPositionSchema = new mongoose.Schema(
       ref: "OrganizationUnitModel",
     },
     name: multilingualRequired, // e.g. Electrical Engineering Department Head, Computer Science Professor, etc.
-    officialTitle: {
-      title: multilingualRequired,
-      lines: buildMultilingualLines(multilingualRequired),
-    }, // e.g. Head of Electrical Engineering Department, Professor of Computer Science, etc.
+    officialTitle: multilingualRequired, // e.g. Head of Electrical Engineering Department, Professor of Computer Science, etc.
     startDate: {
       type: Date,
     },
@@ -88,23 +73,7 @@ const userPositionSchema = new mongoose.Schema(
   },
   { timestamps: true, optimisticConcurrency: true },
 );
-userPositionSchema.index(
-  { tenantId: 1, "name.en": 1 },
-  {
-    unique: true,
-    name: "user_position_active_tenant_name_en_unique",
-    partialFilterExpression: { status: "active" },
-  },
-);
 
-userPositionSchema.index(
-  { tenantId: 1, "name.am": 1 },
-  {
-    unique: true,
-    name: "user_position_active_tenant_name_am_unique",
-    partialFilterExpression: { status: "active" },
-  },
-);
 userPositionSchema.index({
   tenantId: 1,
   personId: 1,

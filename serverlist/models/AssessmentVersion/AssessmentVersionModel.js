@@ -1,0 +1,219 @@
+const mongoose = require("mongoose");
+const {
+  multilingual,
+  multilingualOptional,
+} = require("../../utils/Language/multilingual");
+
+const releaseRule = {
+  type: String,
+  enum: ["after_submission", "after_grading", "at_date", "never"],
+  default: "after_grading",
+};
+
+// Immutable once published; a correction creates a new version.
+const assessmentVersionSchema = new mongoose.Schema(
+  {
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationModel",
+      required: true,
+    },
+    assessmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AssessmentModel",
+    },
+    version: { type: Number, default: 1 },
+    previousVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AssessmentVersionModel",
+    },
+    instructions: multilingualOptional,
+    instructionFilePaths: {
+      type: [{ type: String, trim: true }],
+      default: [],
+    },
+    // The automatic _id is the slot id used by attempts and responses.
+    items: {
+      type: [
+        new mongoose.Schema({
+          sequence: Number,
+          kind: { type: String, enum: ["question", "pool", "task"] },
+          questionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "QuestionModel",
+          }, // Exact revision.
+          pool: {
+            type: new mongoose.Schema(
+              {
+                bankId: {
+                  type: mongoose.Schema.Types.ObjectId,
+                  ref: "QuestionBankModel",
+                },
+                tags: {
+                  type: [{ type: String, trim: true, lowercase: true }],
+                  default: [],
+                },
+                difficulty: { type: String, enum: ["easy", "medium", "hard"] },
+                drawCount: Number,
+              },
+              { _id: false },
+            ),
+            default: undefined,
+          }, // Random draw at attempt start.
+          taskPrompt: multilingual, // Required by controllers for task items.
+          taskResponseShape: {
+            type: String,
+            enum: ["text", "files", "text_and_files"],
+          },
+          marks: Number, // Per drawn question for a pool.
+          gradingMode: { type: String, enum: ["automatic", "manual"] },
+          required: { type: String, enum: ["yes", "no"], default: "yes" },
+        }),
+      ],
+      default: [],
+    },
+    totalMarks: Number, // System-calculated from items.
+    passingMarks: Number,
+    shuffleItems: { type: String, enum: ["yes", "no"], default: "no" },
+    shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },
+    // Availability, due date and time limit are separate concepts.
+    timing: {
+      type: new mongoose.Schema(
+        {
+          availableFrom: Date,
+          availableUntil: Date,
+          dueAt: Date,
+          timeLimitMinutes: Number,
+          autoSubmitOnExpiry: {
+            type: String,
+            enum: ["yes", "no"],
+            default: "yes",
+          },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    lateSubmission: {
+      type: new mongoose.Schema(
+        {
+          allowed: { type: String, enum: ["yes", "no"], default: "no" },
+          acceptUntil: Date,
+          penaltyPercentPerDay: { type: Number, default: 0 },
+          maxPenaltyPercent: { type: Number, default: 100 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    attempts: {
+      type: new mongoose.Schema(
+        {
+          maximumAttempts: { type: Number, default: 1 },
+          selection: {
+            type: String,
+            enum: ["best", "latest", "first", "average"],
+            default: "best",
+          },
+          cooldownMinutes: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    submission: {
+      type: new mongoose.Schema(
+        {
+          allowedMimeTypes: {
+            type: [{ type: String, trim: true }],
+            default: [],
+          },
+          maxFiles: Number,
+          maxFileSizeBytes: Number,
+          maxWords: Number,
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    visibility: {
+      type: new mongoose.Schema(
+        {
+          marks: releaseRule,
+          marksReleaseAt: Date,
+          feedback: releaseRule,
+          feedbackReleaseAt: Date,
+          correctAnswers: { ...releaseRule, default: "never" },
+          correctAnswersReleaseAt: Date,
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    audience: {
+      type: new mongoose.Schema(
+        {
+          // Empty = every enrolled student of the offering.
+          classGroupIds: {
+            type: [
+              {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "StudentClassGroupModel",
+              },
+            ],
+            default: [],
+          },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    accessCodeHash: { type: String, trim: true, select: false }, // Optional exam code.
+    workflowDefinitionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WorkflowDefinitionModel",
+    },
+    workflowInstanceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WorkflowInstanceModel",
+    },
+    status: {
+      type: String,
+      enum: [
+        "draft",
+        "pending_approval",
+        "published",
+        "superseded",
+        "withdrawn",
+      ],
+      default: "draft",
+    },
+    publishedAt: Date,
+    publishedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserModel",
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserModel",
+    },
+  },
+  { timestamps: true, optimisticConcurrency: true },
+);
+
+assessmentVersionSchema.index(
+  { tenantId: 1, assessmentId: 1, version: 1 },
+  { unique: true },
+);
+assessmentVersionSchema.index({ tenantId: 1, assessmentId: 1, status: 1 });
+assessmentVersionSchema.index({
+  tenantId: 1,
+  "timing.availableFrom": 1,
+  status: 1,
+});
+
+const AssessmentVersionModel = mongoose.model(
+  "AssessmentVersionModel",
+  assessmentVersionSchema,
+);
+module.exports = AssessmentVersionModel;

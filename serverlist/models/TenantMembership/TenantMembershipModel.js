@@ -5,7 +5,6 @@ const tenantMembershipSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
-      required: true,
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,

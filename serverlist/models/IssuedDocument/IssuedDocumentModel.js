@@ -75,6 +75,45 @@ const issuedDocumentSchema = new mongoose.Schema(
     recordSnapshot: {
       type: mongoose.Schema.Types.Mixed,
     },
+    // Registration slips (documentType "registration_slip").
+    termRegistrationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentTermRegistrationModel",
+    },
+    academicTermId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AcademicTermModel",
+    },
+    // Typed snapshot of the finalized enrolled courses; recordSnapshot stays
+    // for other document types.
+    registrationSlip: {
+      type: new mongoose.Schema(
+        {
+          finalizedAt: Date,
+          totalCredits: Number,
+          courses: {
+            type: [
+              new mongoose.Schema(
+                {
+                  studentCourseRegistrationId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "StudentCourseRegistrationModel",
+                  },
+                  courseCode: { type: String, trim: true },
+                  courseName: multilingual,
+                  credits: Number,
+                  sectionLabel: { type: String, trim: true },
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     signatories: {
       type: [
         new mongoose.Schema(
@@ -90,6 +129,34 @@ const issuedDocumentSchema = new mongoose.Schema(
             name: multilingual,
             officialTitle: multilingual,
             signatureHash: {
+              type: String,
+              trim: true,
+            },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    // Stamps placed on this document, copied at issuance like signatories,
+    // so a later stamp change or deactivation does not alter an issued document.
+    stamps: {
+      type: [
+        new mongoose.Schema(
+          {
+            stampId: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: "StampModel",
+            },
+            stampType: {
+              type: String,
+              enum: ["letter", "attachment", "other"],
+            },
+            stamp: {
+              type: String,
+              trim: true,
+            }, // Stamp image snapshot copied from Stamp.stamp at issuance.
+            stampHash: {
               type: String,
               trim: true,
             },
@@ -136,6 +203,24 @@ issuedDocumentSchema.index({
   issuedAt: -1,
 });
 issuedDocumentSchema.index({ tenantId: 1, replacesId: 1 });
+// One current slip per term registration; add/drop supersedes it via replacesId.
+issuedDocumentSchema.index(
+  { tenantId: 1, termRegistrationId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      termRegistrationId: { $type: "objectId" },
+      documentType: "registration_slip",
+      status: "current",
+    },
+  },
+);
+issuedDocumentSchema.index({
+  tenantId: 1,
+  academicTermId: 1,
+  documentType: 1,
+  status: 1,
+});
 
 const IssuedDocumentModel = mongoose.model(
   "IssuedDocumentModel",

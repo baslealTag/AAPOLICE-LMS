@@ -1,5 +1,8 @@
 const mongoose = require("mongoose");
-const { multilingualRequired } = require("../../utils/Language/multilingual");
+const {
+  multilingualRequired,
+  multilingualOptional,
+} = require("../../utils/Language/multilingual");
 
 const courseSchema = new mongoose.Schema(
   {

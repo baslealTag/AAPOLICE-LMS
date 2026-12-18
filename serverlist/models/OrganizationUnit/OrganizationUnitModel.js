@@ -9,7 +9,6 @@ const organizationUnitSchema = new mongoose.Schema(
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationModel",
-      required: true,
     },
     name: multilingualRequired, // Engineering College, Social Science College, Computer Science Department, etc.
     typeId: {
@@ -37,9 +36,11 @@ const organizationUnitSchema = new mongoose.Schema(
 );
 
 organizationUnitSchema.index(
-  { tenantId: 1, parentId: 1, "name.en": 1 },
   {
-    name: "uniq_active_sibling_name",
+    tenantId: 1,
+    name: 1,
+  },
+  {
     unique: true,
   },
 );
