@@ -48,6 +48,7 @@ module.exports = {
   PermissionModel: require("./Permission/PermissionModel"),
   PersonModel: require("./Person/PersonModel"),
   StaffAccessModel: require("./StaffAccess/StaffAccessModel"),
+  StampModel: require("./Stamp/StampModel"),
   StudentModel: require("./Student/StudentModel"),
   TenantMembershipModel: require("./TenantMembership/TenantMembershipModel"),
   UserPositionModel: require("./UserPosition/UserPositionModel"),
@@ -55,7 +56,7 @@ module.exports = {
   WorkflowDefinitionModel: require("./WorkflowDefinition/WorkflowDefinitionModel"),
   WorkflowInstanceModel: require("./WorkflowInstance/WorkflowInstanceModel"),
   WorkflowTaskModel: require("./WorkflowTask/WorkflowTaskModel"),
-  // Batches 4-8A: admission, delivery, registration, attendance and e-learning courses.
+  // Batches 4-8: admission, delivery, registration, attendance, e-learning and assessment.
   AdmissionApplicationModel: require("./AdmissionApplication/AdmissionApplicationModel"),
   InitialStudentRegistrationModel: require("./InitialStudentRegistration/InitialStudentRegistrationModel"),
   RegistrationExceptionRequestModel: require("./RegistrationExceptionRequest/RegistrationExceptionRequestModel"),
@@ -73,4 +74,16 @@ module.exports = {
   ELearningCourseModel: require("./ELearningCourse/ELearningCourseModel"),
   CourseTeachingPlanModel: require("./CourseTeachingPlan/CourseTeachingPlanModel"),
   CourseLearningMaterialModel: require("./CourseLearningMaterial/CourseLearningMaterialModel"),
+  QuestionTypeModel: require("./QuestionType/QuestionTypeModel"),
+  QuestionBankModel: require("./QuestionBank/QuestionBankModel"),
+  QuestionModel: require("./Question/QuestionModel"),
+  AssessmentSchemeVersionModel: require("./AssessmentSchemeVersion/AssessmentSchemeVersionModel"),
+  AssessmentModel: require("./Assessment/AssessmentModel"),
+  AssessmentVersionModel: require("./AssessmentVersion/AssessmentVersionModel"),
+  StudentAssessmentAssignmentModel: require("./StudentAssessmentAssignment/StudentAssessmentAssignmentModel"),
+  AssessmentAttemptModel: require("./AssessmentAttempt/AssessmentAttemptModel"),
+  StudentAssessmentResponseModel: require("./StudentAssessmentResponse/StudentAssessmentResponseModel"),
+  AssessmentGradingRecordModel: require("./AssessmentGradingRecord/AssessmentGradingRecordModel"),
+  AssessmentResultModel: require("./AssessmentResult/AssessmentResultModel"),
+  CourseResultModel: require("./CourseResult/CourseResultModel"),
 };
