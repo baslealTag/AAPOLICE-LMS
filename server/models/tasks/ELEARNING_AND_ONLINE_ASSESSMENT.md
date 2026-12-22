@@ -76,6 +76,8 @@ scope. QuestionModel stores versioned question content and its `type`. Supported
 | Fill in the blank | Text for identified blanks; automatic matching only when explicitly configured with suitable matching/normalization rules; otherwise manual review |
 | Short answer / written response | Text response, with instructor review where interpretation is required |
 | Description / essay | Extended written response and instructor grading/feedback; distinguish an answerable essay from an instruction-only description block |
+| Matching | One answer for each prompt; automatic scoring by correct pairs |
+| Ordering lines or paragraphs | Lines moved into order, or one option such as 2, 4, 1, 3; automatic scoring |
 | Workout / problem solving | Written solution, structured work, or file attachments; instructor review and optional rubric |
 | Other instructor-defined format | Validated configuration for a supported response renderer, initially allowing manual grading; specialized automatic grading needs an approved adapter |
 

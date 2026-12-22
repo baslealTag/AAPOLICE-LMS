@@ -46,6 +46,10 @@ const assessmentAttemptSchema = new mongoose.Schema(
               type: [mongoose.Schema.Types.ObjectId],
               default: [],
             }, // Question options._id order.
+            lineOrder: {
+              type: [mongoose.Schema.Types.ObjectId],
+              default: [],
+            }, // ordering: starting order this student saw, by lines._id.
             marks: Number,
           },
           { _id: false },

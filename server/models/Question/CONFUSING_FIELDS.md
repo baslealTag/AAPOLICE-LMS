@@ -52,3 +52,11 @@ Add it to `utils/questionTypes.js`, together with the code that shows it and mar
 ## 9. One question has one language
 
 Names in other models have Amharic and English together. A question does not: `questionLang` says its language, and its texts are plain text. The same question in another language is a separate question with its own `familyId`, not a new version, because it has its own option ids and answer key.
+
+## 10. `sequence` lists lines from first to last
+
+"2, 4, 1, 3" means that line 2 comes first, then line 4. It does not mean that line 1 goes to place 2.
+
+## 11. The ids can give the answer away
+
+MongoDB ids count upward in the order they are created. If a teacher types the lines in the right order, a student could sort the ids and find it. When the question is published, the server must mix the parts and give them new ids. See the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md). This is not built yet.

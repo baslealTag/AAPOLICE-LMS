@@ -38,6 +38,22 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // matching: the answer picked for each prompt. Unanswered prompts are absent.
+    matchValues: {
+      type: [
+        new mongoose.Schema(
+          {
+            promptId: mongoose.Schema.Types.ObjectId, // Question prompts._id; no ref.
+            optionId: mongoose.Schema.Types.ObjectId, // Question options._id; no ref.
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    // ordering: all lines._id from first to last; no ref. Empty until the student
+    // moves a line, which means not answered.
+    orderedLineIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     filePaths: { type: [{ type: String, trim: true }], default: [] }, // Private upload paths.
     wordCount: Number,
     // Incremented by every save; a stale save with a lower number is rejected.

@@ -52,6 +52,7 @@ The paper this student got, fixed at the start.
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question shown. Empty for a task. |
 | `sequence` | number |  |  | Position shown. |
 | `optionOrder[]` | list of: id (no `ref`) |  |  | Order of the choices shown, by option `_id`. |
+| `lineOrder[]` | list of: id (no `ref`) |  |  | For `ordering`: the mixed order this student saw at the start, by line `_id`. |
 | `marks` | number |  |  | Marks for the question. |
 
 ### `effectiveRules`
@@ -118,7 +119,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `items[].questionId` | [QuestionModel](../Question/README.md) |
 | `voidedBy` | [UserModel](../User/README.md) |
 
-**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `items[].slotId`, `items[].optionOrder[]`.
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `items[].slotId`, `items[].optionOrder[]`, `items[].lineOrder[]`.
 
 **Pointed to by**
 
@@ -140,3 +141,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)
+- [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)

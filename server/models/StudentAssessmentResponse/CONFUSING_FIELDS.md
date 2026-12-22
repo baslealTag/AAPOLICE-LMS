@@ -9,6 +9,8 @@ Plain field-by-field descriptions are in [README.md](README.md). This page cover
 | `option_ids` | `selectedOptionIds` |
 | `boolean` | `booleanValue` |
 | `blanks` | `blankValues` |
+| `matches` | `matchValues` |
+| `line_order` | `orderedLineIds` |
 | `text` | `textValue` |
 | `files` | `filePaths` |
 | `text_and_files` | `textValue` and `filePaths` |
