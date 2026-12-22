@@ -29,6 +29,8 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `booleanValue` | true/false |  |  | Answer to true/false. |
 | `textValue` | text |  |  | Written answer. |
 | `blankValues[]` | list of objects, see below |  |  | Answers to gaps. |
+| `matchValues[]` | list of objects, see below |  |  | Answers to a `matching` question. |
+| `orderedLineIds[]` | list of: id (no `ref`) |  |  | Answer to an `ordering` question: every item of the question's `lines[]`, from first to last. Empty until the student moves a line. |
 | `filePaths[]` | list of: text |  |  | Paths of private uploaded files. |
 | `wordCount` | number |  |  | Number of words. |
 | `saveSequence` | number |  | `0` | Goes up with every save. |
@@ -44,6 +46,15 @@ Answers to gaps.
 | --- | --- | --- | --- | --- |
 | `blankId` | id (no `ref`) |  |  | The gap, an item in the question's `blanks[]`. |
 | `value` | text |  |  | What the student wrote. |
+
+### `matchValues[]`
+
+Answers to a matching question. Prompts without an answer are left out.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `promptId` | id (no `ref`) |  |  | An item in the question's `prompts[]`. |
+| `optionId` | id (no `ref`) |  |  | The answer picked, an item in the question's `options[]`. |
 
 ## Lifecycle
 
@@ -69,7 +80,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `questionId` | [QuestionModel](../Question/README.md) |
 | `studentId` | [StudentModel](../Student/README.md) |
 
-**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `selectedOptionIds[]`, `blankValues[].blankId`.
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `selectedOptionIds[]`, `blankValues[].blankId`, `matchValues[].promptId`, `matchValues[].optionId`, `orderedLineIds[]`.
 
 **Pointed to by**
 
@@ -92,3 +103,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)
+- [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)

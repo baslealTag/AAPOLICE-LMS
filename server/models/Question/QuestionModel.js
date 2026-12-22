@@ -23,12 +23,12 @@ const questionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "QuestionModel",
     },
-    // single_choice, multiple_choice, true_false, fill_blank, short_answer,
-    // essay, workout or description (instructions only). The rules of each kind
-    // are in utils/questionTypes.js.
+    // single_choice, multiple_choice, true_false, fill_blank, matching,
+    // ordering, ordering_choice, short_answer, essay, workout or description
+    // (instructions only). The rules of each kind are in utils/questionTypes.js.
     type: { type: String, enum: Object.keys(QUESTION_TYPES), required: true },
     // The one language this question is written in. Every text below (stem,
-    // option and blank labels, rubric, explanation) is in this language.
+    // option, blank, line and prompt labels, rubric, explanation) uses it.
     // en English, am Amharic, or Afaan Oromo, ti Tigrinya, so Somali, af Afar.
     questionLang: {
       type: String,
@@ -40,12 +40,16 @@ const questionSchema = new mongoose.Schema(
     // Optional pictures or files shown with the question, such as a diagram.
     // Stores upload paths only, not the files. Empty when there are none.
     stemFilePaths: { type: [{ type: String, trim: true }], default: [] },
-    // Option and blank _ids are stable inside a revision; responses store them.
+    // Option, blank, line and prompt _ids are stable inside a revision; responses
+    // store them. For matching, options are the answers in the right column.
     options: {
       type: [
         new mongoose.Schema({
           label: { type: String, trim: true, required: true },
           filePath: { type: String, trim: true }, // Option image upload path.
+          // ordering_choice only: lines._id from first to last; no ref. The
+          // server writes the label, such as "2, 4, 1, 3", from it.
+          sequence: { type: [mongoose.Schema.Types.ObjectId], default: [] },
         }),
       ],
       default: [],
@@ -58,12 +62,35 @@ const questionSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // ordering and ordering_choice: the lines or paragraphs to put in order.
+    // A label can hold several lines of text.
+    lines: {
+      type: [
+        new mongoose.Schema({
+          label: { type: String, trim: true, required: true },
+          filePath: { type: String, trim: true },
+        }),
+      ],
+      default: [],
+    },
+    // matching: the left column. Each prompt gets one of options[].
+    prompts: {
+      type: [
+        new mongoose.Schema({
+          label: { type: String, trim: true, required: true },
+          filePath: { type: String, trim: true },
+        }),
+      ],
+      default: [],
+    },
     configuration: {
       type: new mongoose.Schema(
         {
           minSelections: Number,
           maxSelections: Number,
           shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },
+          // matching: whether one answer may be used for several prompts.
+          allowOptionReuse: { type: String, enum: ["yes", "no"], default: "no" },
           maxWords: Number,
           allowedMimeTypes: {
             type: [{ type: String, trim: true }],
@@ -100,6 +127,34 @@ const questionSchema = new mongoose.Schema(
                     default: "no",
                   },
                   numericTolerance: Number,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          // matching: the right answer for each prompt.
+          matches: {
+            type: [
+              new mongoose.Schema(
+                {
+                  promptId: mongoose.Schema.Types.ObjectId, // Embedded prompts._id; no ref.
+                  optionId: mongoose.Schema.Types.ObjectId, // Embedded options._id; no ref.
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          // ordering: every order that is right, each a full list of lines._id.
+          acceptedOrders: {
+            type: [
+              new mongoose.Schema(
+                {
+                  lineIds: {
+                    type: [mongoose.Schema.Types.ObjectId],
+                    default: [],
+                  },
                 },
                 { _id: false },
               ),

@@ -48,10 +48,14 @@ to students follows the assessment version's visibility settings only.
 ## Question types
 
 QuestionModel.type is one of single_choice, multiple_choice, true_false,
-fill_blank, short_answer, essay, workout or description. Each type's name,
+fill_blank, matching, ordering, ordering_choice, short_answer, essay, workout
+or description. Each type's name,
 response shape, grading modes and partial-credit support are in
 `utils/questionTypes.js`. "description" is an instruction-only block with
 responseShape none and no marks.
+
+Fields and rules of matching, ordering and ordering_choice are in
+[their own plan](MATCHING_AND_ORDERING_QUESTIONS.md).
 
 ## QuestionBankModel fields
 
@@ -80,10 +84,11 @@ Each document is one revision. familyId groups the revisions of one question.
 | questionLang           | en / am / or / ti / so / af, required; all texts below are in this language |
 | stem                   | Question text, required                                                    |
 | stemFilePaths          | Images or attachments, default []                                          |
-| options                | Embedded with automatic \_id: label (required text), filePath      |
+| options                | Embedded with automatic \_id: label (required text), filePath, sequence |
 | blanks                 | Embedded with automatic \_id: label (text)                                 |
-| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes |
-| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance) |
+| lines / prompts        | Embedded with automatic \_id: label (required text), filePath             |
+| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes |
+| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), matches[] (promptId, optionId), acceptedOrders[] (lineIds) |
 | rubric                 | select:false embedded: \_id, criterion (text), maxMarks, levels[] (label, marks, description) |
 | explanation            | select:false worked solution text                          |
 | defaultMarks           | Number                                                                     |

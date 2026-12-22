@@ -112,7 +112,7 @@ To keep the tables short, three fields that most models share are not listed:
 | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | The teaching plan of a course section: units in order, their topics, dates and activities, and the learning outcomes they cover. |
 | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | One learning resource in a course workspace: a file, link, note, reading or video, with its versions and visibility. |
 | [QuestionBankModel](QuestionBank/README.md) | A collection of reusable questions belonging to a department, with rules about who may use it. |
-| [QuestionModel](Question/README.md) | One version of one question: text, choices, marks, and the hidden answer key. |
+| [QuestionModel](Question/README.md) | One version of one question, in one language: text, choices, marks, and the hidden answer key. |
 | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | How the final mark of a course section is made up: quizzes 20%, mid exam 30%, final exam 50%, for example, and how several quizzes are combined. |
 | [AssessmentModel](Assessment/README.md) | One quiz, test, exam, assignment or practice activity in a course section. |
 | [AssessmentVersionModel](AssessmentVersion/README.md) | The full setup of an assessment: questions, marks, opening times, time limit, attempts, lateness and what students see afterwards. |

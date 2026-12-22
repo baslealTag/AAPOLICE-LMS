@@ -28,12 +28,14 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `familyId` | id of [QuestionModel](../Question/README.md) |  |  | Groups the versions of one question. Every version stores the first version's `_id`; the first version stores its own. The controller must set it. See [CONFUSING_FIELDS.md](CONFUSING_FIELDS.md). |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
-| `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
+| `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `matching` \| `ordering` \| `ordering_choice` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
 | `questionLang` | `en` \| `am` \| `or` \| `ti` \| `so` \| `af` | yes |  | The one language the question is written in: English, Amharic, Afaan Oromo, Tigrinya, Somali or Afar. All its texts are in this language. |
 | `stem` | text | yes |  | The question text the student reads, without the answer choices. |
 | `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
-| `options[]` | list of objects, see below |  |  | Choices, for choice questions. |
+| `options[]` | list of objects, see below |  |  | Choices, for choice questions. For `matching`, the answers in the right column. |
 | `blanks[]` | list of objects, see below |  |  | Gaps, for fill-in questions. |
+| `lines[]` | list of objects, see below |  |  | Lines or paragraphs to put in order, for `ordering` and `ordering_choice`. |
+| `prompts[]` | list of objects, see below |  |  | Left column, for `matching`. |
 | `configuration` | object, see below |  |  | Settings for the question type. |
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
 | `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
@@ -59,19 +61,44 @@ The list and its rules are code, in [utils/questionTypes.js](../../utils/questio
 | `multiple_choice` | one or more options | system | yes |
 | `true_false` | true or false | system | no |
 | `fill_blank` | text for each gap | system or person | yes |
+| `matching` | one answer for each prompt | system | yes, by correct pairs |
+| `ordering` | lines or paragraphs moved into order | system | yes, by correct neighbours |
+| `ordering_choice` | one option, such as 2, 4, 1, 3 | system | no |
 | `short_answer` | short text | person | no |
 | `essay` | long text | person | no |
 | `workout` | text and files | person | no |
 | `description` | nothing, it only shows instructions | nobody, it has no marks | no |
 
+Checks before publishing and marking for `matching`, `ordering` and `ordering_choice` are in [services/Assessment/matchingAndOrdering.js](../../services/Assessment/matchingAndOrdering.js). No controller uses them yet. For the reasons behind each rule, see the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md).
+
+A `matching` question, where the student picks a word type for each word:
+
+```js
+{ type: "matching", questionLang: "en", stem: "Match each word with its type.",
+  prompts: [ { _id: "P1", label: "run" }, { _id: "P2", label: "table" } ],
+  options: [ { _id: "O1", label: "adverb" }, { _id: "O2", label: "noun" }, { _id: "O3", label: "verb" } ],
+  answerKey: { matches: [ { promptId: "P1", optionId: "O3" }, { promptId: "P2", optionId: "O2" } ] },
+  scoring: { partialCredit: "proportional" }, gradingMode: "automatic" }
+```
+
+An `ordering_choice` question. For `ordering`, leave out `options` and set `answerKey: { acceptedOrders: [ { lineIds: ["L2", "L3", "L1"] } ] }`:
+
+```js
+{ type: "ordering_choice", questionLang: "en", stem: "Choose the right order.",
+  lines: [ { _id: "L1", label: "She missed the bus." }, { _id: "L2", label: "Hana woke up late." }, { _id: "L3", label: "She ran to the stop." } ],
+  options: [ { _id: "O1", label: "1, 3, 2", sequence: ["L1", "L3", "L2"] }, { _id: "O2", label: "2, 3, 1", sequence: ["L2", "L3", "L1"] } ],
+  answerKey: { correctOptionIds: ["O2"] }, gradingMode: "automatic" }
+```
+
 ### `options[]`
 
-Choices, for choice questions. Each has an `_id` that answers and the key store.
+Choices, for choice questions, and the answers of a `matching` question. Each has an `_id` that answers and the key store.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `label` | text | yes |  | Text of the choice. |
 | `filePath` | text |  |  | Optional picture. |
+| `sequence[]` | list of: id (no `ref`) |  |  | For `ordering_choice` only: items of `lines[]` from first to last. The server writes the `label`, such as "2, 4, 1, 3", from it. |
 
 ### `blanks[]`
 
@@ -80,6 +107,24 @@ Gaps, for fill-in questions. Each has an `_id`.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `label` | text |  |  | Optional name of the gap. |
+
+### `lines[]`
+
+Lines or paragraphs to put in order. Each has an `_id`. A label can hold several lines of text.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | text | yes |  | The line or paragraph. |
+| `filePath` | text |  |  | Optional picture. |
+
+### `prompts[]`
+
+Left column of a `matching` question. Each has an `_id`.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | text | yes |  | What needs an answer. |
+| `filePath` | text |  |  | Optional picture. |
 
 ### `configuration`
 
@@ -90,6 +135,7 @@ Settings for the question type. Fill in only those that apply.
 | `minSelections` | number |  |  | Fewest choices a student must pick. |
 | `maxSelections` | number |  |  | Most choices allowed. |
 | `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
 | `maxWords` | number |  |  | Longest written answer. |
 | `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
 | `maxFiles` | number |  |  | Most files. |
@@ -104,6 +150,8 @@ The correct answers. **Hidden** from normal queries.
 | `correctOptionIds[]` | list of: id (no `ref`) |  |  | Correct items of `options[]`. |
 | `correctBoolean` | true/false |  |  | Correct answer to true/false. |
 | `blankAnswers[]` | list of objects, see below |  |  | Accepted answers for each gap. |
+| `matches[]` | list of objects, see below |  |  | For `matching`: the right answer for each prompt. |
+| `acceptedOrders[]` | list of objects, see below |  |  | For `ordering`: every order that is right. |
 
 ### `answerKey.blankAnswers[]`
 
@@ -115,6 +163,23 @@ Accepted answers for each gap.
 | `acceptedValues[]` | list of: text |  |  | All spellings accepted. |
 | `caseSensitive` | `yes` \| `no` |  | `no` | Whether capitals matter. |
 | `numericTolerance` | number |  |  | Allowed difference for numbers. 0.1 accepts 2.4 to 2.6 for 2.5. |
+
+### `answerKey.matches[]`
+
+The right answer for each prompt.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `promptId` | id (no `ref`) |  |  | An item in `prompts[]`. |
+| `optionId` | id (no `ref`) |  |  | An item in `options[]`. |
+
+### `answerKey.acceptedOrders[]`
+
+One right order. Some paragraphs have more than one.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `lineIds[]` | list of: id (no `ref`) |  |  | Every item of `lines[]` once, from first to last. |
 
 ### `rubric[]`
 
@@ -183,7 +248,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `learningOutcomes[].courseVersionId` | [CourseVersionModel](../CourseVersion/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
 
-**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `learningOutcomes[].learningOutcomeId`.
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `options[].sequence[]`, `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `answerKey.matches[].promptId`, `answerKey.matches[].optionId`, `answerKey.acceptedOrders[].lineIds[]`, `learningOutcomes[].learningOutcomeId`.
 
 **Pointed to by**
 
@@ -204,8 +269,11 @@ MongoDB will accept records that break these rules, so controllers and services 
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - Every correct option must exist in `options`.
 - `single_choice` needs exactly one correct option.
+- `matching`, `ordering` and `ordering_choice`: publish only when `publishErrors(question)` returns an empty list.
+- New `matching` and `ordering` questions get `scoring.partialCredit: "proportional"`, because the model default is `none`.
 
 ## See also
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
+- [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)

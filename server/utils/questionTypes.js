@@ -3,7 +3,8 @@
 // and marks it.
 //
 // responseShape: which form the student's answer takes.
-//   option_ids, boolean, blanks, text, text_and_files or none
+//   option_ids, boolean, blanks, matches, line_order, text, text_and_files
+//   or none
 // gradingModes: the values QuestionModel.gradingMode may have for this kind.
 // supportsPartialCredit: whether part of the marks can be given automatically
 //   (QuestionModel.scoring.partialCredit). A person marking by hand always can.
@@ -32,6 +33,27 @@ const QUESTION_TYPES = {
     responseShape: "blanks",
     gradingModes: ["automatic", "manual"],
     supportsPartialCredit: true,
+  },
+  // Pick one of options[] for each of prompts[].
+  matching: {
+    name: { en: "Matching", am: "ማዛመድ" },
+    responseShape: "matches",
+    gradingModes: ["automatic"],
+    supportsPartialCredit: true,
+  },
+  // Move lines[] into the right order.
+  ordering: {
+    name: { en: "Ordering", am: "በቅደም ተከተል ማስተካከል" },
+    responseShape: "line_order",
+    gradingModes: ["automatic"],
+    supportsPartialCredit: true,
+  },
+  // Read numbered lines[], then pick an option such as 2, 4, 1, 3.
+  ordering_choice: {
+    name: { en: "Choose the right order", am: "ትክክለኛውን ቅደም ተከተል መምረጥ" },
+    responseShape: "option_ids",
+    gradingModes: ["automatic"],
+    supportsPartialCredit: false,
   },
   short_answer: {
     name: { en: "Short answer", am: "አጭር መልስ" },
