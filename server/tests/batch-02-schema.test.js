@@ -11,7 +11,7 @@ const newModels = [
 ];
 
 test("batch 2 models are registered with tenant, provenance and project conventions", () => {
-  assert.equal(Object.keys(models).length, 102);
+  assert.equal(Object.keys(models).length, 101);
   for (const model of newModels) {
     assert.equal(model.schema.options.timestamps, true);
     assert.equal(model.schema.options.optimisticConcurrency, true);

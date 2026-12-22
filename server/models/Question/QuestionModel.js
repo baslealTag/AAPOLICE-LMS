@@ -3,6 +3,7 @@ const {
   multilingualRequired,
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
+const { QUESTION_TYPES } = require("../../utils/questionTypes");
 
 // One revision of a question. familyId groups revisions. A published revision
 // is never edited: a change creates version + 1.
@@ -26,11 +27,10 @@ const questionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "QuestionModel",
     },
-    questionTypeId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "QuestionTypeModel",
-    },
-    typeCode: { type: String, trim: true, lowercase: true }, // Copied for filtering.
+    // single_choice, multiple_choice, true_false, fill_blank, short_answer,
+    // essay, workout or description (instructions only). The rules of each kind
+    // are in utils/questionTypes.js.
+    type: { type: String, enum: Object.keys(QUESTION_TYPES), required: true },
     // The question text the student reads, without the answer choices.
     // Required in both Amharic (am) and English (en).
     stem: multilingualRequired,
@@ -203,7 +203,7 @@ questionSchema.index(
     partialFilterExpression: { familyId: { $type: "objectId" } },
   },
 );
-questionSchema.index({ tenantId: 1, bankId: 1, status: 1, typeCode: 1 });
+questionSchema.index({ tenantId: 1, bankId: 1, status: 1, type: 1 });
 questionSchema.index({ tenantId: 1, bankId: 1, tags: 1 });
 questionSchema.index({ tenantId: 1, courseIds: 1, status: 1 });
 

@@ -1,5 +1,3 @@
-**Purpose Of The Model (QuestionTypeModel):** is the catalog of supported question formats, their response shape and how they are graded.
-
 **Purpose Of The Model (QuestionBankModel):** is a department collection of reusable questions with access rules.
 
 **Purpose Of The Model (QuestionModel):** is one revision of a question: its content, options, marks and private answer key and rubric.
@@ -15,10 +13,14 @@
 # Batch 8B: question banks, assessment definition and publication
 
 Status: **proposed design, 2026-12-14. Not yet agreed or implemented.**
-Seven new models, in order: QuestionTypeModel -> QuestionBankModel ->
-QuestionModel -> AssessmentSchemeVersionModel -> AssessmentModel ->
+Six new models, in order: QuestionBankModel -> QuestionModel ->
+AssessmentSchemeVersionModel -> AssessmentModel ->
 AssessmentVersionModel -> StudentAssessmentAssignmentModel. No existing schema
 changes. Depends on batches 2, 5, 6 and 8A. Catalog after batches 4-8B: 78 models.
+
+Updated 2026-12-22: QuestionTypeModel was removed and its list moved into
+QuestionModel.type. The model totals in the batch 8B and 8C documents still
+count it.
 
 Conventions are as in [batch 4](BATCH_04_ADMISSION_AND_INITIAL_REGISTRATION.md).
 Requirements: [EL-001](../tasks/ELEARNING_AND_ONLINE_ASSESSMENT.md).
@@ -27,7 +29,6 @@ Requirements: [EL-001](../tasks/ELEARNING_AND_ONLINE_ASSESSMENT.md).
 
 | Model                            | What it stores                                                                     |
 | -------------------------------- | ---------------------------------------------------------------------------------- |
-| QuestionTypeModel                | Supported formats, their response shape and which adapters render/grade them       |
 | QuestionBankModel                | A tenant collection of reusable questions with access rules                        |
 | QuestionModel                    | One revision of a question: content, options, private key/rubric, marks            |
 | AssessmentSchemeVersionModel     | Versioned components and weights of an offering's grade (quizzes 10%, final 50%)  |
@@ -44,27 +45,13 @@ Answer keys, accepted blank answers, rubrics and explanations use
 own singleton fields, so a normal query never sends them to a student. Release
 to students follows the assessment version's visibility settings only.
 
-## QuestionTypeModel fields
+## Question types
 
-Platform catalog; tenantId is empty for built-in types and set for a tenant's
-own manual-graded custom type.
-
-| Field                | Meaning                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| tenantId             | Optional OrganizationModel                                                                   |
-| code                 | Trimmed lowercase: single_choice, multiple_choice, true_false, fill_blank, short_answer, essay, workout, description, custom |
-| name / description   | multilingualRequired / multilingualOptional                                                  |
-| responseShape        | option_ids / boolean / blanks / text / text_and_files / files / none                         |
-| gradingModes         | String[]: automatic and/or manual                                                            |
-| supportsPartialCredit| yes / no                                                                                     |
-| rendererAdapter / graderAdapter | Code names of approved application adapters (no stored executable code)           |
-| configVersion        | Number; the configuration contract version questions are validated against                   |
-| status               | active / deprecated, default active                                                          |
-
-"description" is an instruction-only block with responseShape none and no marks.
-A custom tenant type may only use manual grading until an adapter exists.
-
-Indexes: unique tenantId/code (null tenant for built-ins); tenant/status.
+QuestionModel.type is one of single_choice, multiple_choice, true_false,
+fill_blank, short_answer, essay, workout or description. Each type's name,
+response shape, grading modes and partial-credit support are in
+`utils/questionTypes.js`. "description" is an instruction-only block with
+responseShape none and no marks.
 
 ## QuestionBankModel fields
 
@@ -89,7 +76,7 @@ Each document is one revision. familyId groups the revisions of one question.
 | ---------------------- | -------------------------------------------------------------------------- |
 | tenantId / bankId      | Owner and QuestionBankModel                                                |
 | familyId / version / previousVersionId | Revision identity                                         |
-| questionTypeId / typeCode | QuestionTypeModel and its code copied for fast filtering                |
+| type                   | One of the question types above, required                                  |
 | stem                   | multilingualRequired question text                                         |
 | stemFilePaths          | Images or attachments, default []                                          |
 | options                | Embedded with automatic \_id: label (multilingualRequired), filePath      |
@@ -112,7 +99,7 @@ otherwise gradingMode is manual. A published revision is never edited: a
 change creates version + 1, and assessments keep pointing at the revision they
 published with.
 
-Indexes: unique tenant/familyId/version; tenant/bank/status/typeCode;
+Indexes: unique tenant/familyId/version; tenant/bank/status/type;
 tenant/bank/tags; tenant/courseIds/status.
 
 ## AssessmentSchemeVersionModel fields

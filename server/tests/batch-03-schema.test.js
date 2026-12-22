@@ -14,7 +14,7 @@ const questionSchema = models.FormDefinitionModel.schema.path("fields").schema;
 const answerSchema = models.FormSubmissionModel.schema.path("answers").schema;
 
 test("batch 3 registers one new model and preserves schema conventions and references", () => {
-  assert.equal(Object.keys(models).length, 102);
+  assert.equal(Object.keys(models).length, 101);
   assert.equal(models.ReviewerGroupModel, undefined);
   for (const model of [
     models.FormDefinitionModel,

@@ -55,7 +55,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `personId` | [PersonModel](../Person/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
 
-**Pointed to by** 100 models. Most use the standard `createdBy` field. Other links:
+**Pointed to by** 99 models. Most use the standard `createdBy` field. Other links:
 
 | Model | Field |
 | --- | --- |

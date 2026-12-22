@@ -52,7 +52,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `parentOrg` | [OrganizationModel](../Organization/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
 
-**Pointed to by** 96 models. Most use the standard `tenantId` field. Other links:
+**Pointed to by** 95 models. Most use the standard `tenantId` field. Other links:
 
 | Model | Field |
 | --- | --- |

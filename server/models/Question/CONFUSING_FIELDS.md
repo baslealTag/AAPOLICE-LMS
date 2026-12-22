@@ -4,7 +4,22 @@ Plain field-by-field descriptions are in [README.md](README.md). This page cover
 
 ## 1. One record is one version
 
-"Question 17" with three versions is three records sharing a `familyId`. To list questions once each, take the newest published version of each family. For the first version, set `familyId` to its own `_id`.
+A published question is never edited, because students may already have answered it. A correction is saved as a new record with a new `_id`. `familyId` keeps the versions together: every version stores the `_id` of the first one.
+
+Example, one question corrected twice:
+
+| `_id` | `familyId` | `version` | `previousVersionId` | `stem.en` |
+| --- | --- | --- | --- | --- |
+| A1 | A1 | 1 | empty | What is 2 + 2 ? (typing mistake) |
+| B7 | A1 | 2 | A1 | What is 2 + 2? |
+| C4 | A1 | 3 | B7 | What is the sum of 2 and 2? |
+
+- **Show each question once in a bank:** take the newest published version of each `familyId`.
+- **See the history:** find all records with the same `familyId`.
+- **No repeated version:** the unique index refuses a second record with the same `familyId` and `version`.
+- **Exams store the exact `_id`, not `familyId`:** an exam that uses B7 still shows B7 after C4 is created, so past results stay correct.
+
+The schema does not fill `familyId`. The controller must set it to the record's own `_id` for the first version, and copy it for every later version. If it is left empty, the unique index does not check that record.
 
 ## 2. The answer key seems to be missing
 
@@ -25,3 +40,11 @@ The marks that count are in `AssessmentVersion.items[].marks`.
 ## 6. Fill-in questions are not always automatic
 
 They can be marked by the system only if `acceptedValues` are filled in. Otherwise use `gradingMode: "manual"`.
+
+## 7. The type called `description`
+
+It shows instructions between questions. It takes no answer and has no marks.
+
+## 8. Adding a new `type`
+
+Add it to `utils/questionTypes.js`, together with the code that shows it and marks it. The model reads its allowed values from that file, so any other value is refused.

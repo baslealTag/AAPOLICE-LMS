@@ -14,7 +14,7 @@ const batchModels = [
 ];
 
 test("batch 1 schemas are registered with project conventions", () => {
-  assert.equal(Object.keys(models).length, 102);
+  assert.equal(Object.keys(models).length, 101);
   for (const model of batchModels) {
     assert.equal(model.schema.options.timestamps, true);
     assert.equal(model.schema.options.optimisticConcurrency, true);
