@@ -85,7 +85,6 @@ studentProgramPlacementSchema.index({
   effectiveFrom: 1,
   _id: 1,
 });
-studentProgramPlacementSchema.index({ tenantId: 1, programId: 1, status: 1 });
 studentProgramPlacementSchema.index({
   tenantId: 1,
   academicPolicyVersionId: 1,

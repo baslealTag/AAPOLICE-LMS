@@ -1,0 +1,321 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+const models = require("../models");
+
+const name = { en: "Example", am: "ምሳሌ" };
+const newId = () => new mongoose.Types.ObjectId();
+
+const batchModels = [
+  "GradeReportSubmissionModel",
+  "GradeChangeRequestModel",
+  "StudentHoldModel",
+  "AcademicCreditRecognitionModel",
+  "StudentAcademicStandingModel",
+  "GraduationApplicationModel",
+  "TranscriptFormatVersionModel",
+  "DocumentIssuanceRequestModel",
+  "IssuedDocumentRenderModel",
+  "FeeScheduleVersionModel",
+  "StudentInvoiceModel",
+  "PaymentModel",
+  "StudentAccountTransactionModel",
+  "HousingRoomModel",
+  "HousingApplicationModel",
+  "HousingAllocationModel",
+  "StudentServiceRequestModel",
+];
+
+const hasIndex = (model, expectedKeys, check = () => true) =>
+  model.schema
+    .indexes()
+    .some(
+      ([keys, options]) =>
+        JSON.stringify(keys) === JSON.stringify(expectedKeys) && check(options),
+    );
+
+test("batches 9-13 register 17 models with project conventions", () => {
+  assert.equal(Object.keys(models).length, 102);
+  const modelNames = [
+    ...batchModels,
+    "IssuedDocumentModel",
+    "CourseResultModel",
+  ];
+  for (const modelName of modelNames) {
+    const model = models[modelName];
+    assert.ok(model, modelName);
+    assert.equal(model.schema.options.timestamps, true, modelName);
+    assert.equal(model.schema.options.optimisticConcurrency, true, modelName);
+    assert.equal(model.schema.path("updatedBy"), undefined, modelName);
+    if (batchModels.includes(modelName)) {
+      assert.equal(
+        model.schema.path("tenantId").options.required,
+        true,
+        modelName,
+      );
+    }
+    const inspect = (schema) =>
+      schema.eachPath((key, field) => {
+        if (field.schema) inspect(field.schema);
+        const ref = field.options.ref || field.caster?.options?.ref;
+        if (ref) assert.ok(models[ref], `${modelName}.${key} -> ${ref}`);
+        if (key === "subjectType") {
+          for (const value of field.enumValues) {
+            assert.ok(models[value], `${modelName}.${key} -> ${value}`);
+          }
+        }
+        if (key === "status" || key.endsWith(".status")) {
+          assert.ok(field.enumValues.length > 0, `${modelName}.${key}`);
+        }
+      });
+    inspect(model.schema);
+  }
+});
+
+test("grade approval allows one live sheet and one open change per grade", () => {
+  assert.ok(
+    hasIndex(
+      models.GradeReportSubmissionModel,
+      { tenantId: 1, courseOfferingId: 1, submissionType: 1 },
+      (options) =>
+        options.unique &&
+        options.partialFilterExpression.submissionType === "regular",
+    ),
+  );
+  assert.ok(
+    hasIndex(
+      models.GradeChangeRequestModel,
+      { tenantId: 1, studentCourseRegistrationId: 1 },
+      (options) =>
+        options.unique && options.partialFilterExpression.open === "yes",
+    ),
+  );
+  assert.equal(
+    models.CourseResultModel.schema.path("gradeChangeRequestId").options.ref,
+    "GradeChangeRequestModel",
+  );
+});
+
+test("holds name blocked services and keep internal notes hidden", () => {
+  const { schema } = models.StudentHoldModel;
+  assert.equal(schema.path("internalNote").options.select, false);
+  const error = new models.StudentHoldModel({
+    tenantId: newId(),
+    blockedServices: ["everything"],
+  }).validateSync();
+  assert.ok(error);
+  assert.equal(schema.path("status").enumValues.includes("expired"), false);
+});
+
+test("credit recognition lines are decided separately and skip GPA by default", async () => {
+  const recognition = new models.AcademicCreditRecognitionModel({
+    tenantId: newId(),
+    recognitionType: "external_transfer",
+    lines: [
+      {
+        requirementId: newId(),
+        sourceCourses: [{ code: "MATH101", name, credits: 3 }],
+        recognizedCredits: 3,
+      },
+    ],
+  });
+  await recognition.validate();
+  assert.ok(recognition.lines[0]._id);
+  assert.equal(recognition.lines[0].decision, "pending");
+  assert.equal(recognition.lines[0].countsTowardGpa, "no");
+});
+
+test("standing separates the policy recommendation from the decision", () => {
+  const standing = new models.StudentAcademicStandingModel({
+    tenantId: newId(),
+  });
+  assert.equal(standing.recommendation.outcome, "undetermined");
+  assert.equal(standing.decision.outcome, undefined);
+  assert.equal(standing.termTotals.gpa, null);
+  assert.equal(standing.progression.outcome, "not_evaluated");
+});
+
+test("graduation keeps audit, clearances and conferral apart", async () => {
+  const application = new models.GraduationApplicationModel({
+    tenantId: newId(),
+    clearances: [{ clearanceType: "library" }],
+  });
+  await application.validate();
+  assert.equal(application.audit.outcome, "not_evaluated");
+  assert.equal(application.clearances[0].status, "pending");
+  assert.equal(application.conferral.conferredAt, undefined);
+});
+
+test("transcripts extend IssuedDocument and keep every render", async () => {
+  const document = new models.IssuedDocumentModel({
+    tenantId: newId(),
+    documentType: "cumulative_transcript",
+    transcript: {
+      terms: [
+        {
+          sequence: 1,
+          termName: name,
+          courses: [{ courseCode: "MATH201", courseName: name, credits: 3 }],
+        },
+      ],
+    },
+  });
+  await document.validate();
+  assert.equal(document.transcript.terms[0].courses[0].credits, 3);
+  assert.equal(new models.IssuedDocumentModel({}).transcript, undefined);
+  assert.ok(
+    hasIndex(
+      models.IssuedDocumentRenderModel,
+      { tenantId: 1, issuedDocumentId: 1, renderNumber: 1 },
+      (options) => options.unique,
+    ),
+  );
+});
+
+test("money is stored exactly as Decimal128", async () => {
+  const invoice = new models.StudentInvoiceModel({
+    tenantId: newId(),
+    lines: [{ quantity: 3, unitAmount: "450.10", amount: "1350.30" }],
+  });
+  await invoice.validate();
+  assert.equal(invoice.lines[0].amount.toString(), "1350.30");
+  assert.equal(invoice.totals.balance.toString(), "0");
+  assert.equal(invoice.currency, "ETB");
+  for (const [model, path] of [
+    ["PaymentModel", "amount"],
+    ["StudentAccountTransactionModel", "amount"],
+    ["StudentAccountTransactionModel", "balanceAfter"],
+  ]) {
+    assert.equal(models[model].schema.path(path).instance, "Decimal128", path);
+  }
+});
+
+test("a provider transaction is used once and a ledger line reversed once", () => {
+  assert.ok(
+    hasIndex(
+      models.PaymentModel,
+      { tenantId: 1, provider: 1, providerReference: 1 },
+      (options) =>
+        options.unique && options.partialFilterExpression.current === "yes",
+    ),
+  );
+  assert.ok(
+    hasIndex(
+      models.StudentAccountTransactionModel,
+      { tenantId: 1, reversesTransactionId: 1 },
+      (options) => options.unique,
+    ),
+  );
+});
+
+test("a bed and a student each have one live allocation per period", () => {
+  for (const owner of ["bedId", "studentId"]) {
+    assert.ok(
+      hasIndex(
+        models.HousingAllocationModel,
+        { tenantId: 1, [owner]: 1, academicYearId: 1, academicTermId: 1 },
+        (options) =>
+          options.unique && options.partialFilterExpression.current === "yes",
+      ),
+      owner,
+    );
+  }
+  assert.equal(
+    models.HousingApplicationModel.schema.path("specialNeeds").options.select,
+    false,
+  );
+});
+
+test("batch 9-13 enums reject unsupported values", () => {
+  const cases = [
+    [models.GradeChangeRequestModel, { requestType: "swap" }],
+    [models.StudentInvoiceModel, { status: "overdue" }],
+    [models.PaymentModel, { method: "crypto" }],
+    [models.HousingRoomModel, { genderPolicy: "mixed" }],
+    [models.StudentServiceRequestModel, { serviceType: "transcript" }],
+  ];
+  for (const [Model, values] of cases) {
+    const error = new Model({ tenantId: newId(), ...values }).validateSync();
+    assert.ok(error, `${Model.modelName} ${JSON.stringify(values)}`);
+  }
+});
+
+test("fees can be billed before a Student exists and late fees separately", async () => {
+  const invoice = new models.StudentInvoiceModel({
+    tenantId: newId(),
+    personId: newId(),
+    source: { subjectType: "AdmissionApplicationModel", subjectId: newId() },
+  });
+  await invoice.validate();
+  assert.equal(invoice.studentId, undefined);
+  const sources = models.StudentInvoiceModel.schema
+    .path("source")
+    .schema.path("subjectType").enumValues;
+  assert.ok(sources.includes("StudentInvoiceModel"));
+});
+
+test("policy holds the appeal window and distinctions used by batches 9 and 10", () => {
+  const policy = new models.AcademicPolicyVersionModel({
+    gradeChangeRules: { appealWindowDays: 14 },
+    graduationRules: { distinctions: [{ title: name, minimumCgpa: 3.25 }] },
+  });
+  assert.equal(policy.gradeChangeRules.appealWindowDays, 14);
+  assert.equal(policy.graduationRules.distinctions[0].minimumCgpa, 3.25);
+});
+
+test("hold waivers cover the same services as holds", () => {
+  const { schema } = models.StudentHoldModel;
+  const blocked = schema.path("blockedServices").caster.enumValues;
+  const waived = schema.path("waivers").schema.path("services")
+    .caster.enumValues;
+  assert.ok(blocked.includes("add_drop"));
+  assert.deepEqual(waived, blocked);
+});
+
+test("requests record when they were withdrawn or cancelled", () => {
+  for (const name of [
+    "GradeReportSubmissionModel",
+    "GradeChangeRequestModel",
+    "AcademicCreditRecognitionModel",
+    "GraduationApplicationModel",
+    "HousingApplicationModel",
+  ]) {
+    assert.ok(models[name].schema.path("withdrawnAt"), name);
+  }
+  for (const path of ["cancelledAt", "cancelledBy", "cancellationReason.en"]) {
+    assert.ok(models.DocumentIssuanceRequestModel.schema.path(path), path);
+  }
+  assert.ok(models.HousingAllocationModel.schema.path("endedAt"));
+});
+
+test("a failed conferral can be retried and a rejection explained", () => {
+  const application = new models.GraduationApplicationModel({
+    tenantId: newId(),
+    decision: { note: name },
+    conferral: { lastError: "timeout" },
+  });
+  assert.equal(application.validateSync(), undefined);
+  assert.equal(application.conferral.attempts, 0);
+  assert.equal(application.decision.note.en, name.en);
+});
+
+test("an applicant's receipt has an owner and a student copy is marked", () => {
+  const receipt = new models.IssuedDocumentModel({
+    tenantId: newId(),
+    documentType: "payment_receipt",
+    personId: newId(),
+  });
+  assert.equal(receipt.validateSync(), undefined);
+  assert.equal(receipt.copyType, "official");
+  assert.deepEqual(
+    models.IssuedDocumentModel.schema.path("copyType").enumValues,
+    models.DocumentIssuanceRequestModel.schema.path("copyType").enumValues,
+  );
+});
+
+test("refund account details are hidden from normal queries", () => {
+  assert.equal(
+    models.PaymentModel.schema.path("refundAccount").options.select,
+    false,
+  );
+});

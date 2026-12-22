@@ -16,6 +16,19 @@ const issuedDocumentSchema = new mongoose.Schema(
       ref: "LetterHeaderFooterVersionModel",
     },
     documentType: { type: String, trim: true, lowercase: true },
+    // student_copy is for the student's own use and must be shown as such when
+    // the document is verified.
+    copyType: {
+      type: String,
+      enum: ["official", "student_copy"],
+      default: "official",
+    },
+    // The person the document is about. It is the only owner of an applicant's
+    // fee receipt, because no Student exists yet.
+    personId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PersonModel",
+    },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
@@ -114,6 +127,136 @@ const issuedDocumentSchema = new mongoose.Schema(
       ),
       default: undefined,
     },
+    // Transcripts (documentType "semester_transcript", "cumulative_transcript").
+    // Body layout used; the letterhead stays in letterHeaderFooterVersionId.
+    transcriptFormatVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "TranscriptFormatVersionModel",
+    },
+    // Request this document answers; empty for automatic slips.
+    issuanceRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DocumentIssuanceRequestModel",
+    },
+    // Newest completed PDF. generatedAssetId and documentHash are copied from it.
+    currentRenderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "IssuedDocumentRenderModel",
+    },
+    // Typed snapshot of the academic record as printed. A later grade change
+    // issues a new document and never edits this one.
+    transcript: {
+      type: new mongoose.Schema(
+        {
+          programName: multilingual,
+          academicLevelName: multilingual,
+          admissionDate: Date,
+          completionDate: Date,
+          // Policy and scale versions the printed grades and GPA came from.
+          academicPolicyVersionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "AcademicPolicyVersionModel",
+          },
+          gradingScaleVersionIds: {
+            type: [
+              {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "GradingScaleVersionModel",
+              },
+            ],
+            default: [],
+          },
+          // Printed in sequence order.
+          terms: {
+            type: [
+              new mongoose.Schema(
+                {
+                  sequence: Number,
+                  academicTermId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "AcademicTermModel",
+                  },
+                  termName: multilingual,
+                  academicStandingId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "StudentAcademicStandingModel",
+                  },
+                  standing: { type: String, trim: true },
+                  courses: {
+                    type: [
+                      new mongoose.Schema(
+                        {
+                          // Exact approved grade version printed.
+                          courseResultId: {
+                            type: mongoose.Schema.Types.ObjectId,
+                            ref: "CourseResultModel",
+                          },
+                          gradingScaleVersionId: {
+                            type: mongoose.Schema.Types.ObjectId,
+                            ref: "GradingScaleVersionModel",
+                          },
+                          courseCode: { type: String, trim: true },
+                          courseName: multilingual,
+                          credits: Number,
+                          score: Number,
+                          gradeLabel: { type: String, trim: true },
+                          gradePoint: Number,
+                          attemptNumber: Number,
+                          // "no" for a repeated attempt left out of the GPA.
+                          countsTowardGpa: {
+                            type: String,
+                            enum: ["yes", "no"],
+                          },
+                        },
+                        { _id: false },
+                      ),
+                    ],
+                    default: [],
+                  },
+                  termCredits: Number,
+                  termGpa: Number,
+                  cumulativeCredits: Number,
+                  cumulativeGpa: Number,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          // Transferred or exempted courses, printed apart from term grades.
+          recognizedCredits: {
+            type: [
+              new mongoose.Schema(
+                {
+                  creditRecognitionId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "AcademicCreditRecognitionModel",
+                  },
+                  courseCode: { type: String, trim: true },
+                  courseName: multilingual,
+                  credits: Number,
+                  sourceName: multilingual,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          totalEarnedCredits: Number,
+          cumulativeGpa: Number,
+          majorGpa: Number,
+          graduationApplicationId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "GraduationApplicationModel",
+          },
+          conferredAt: Date, // Empty until the degree is awarded.
+          awardTitle: multilingual,
+          distinction: multilingual,
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     signatories: {
       type: [
         new mongoose.Schema(
@@ -202,6 +345,12 @@ issuedDocumentSchema.index({
   status: 1,
   issuedAt: -1,
 });
+issuedDocumentSchema.index({
+  tenantId: 1,
+  personId: 1,
+  documentType: 1,
+  issuedAt: -1,
+});
 issuedDocumentSchema.index({ tenantId: 1, replacesId: 1 });
 // One current slip per term registration; add/drop supersedes it via replacesId.
 issuedDocumentSchema.index(
@@ -219,6 +368,13 @@ issuedDocumentSchema.index({
   tenantId: 1,
   academicTermId: 1,
   documentType: 1,
+  status: 1,
+});
+issuedDocumentSchema.index({ tenantId: 1, issuanceRequestId: 1 });
+// Finds the transcripts a grade change makes out of date.
+issuedDocumentSchema.index({
+  tenantId: 1,
+  "transcript.terms.courses.courseResultId": 1,
   status: 1,
 });
 

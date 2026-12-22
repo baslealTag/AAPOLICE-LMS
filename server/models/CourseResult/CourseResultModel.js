@@ -113,7 +113,11 @@ const courseResultSchema = new mongoose.Schema(
       ref: "UserModel",
     },
     changeReason: { type: String, trim: true },
-    gradeChangeRequestId: mongoose.Schema.Types.ObjectId, // Batch 9 GradeChangeRequestModel; ref added then.
+    // Set on versions created by an approved grade change.
+    gradeChangeRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "GradeChangeRequestModel",
+    },
     sourceSystem: { type: String, trim: true },
     externalId: { type: String, trim: true },
     importBatchId: {

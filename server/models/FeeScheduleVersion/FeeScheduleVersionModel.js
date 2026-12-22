@@ -1,0 +1,223 @@
+const mongoose = require("mongoose");
+const {
+  multilingualRequired,
+  multilingualOptional,
+} = require("../../utils/Language/multilingual");
+
+// Versioned price list. A published version is never edited; invoices keep
+// the exact version they were priced from. Money is Decimal128, not Number.
+const feeScheduleVersionSchema = new mongoose.Schema(
+  {
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationModel",
+      required: true,
+    },
+    // Stable family code; each revision has its own document ID and version.
+    code: { type: String, trim: true, lowercase: true },
+    version: { type: Number, default: 1 },
+    name: multilingualRequired,
+    description: multilingualOptional,
+    organizationUnitId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationUnitModel",
+    },
+    academicYearId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AcademicYearModel",
+    },
+    // Empty scope arrays mean unrestricted in the authorized tenant context.
+    programIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "ProgramModel" }],
+      default: [],
+    },
+    academicLevelIds: {
+      type: [
+        { type: mongoose.Schema.Types.ObjectId, ref: "AcademicLevelModel" },
+      ],
+      default: [],
+    },
+    studyModeIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "StudyModeModel" }],
+      default: [],
+    },
+    cohortIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "CohortModel" }],
+      default: [],
+    },
+    campusIds: {
+      type: [
+        { type: mongoose.Schema.Types.ObjectId, ref: "OrganizationUnitModel" },
+      ],
+      default: [],
+    },
+    currency: { type: String, trim: true, uppercase: true, default: "ETB" },
+    // Prices. Each entry's automatic _id is named by the invoice lines.
+    items: {
+      type: [
+        new mongoose.Schema({
+          name: multilingualRequired,
+          category: {
+            type: String,
+            enum: [
+              "tuition",
+              "registration",
+              "laboratory",
+              "examination",
+              "housing",
+              "meal",
+              "document",
+              "graduation",
+              "penalty",
+              "deposit",
+              "other",
+            ],
+          },
+          // What one unit of the amount buys.
+          chargeBasis: {
+            type: String,
+            enum: [
+              "per_credit",
+              "per_course",
+              "per_term",
+              "per_year",
+              "per_month",
+              "per_request",
+              "one_time",
+            ],
+          },
+          amount: mongoose.Schema.Types.Decimal128,
+          // Price for a repeated course; empty = same as amount.
+          repeatAmount: mongoose.Schema.Types.Decimal128,
+          // For document fees: the IssuedDocument.documentType it prices.
+          documentType: { type: String, trim: true, lowercase: true },
+          // For housing fees: the HousingRoom.roomType it prices; empty = any room.
+          roomType: {
+            type: String,
+            enum: ["single", "double", "shared", "apartment", "other"],
+          },
+          mandatory: { type: String, enum: ["yes", "no"], default: "yes" },
+          refundable: { type: String, enum: ["yes", "no"], default: "no" },
+        }),
+      ],
+      default: [],
+    },
+    // Percentages must total 100 (controller check). Empty = pay in full.
+    installmentPlan: {
+      type: [
+        new mongoose.Schema(
+          {
+            sequence: Number,
+            percent: Number,
+            dueDaysAfterIssue: Number,
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    lateFee: {
+      type: new mongoose.Schema(
+        {
+          mode: {
+            type: String,
+            enum: ["none", "fixed", "percent"],
+            default: "none",
+          },
+          amount: mongoose.Schema.Types.Decimal128, // fixed mode
+          percent: Number, // percent mode, of the overdue amount
+          graceDays: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    // Share of refundable items returned after a withdrawal.
+    refundRules: {
+      type: [
+        new mongoose.Schema(
+          {
+            withdrawnWithinDays: Number, // Counted from the term start.
+            refundPercent: Number,
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    validFrom: Date,
+    // Exclusive upper bound for pricing new invoices with this version.
+    validUntil: Date,
+    approvalWorkflowDefinitionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WorkflowDefinitionModel",
+    },
+    approvalWorkflowInstanceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WorkflowInstanceModel",
+    },
+    previousVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FeeScheduleVersionModel",
+    },
+    status: {
+      type: String,
+      enum: ["draft", "pending_approval", "published", "retired", "rejected"],
+      default: "draft",
+    },
+    publishedAt: Date,
+    sourceSystem: { type: String, trim: true },
+    externalId: { type: String, trim: true },
+    importBatchId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ImportBatchModel",
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserModel",
+    },
+  },
+  { timestamps: true, optimisticConcurrency: true },
+);
+
+feeScheduleVersionSchema.index(
+  { tenantId: 1, code: 1, version: 1 },
+  { unique: true },
+);
+feeScheduleVersionSchema.index({
+  tenantId: 1,
+  academicYearId: 1,
+  status: 1,
+  validFrom: -1,
+});
+// Keep scope indexes separate: a compound index cannot index parallel arrays.
+feeScheduleVersionSchema.index({ tenantId: 1, programIds: 1, status: 1 });
+feeScheduleVersionSchema.index({ tenantId: 1, academicLevelIds: 1, status: 1 });
+feeScheduleVersionSchema.index({ tenantId: 1, studyModeIds: 1, status: 1 });
+feeScheduleVersionSchema.index({ tenantId: 1, cohortIds: 1, status: 1 });
+feeScheduleVersionSchema.index({ tenantId: 1, campusIds: 1, status: 1 });
+feeScheduleVersionSchema.index(
+  { tenantId: 1, approvalWorkflowInstanceId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      approvalWorkflowInstanceId: { $type: "objectId" },
+    },
+  },
+);
+feeScheduleVersionSchema.index(
+  { tenantId: 1, sourceSystem: 1, externalId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      sourceSystem: { $type: "string" },
+      externalId: { $type: "string" },
+    },
+  },
+);
+
+const FeeScheduleVersionModel = mongoose.model(
+  "FeeScheduleVersionModel",
+  feeScheduleVersionSchema,
+);
+module.exports = FeeScheduleVersionModel;

@@ -50,7 +50,6 @@ const studentEnrollmentGroupSchema = new mongoose.Schema(
   { timestamps: true, optimisticConcurrency: true },
 );
 
-studentEnrollmentGroupSchema.index({ tenantId: 1, code: 1 }, { unique: true });
 studentEnrollmentGroupSchema.index({
   tenantId: 1,
   studentId: 1,

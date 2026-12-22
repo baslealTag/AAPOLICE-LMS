@@ -76,7 +76,7 @@ const userPositionSchema = new mongoose.Schema(
 
 userPositionSchema.index({
   tenantId: 1,
-  personId: 1,
+  userID: 1,
   status: 1,
   startDate: -1,
   _id: -1,

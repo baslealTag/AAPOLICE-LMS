@@ -127,11 +127,35 @@ const academicPolicyVersionSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // Used by GradeChangeRequestModel. Empty = no limit set.
+    gradeChangeRules: {
+      type: new mongoose.Schema(
+        {
+          appealWindowDays: Number, // Counted from the day grades are published.
+          incompleteCompletionDays: Number, // Time to finish an Incomplete (I).
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     graduationRules: {
       type: new mongoose.Schema(
         {
           minimumCgpa: Number,
           minimumMajorCgpa: Number,
+          // The highest minimumCgpa reached gives the distinction.
+          distinctions: {
+            type: [
+              new mongoose.Schema(
+                {
+                  title: multilingualOptional, // Great Distinction, Distinction.
+                  minimumCgpa: Number,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
         },
         { _id: false },
       ),

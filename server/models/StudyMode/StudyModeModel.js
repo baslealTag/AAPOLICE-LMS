@@ -11,6 +11,8 @@ const studyModeSchema = new mongoose.Schema(
       ref: "OrganizationModel",
       required: true,
     },
+    // Stable key such as regular, extension or evening; unique per university.
+    code: { type: String, trim: true, lowercase: true, required: true },
     name: multilingualRequired, // regular, extension, evening, weekend, online, etc.
     description: multilingualOptional,
     status: {

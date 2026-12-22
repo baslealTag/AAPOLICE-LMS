@@ -100,7 +100,7 @@ after(async () => {
 
 test("model catalog matches the revised schema contract", async (t) => {
   await t.test("all references resolve and every schema has timestamps", () => {
-    assert.equal(Object.keys(models).length, 85);
+    assert.equal(Object.keys(models).length, 102);
     assert.equal(models.AccountTokenModel, undefined);
     assert.equal(models.AuthenticationIdentityModel, undefined);
     assert.equal(models.AuthorizedSignatoryModel, undefined);
