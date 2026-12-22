@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const models = require("../models");
+const { QUESTION_TYPES } = require("../utils/questionTypes");
 
 const name = { en: "Example", am: "ምሳሌ" };
 const newId = () => new mongoose.Types.ObjectId();
@@ -24,7 +25,6 @@ const batchModels = [
   "ELearningCourseModel",
   "CourseTeachingPlanModel",
   "CourseLearningMaterialModel",
-  "QuestionTypeModel",
   "QuestionBankModel",
   "QuestionModel",
   "AssessmentSchemeVersionModel",
@@ -47,17 +47,15 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
         check(options),
     );
 
-test("batches 4-8 register 29 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 102);
+test("batches 4-8 register 28 models with project conventions", () => {
+  assert.equal(Object.keys(models).length, 101);
   for (const modelName of batchModels) {
     const model = models[modelName];
     assert.ok(model, modelName);
     assert.equal(model.schema.options.timestamps, true, modelName);
     assert.equal(model.schema.options.optimisticConcurrency, true, modelName);
     assert.equal(model.schema.path("updatedBy"), undefined, modelName);
-    if (modelName !== "QuestionTypeModel") {
-      assert.equal(model.schema.path("tenantId").options.required, true);
-    }
+    assert.equal(model.schema.path("tenantId").options.required, true);
     const inspect = (schema) =>
       schema.eachPath((key, field) => {
         if (field.schema) inspect(field.schema);
@@ -219,11 +217,22 @@ test("question keys, rubrics and explanations are hidden by default", async () =
   );
   const question = new models.QuestionModel({
     tenantId: newId(),
+    type: "single_choice",
     stem: name,
     options: [{ label: name }, { label: name }],
   });
   await question.validate();
   assert.ok(question.options[0]._id);
+});
+
+test("a question accepts only the listed types", async () => {
+  const question = (type) =>
+    new models.QuestionModel({ tenantId: newId(), type, stem: name });
+  for (const type of Object.keys(QUESTION_TYPES)) {
+    await question(type).validate();
+  }
+  await assert.rejects(question("custom").validate(), /type/);
+  await assert.rejects(question(undefined).validate(), /type/);
 });
 
 test("assessment versions separate availability, due date, time limit and release", async () => {

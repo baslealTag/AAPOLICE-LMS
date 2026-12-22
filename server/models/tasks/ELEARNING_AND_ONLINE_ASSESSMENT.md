@@ -67,8 +67,7 @@ ExaminationModel, and QuizModel collections are not planned initially.
 ## Question banks and extensible types
 
 QuestionBankModel groups reusable questions with tenant and permitted teaching
-scope. QuestionModel stores versioned question content and references
-QuestionTypeModel. Supported initial capabilities include:
+scope. QuestionModel stores versioned question content and its `type`. Supported initial capabilities include:
 
 | Question format | Response and grading behavior |
 | --- | --- |
@@ -80,8 +79,8 @@ QuestionTypeModel. Supported initial capabilities include:
 | Workout / problem solving | Written solution, structured work, or file attachments; instructor review and optional rubric |
 | Other instructor-defined format | Validated configuration for a supported response renderer, initially allowing manual grading; specialized automatic grading needs an approved adapter |
 
-QuestionTypeModel describes format contracts and supported grading capabilities.
-Its stable code selects an approved renderer and grading implementation. New
+`utils/questionTypes.js` lists the types with their answer form and supported
+grading. The type selects an approved renderer and grading implementation. New
 types can be introduced without restructuring the core assessment records, but
 specialized response capture and automatic grading still require corresponding
 application code. Instructors must not store arbitrary executable grading code
@@ -197,7 +196,7 @@ contributing zero to the course grade.
 | Assignment instructions/deadline/submission rules | AssessmentVersionModel plus assigned-student overrides |
 | Question bank | QuestionBankModel |
 | Question and its published revisions | Versioned QuestionModel |
-| Question type and extension contracts | QuestionTypeModel plus approved renderer/grader adapters |
+| Question type and extension contracts | QuestionModel.type and utils/questionTypes.js, plus approved renderer/grader adapters |
 | Multiple choice, true/false, fill-in, written/essay, workout, custom formats | Shared QuestionModel with type-specific configuration and response contracts |
 | Publication and scheduling | AssessmentVersionModel publication/availability and StudentAssessmentAssignmentModel |
 | Student assessment assignment | StudentAssessmentAssignmentModel |

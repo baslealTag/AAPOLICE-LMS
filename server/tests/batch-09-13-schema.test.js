@@ -35,7 +35,7 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
     );
 
 test("batches 9-13 register 17 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 102);
+  assert.equal(Object.keys(models).length, 101);
   const modelNames = [
     ...batchModels,
     "IssuedDocumentModel",

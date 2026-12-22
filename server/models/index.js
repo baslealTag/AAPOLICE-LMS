@@ -74,7 +74,6 @@ module.exports = {
   ELearningCourseModel: require("./ELearningCourse/ELearningCourseModel"),
   CourseTeachingPlanModel: require("./CourseTeachingPlan/CourseTeachingPlanModel"),
   CourseLearningMaterialModel: require("./CourseLearningMaterial/CourseLearningMaterialModel"),
-  QuestionTypeModel: require("./QuestionType/QuestionTypeModel"),
   QuestionBankModel: require("./QuestionBank/QuestionBankModel"),
   QuestionModel: require("./Question/QuestionModel"),
   AssessmentSchemeVersionModel: require("./AssessmentSchemeVersion/AssessmentSchemeVersionModel"),

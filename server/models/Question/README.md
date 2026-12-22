@@ -11,7 +11,7 @@ One version of one question: text, choices, marks, and the hidden answer key. Ch
 ## Example
 
 ```js
-{ bankId: math201Bank, familyId: q17v1, version: 2, questionTypeId: singleChoice, typeCode: "single_choice",
+{ bankId: math201Bank, familyId: q17v1, version: 2, type: "single_choice",
   stem: { en: "What is the derivative of x²?", am: "የ x² ዲሪቬቲቭ ምንድን ነው?" },
   options: [ { _id: "A1", label: { en: "x", am: "x" } }, { _id: "B2", label: { en: "2x", am: "2x" } } ],
   answerKey: { correctOptionIds: ["B2"] }, defaultMarks: 2, gradingMode: "automatic", status: "published" }
@@ -25,13 +25,12 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
-| `familyId` | id of [QuestionModel](../Question/README.md) |  |  | The first version's `_id`, shared by all versions. |
+| `familyId` | id of [QuestionModel](../Question/README.md) |  |  | Groups the versions of one question. Every version stores the first version's `_id`; the first version stores its own. The controller must set it. See [CONFUSING_FIELDS.md](CONFUSING_FIELDS.md). |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
-| `questionTypeId` | id of [QuestionTypeModel](../QuestionType/README.md) |  |  | Kind of question. |
-| `typeCode` | text (lowercased) |  |  | That type's code, copied for quick filtering. |
-| `stem` | Amharic + English text | yes |  | The question itself. |
-| `stemFilePaths[]` | list of: text |  |  | Pictures or files shown with it. |
+| `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
+| `stem` | Amharic + English text | yes |  | The question text the student reads, without the answer choices. Both languages are required. |
+| `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
 | `options[]` | list of objects, see below |  |  | Choices, for choice questions. |
 | `blanks[]` | list of objects, see below |  |  | Gaps, for fill-in questions. |
 | `configuration` | object, see below |  |  | Settings for the question type. |
@@ -48,6 +47,21 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `status` | `draft` \| `published` \| `retired` |  | `draft` | `draft`, `published` or `retired`. |
 | `publishedAt` | date |  |  | When it was published. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
+
+### Question types
+
+The list and its rules are code, in [utils/questionTypes.js](../../utils/questionTypes.js). There is no separate model for them, because a new kind of question always needs new code to show and mark it.
+
+| `type` | What the student gives | Marked by | Partial marks by the system |
+| --- | --- | --- | --- |
+| `single_choice` | one option | system | no |
+| `multiple_choice` | one or more options | system | yes |
+| `true_false` | true or false | system | no |
+| `fill_blank` | text for each gap | system or person | yes |
+| `short_answer` | short text | person | no |
+| `essay` | long text | person | no |
+| `workout` | text and files | person | no |
+| `description` | nothing, it only shows instructions | nobody, it has no marks | no |
 
 ### `options[]`
 
@@ -148,7 +162,7 @@ Learning outcomes it tests.
 | Index | Kind | What it means |
 | --- | --- | --- |
 | `tenantId`, `familyId`, `version` | **Unique**, only when `familyId` is set | A version number is used once per question. |
-| `tenantId`, `bankId`, `status`, `typeCode` | Lookup | Questions of a kind in a bank. |
+| `tenantId`, `bankId`, `status`, `type` | Lookup | Questions of a kind in a bank. |
 | `tenantId`, `bankId`, `tags` | Lookup | Questions in a bank by keyword. |
 | `tenantId`, `courseIds`, `status` | Lookup | Questions for a course. |
 
@@ -164,7 +178,6 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `bankId` | [QuestionBankModel](../QuestionBank/README.md) |
 | `familyId` | [QuestionModel](../Question/README.md) |
 | `previousVersionId` | [QuestionModel](../Question/README.md) |
-| `questionTypeId` | [QuestionTypeModel](../QuestionType/README.md) |
 | `courseIds[]` | [CourseModel](../Course/README.md) |
 | `learningOutcomes[].courseVersionId` | [CourseVersionModel](../CourseVersion/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
@@ -185,6 +198,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
+- `gradingMode`, `options`, `blanks` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - Every correct option must exist in `options`.
 - `single_choice` needs exactly one correct option.
