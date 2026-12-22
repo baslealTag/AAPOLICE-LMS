@@ -1,36 +1,196 @@
 # AssessmentVersionModel
 
-**Purpose:** The published setup of an assessment: items, timing, attempts and visibility.
+The full setup of an assessment: questions, marks, opening times, time limit, attempts, lateness and what students see afterwards. It is frozen when published.
+
+## Who uses it and when
+
+- **The instructor** builds and publishes it.
+- **The attempt service** reads all rules from it.
 
 ## Example
 
-Quiz 1 v1: 10 questions, 20 minutes, open Sep 20 08:00–18:00. Student assignments and attempts point to v1.
+```js
+{ assessmentId: quiz1, version: 1, totalMarks: 10,
+  items: [ { sequence: 1, kind: "question", questionId: q17v2, marks: 2, gradingMode: "automatic" },
+           { sequence: 2, kind: "pool", pool: { bankId: math201Bank, tags: ["integrals"], drawCount: 4 }, marks: 2 } ],
+  timing: { availableFrom: "2026-09-20T05:00Z", availableUntil: "2026-09-20T15:00Z", timeLimitMinutes: 20 },
+  attempts: { maximumAttempts: 1 }, visibility: { marks: "after_grading", correctAnswers: "never" }, status: "published" }
+```
+Total: 1 × 2 marks + 4 drawn questions × 2 marks = 10.
+
+## Fields
+
+A blank **Required** cell means the schema accepts the record without the field; the controller may still demand it. `createdAt` and `updatedAt` are added automatically.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
+| `assessmentId` | id of [AssessmentModel](../Assessment/README.md) |  |  | The assessment. |
+| `version` | number |  | `1` | Version number, starting at 1. |
+| `previousVersionId` | id of [AssessmentVersionModel](../AssessmentVersion/README.md) |  |  | The version it replaces. |
+| `instructions` | Amharic + English text |  |  | Text shown before starting. |
+| `instructionFilePaths[]` | list of: text |  |  | Files shown with the instructions. |
+| `items[]` | list of objects, see below |  |  | The places on the paper. |
+| `totalMarks` | number |  |  | Total of all items. Calculated by the system. |
+| `passingMarks` | number |  |  | Marks needed to pass, if any. |
+| `shuffleItems` | `yes` \| `no` |  | `no` | Whether to mix the order of questions. |
+| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `timing` | object, see below |  |  | When it can be taken, and for how long. |
+| `lateSubmission` | object, see below |  |  | Rules for late work. |
+| `attempts` | object, see below |  |  | How often it may be taken. |
+| `submission` | object, see below |  |  | Limits on handed-in work, for `task` items. |
+| `visibility` | object, see below |  |  | What students see, and when. |
+| `audience` | object, see below |  |  | Who takes it. |
+| `accessCodeHash` | text (hidden from queries by default) |  |  | Hash of the exam code. **Hidden** from normal queries. |
+| `workflowDefinitionId` | id of [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |  |  | Approval route before publishing, for example for exams. |
+| `workflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | The running approval. |
+| `status` | `draft` \| `pending_approval` \| `published` \| `superseded` \| `withdrawn` |  | `draft` | See Lifecycle. |
+| `publishedAt` | date |  |  | When it was published. |
+| `publishedBy` | id of [UserModel](../User/README.md) |  |  | Who published it. |
+| `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
+
+### `items[]`
+
+The places on the paper. Each has an `_id`, called the **slot id**, that attempts and answers store.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `sequence` | number |  |  | Order. |
+| `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
+| `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
+| `pool` | object, see below |  |  | Where to draw random questions from, for `pool`. |
+| `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
+| `taskResponseShape` | `text` \| `files` \| `text_and_files` |  |  | What to hand in, for `task`. |
+| `marks` | number |  |  | Marks. For a pool, marks for **each** drawn question. |
+| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or a person. |
+| `required` | `yes` \| `no` |  | `yes` | Whether it must be answered. |
+
+### `items[].pool`
+
+Where to draw random questions from, for `pool`.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
+| `tags[]` | list of: text (lowercased) |  |  | Only questions with these keywords. |
+| `difficulty` | `easy` \| `medium` \| `hard` |  |  | Only this difficulty. |
+| `drawCount` | number |  |  | How many to draw. |
+
+### `timing`
+
+When it can be taken, and for how long.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `availableFrom` | date |  |  | Students can start from this time. |
+| `availableUntil` | date |  |  | Nobody can start or work after this time. |
+| `dueAt` | date |  |  | Deadline. After it, work is late. |
+| `timeLimitMinutes` | number |  |  | Minutes for one attempt. Empty means no limit. |
+| `autoSubmitOnExpiry` | `yes` \| `no` |  | `yes` | Whether the system hands in the work when time is up. |
+
+### `lateSubmission`
+
+Rules for late work.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `allowed` | `yes` \| `no` |  | `no` | Whether late work is accepted. |
+| `acceptUntil` | date |  |  | Last moment for late work. |
+| `penaltyPercentPerDay` | number |  | `0` | Percentage taken off for each day. |
+| `maxPenaltyPercent` | number |  | `100` | Most that can be taken off. |
+
+### `attempts`
+
+How often it may be taken.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `maximumAttempts` | number |  | `1` | Number of attempts. |
+| `selection` | `best` \| `latest` \| `first` \| `average` |  | `best` | Which attempt counts. |
+| `cooldownMinutes` | number |  | `0` | Waiting time between attempts. |
+
+### `submission`
+
+Limits on handed-in work, for `task` items.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
+| `maxFiles` | number |  |  | Most files. |
+| `maxFileSizeBytes` | number |  |  | Largest file, in bytes. |
+| `maxWords` | number |  |  | Longest text. |
+
+### `visibility`
+
+What students see, and when.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `marks` | `after_submission` \| `after_grading` \| `at_date` \| `never` |  | `after_grading` | When marks are shown. |
+| `marksReleaseAt` | date |  |  | The time, when `marks` is `at_date`. |
+| `feedback` | `after_submission` \| `after_grading` \| `at_date` \| `never` |  | `after_grading` | When comments are shown. |
+| `feedbackReleaseAt` | date |  |  | The time, when `feedback` is `at_date`. |
+| `correctAnswers` | `after_submission` \| `after_grading` \| `at_date` \| `never` |  | `never` | When correct answers are shown. Default is `never`. |
+| `correctAnswersReleaseAt` | date |  |  | The time, when `correctAnswers` is `at_date`. |
+
+### `audience`
+
+Who takes it.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `classGroupIds[]` | list of: id of [StudentClassGroupModel](../StudentClassGroup/README.md) |  |  | Only these classes. Empty means every enrolled student. |
+
+## Lifecycle
+
+`draft` → `pending_approval` (if required) → `published` → `superseded` by a newer version, or `withdrawn`. After publishing nothing changes; a correction is a new version. Students who already started stay on theirs.
+
+## Indexes and uniqueness
+
+| Index | Kind | What it means |
+| --- | --- | --- |
+| `tenantId`, `assessmentId`, `version` | **Unique** | A version number is used once per assessment. |
+| `tenantId`, `assessmentId`, `status` | Lookup | The published version of an assessment. |
+| `tenantId`, `timing.availableFrom`, `status` | Lookup | Assessments about to open. |
+
+The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
 
 ## Relationships
 
-### This model points to
+**This model points to**
 
-| Field | Points to |
+| Field | Model |
 | --- | --- |
-| `assessmentId` | AssessmentModel |
-| `previousVersionId` | AssessmentVersionModel |
-| `items[].questionId` | QuestionModel |
-| `items[].pool.bankId` | QuestionBankModel |
-| `audience.classGroupIds[]` | StudentClassGroupModel |
-| `workflowDefinitionId` | WorkflowDefinitionModel |
-| `workflowInstanceId` | WorkflowInstanceModel |
-| `publishedBy` | UserModel |
+| `tenantId` | [OrganizationModel](../Organization/README.md) |
+| `assessmentId` | [AssessmentModel](../Assessment/README.md) |
+| `previousVersionId` | [AssessmentVersionModel](../AssessmentVersion/README.md) |
+| `items[].questionId` | [QuestionModel](../Question/README.md) |
+| `items[].pool.bankId` | [QuestionBankModel](../QuestionBank/README.md) |
+| `audience.classGroupIds[]` | [StudentClassGroupModel](../StudentClassGroup/README.md) |
+| `workflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
+| `workflowInstanceId` | [WorkflowInstanceModel](../WorkflowInstance/README.md) |
+| `publishedBy` | [UserModel](../User/README.md) |
+| `createdBy` | [UserModel](../User/README.md) |
 
-Standard links: `tenantId` (The organization (tenant) that owns this record.); `createdBy` (The user who created the record.)
-
-### Pointed to by
+**Pointed to by**
 
 | Model | Field |
 | --- | --- |
-| AssessmentModel | `currentVersionId` |
-| AssessmentVersionModel | `previousVersionId` |
-| StudentAssessmentAssignmentModel | `assessmentVersionId` |
-| AssessmentAttemptModel | `assessmentVersionId` |
-| AssessmentResultModel | `assessmentVersionId` |
+| [AssessmentModel](../Assessment/README.md) | `currentVersionId` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `previousVersionId` |
+| [StudentAssessmentAssignmentModel](../StudentAssessmentAssignment/README.md) | `assessmentVersionId` |
+| [AssessmentAttemptModel](../AssessmentAttempt/README.md) | `assessmentVersionId` |
+| [AssessmentResultModel](../AssessmentResult/README.md) | `assessmentVersionId` |
 
-See `CONFUSING_FIELDS.md` in this folder for fields that are easy to misread.
+## Rules the schema does not enforce
+
+MongoDB will accept records that break these rules, so controllers and services must check them.
+
+- `totalMarks` must be calculated, counting pool marks times `drawCount`.
+- The bank must contain enough questions for each pool.
+- `availableFrom` ≤ `dueAt` ≤ `availableUntil`.
+
+## See also
+
+- [Fields that might confuse you](CONFUSING_FIELDS.md)
+- [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)

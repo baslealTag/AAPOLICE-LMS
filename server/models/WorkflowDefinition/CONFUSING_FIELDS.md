@@ -1,23 +1,23 @@
 # WorkflowDefinitionModel: fields that might confuse you
 
-One version of an approval process: the ordered steps and which unit approves each step.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. `code` and `version`
 
-`code` names the family (all versions of the same workflow); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+`add_drop_approval` version 1 and version 2 are two separate records with two different ids. Other models store the id of one exact version. "The current version" is the published one with the highest number. Unlike FormDefinition, there is no link to the previous version; use the code and number.
 
-## 2. `steps[].step`
+## 2. `steps[].orgunitId` is an office
 
-The order of the step. Tasks copy this number.
+The step does not name a person. When the request reaches that step, any authorized staff member of the office can decide, unless the task is assigned to one of them. Note the spelling: `orgunitId` here, `organizationUnitId` on the definition itself.
 
-## 3. `steps[].orgunitId`
+## 3. `role` is only a label
 
-The unit that approves, not a person. Any authorized staff of that unit can decide.
+Writing "Dean" does not limit the step to the dean. Permission is checked through StaffAccess.
 
-## 4. `documentRequirement`
+## 4. Two unit fields, two meanings
 
-When an approver must upload a document: never, on approval, on rejection, or always.
+`organizationUnitId` = who the route is **for**. `steps[].orgunitId` = who **approves**.
 
-## 5. Unit override
+## 5. `documentRequirement` is not enforced here
 
-A definition with `organizationUnitId` overrides the tenant-wide one for that unit.
+The schema stores the rule. The service must refuse a decision without `decisionDocumentPath` when the rule asks for one.

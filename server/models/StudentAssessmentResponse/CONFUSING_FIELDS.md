@@ -1,19 +1,26 @@
 # StudentAssessmentResponseModel: fields that might confuse you
 
-The answer to one item in an attempt.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Only one answer field is used
+## 1. Which field holds the answer?
 
-Depending on the question type: `selectedOptionIds`, `booleanValue`, `textValue`, `blankValues` or `filePaths`.
+| `responseShape` | Field |
+| --- | --- |
+| `option_ids` | `selectedOptionIds` |
+| `boolean` | `booleanValue` |
+| `blanks` | `blankValues` |
+| `text` | `textValue` |
+| `files` | `filePaths` |
+| `text_and_files` | `textValue` and `filePaths` |
 
-## 2. `selectedOptionIds`
+## 2. What is `saveSequence` for?
 
-Option `_id`s from the question revision, not text.
+On a slow connection an old save can arrive after a newer one. The server refuses a save whose number is not higher than the stored one, so newer work is not lost.
 
-## 3. `saveSequence`
+## 3. An unanswered question
 
-Increases with every autosave. An older save that arrives late is rejected so it can't overwrite newer work.
+`booleanValue` empty means not answered; `false` is an answer. Do not treat them the same.
 
-## 4. `status`
+## 4. `slotId` has no `ref`
 
-`draft` while editing; becomes `submitted` when the attempt is submitted.
+It is an item in `AssessmentVersion.items[]`.

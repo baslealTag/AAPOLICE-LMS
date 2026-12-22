@@ -1,27 +1,23 @@
 # UserPositionModel: fields that might confuse you
 
-A staff appointment: a user holding a position in a unit, with flags for teaching and advising.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `userID`
+## 1. `userID` has a capital D
 
-Spelled with a capital D, unlike `userId` elsewhere.
+Every other model writes `userId`. `UserPosition.find({ userId: x })` is wrong here; use `userID`.
 
-## 2. `name` vs `officialTitle`
+## 2. `name` and `officialTitle`
 
-Name = short internal label. Official title = what is printed on documents.
+`name` is the everyday label for lists ("Dept. Head"). `officialTitle` is what is printed ("Head of the Department of Electrical Engineering"). Do not print `name` on a transcript.
 
-## 3. `courseEligible` / `advisingEligible`
+## 3. Covering a job is not the same as delegation
 
-Needed before the position can get a TeachingAssignment or StudentAdvisingAssignment.
+`temporaryDelegateAssigned` with `delegated_personnel` only records **who** is covering. It gives them no power. The Delegation model records which permissions they get, from when to when.
 
-## 4. `temporaryDelegateAssigned` + `delegated_personnel`
+## 4. `externalId` and `externalPersonId`
 
-When `yes`, `delegated_personnel` is required. For full permission delegation use the Delegation model.
+In an HR file, employee E-77 may have two appointments A-10 and A-11. Then `externalPersonId` is `E-77` on both records, and `externalId` is `A-10` and `A-11`. Both are plain text, not database ids.
 
-## 5. `externalPersonId`
+## 5. Teaching eligibility does not mean teaching
 
-An id from an old HR system, a string despite the name.
-
-## 6. `status: expired`
-
-Set when `endDate` has passed.
+`courseEligible: "yes"` puts the person in the list to choose from. Someone teaches a course only when a TeachingAssignment exists.

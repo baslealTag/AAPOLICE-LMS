@@ -1,27 +1,23 @@
 # AssessmentResultModel: fields that might confuse you
 
-The total for one attempt.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `rawMarks` vs `awardedMarks`
+## 1. Three kinds of marks
 
-Raw = sum of current grading records. Awarded = raw minus `latePenaltyMarks`.
+`rawMarks` 17 − `latePenaltyMarks` 1 = `awardedMarks` 16. Use `awardedMarks`.
 
-## 2. `pendingManualItems`
+## 2. A low total may only be unfinished
 
-While above 0 the result stays `provisional`. Pending items are not treated as zero.
+While `pendingManualItems` is 2, two answers are missing from the total. They are not zero. Show "marking in progress".
 
-## 3. `final` vs `release`
+## 3. `final` is not `released`
 
-Final = grading is complete. `release` dates = when the student can see marks, feedback and answers.
+Final means the teacher is done. The student sees marks only after `release.marksReleasedAt`.
 
-## 4. `counted`
+## 4. `counted` when attempts are averaged
 
-Whether this attempt is the one used by the selection rule (best, latest...).
+With best, latest or first, one attempt has `counted: "yes"`. With `average`, all of them contribute, so mark each as counted and take the average.
 
-## 5. `contribution`
+## 5. `history[].resultStatus`
 
-Copied from the assessment. `non_marked` results never reach CourseResult.
-
-## 6. `history`
-
-Earlier totals with the reason for each change.
+The same as `status`, under another name.

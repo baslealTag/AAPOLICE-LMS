@@ -1,23 +1,23 @@
 # ImportTargetModel: fields that might confuse you
 
-Describes what can be imported (for example courses or students) and which fields exist.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. A target is a task, not a model
 
-`code` names the family (all versions of the same import target); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+The `students` target may create a Person **and** a Student from one row. `staff` may create a Person and a UserPosition. So `fields[].key` values such as `person_email` are import vocabulary, not Mongoose paths.
 
-## 2. `fields[].key`
+## 2. `headerAliases` only suggest
 
-The internal field name templates map to.
+They help match "E-mail Address" to `person_email`. The user still confirms the match in the template.
 
-## 3. `headerAliases`
+## 3. What does a `lookup` field do?
 
-Other column titles that are recognized automatically.
+The spreadsheet says `MECH`, not a database id. The importer finds the Program whose code is MECH inside the same tenant. If nothing matches, the row is invalid.
 
-## 4. `lookupKey`
+## 4. `requiredOnCreate` and the template's `required`
 
-For `lookup` fields: how to find the referenced record (for example by course code).
+The target sets the minimum. A template may be stricter, but cannot make a `requiredOnCreate` field optional for new records.
 
-## 5. `requiredOnCreate`
+## 5. There is no link to the previous version
 
-Required only when creating, not when updating.
+Versions of one target share `code` and differ by `version`.

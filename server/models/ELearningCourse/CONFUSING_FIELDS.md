@@ -1,23 +1,15 @@
 # ELearningCourseModel: fields that might confuse you
 
-The online workspace of one CourseOffering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Not a second course
+## 1. A third "course"?
 
-It does not replace Course or CourseOffering. There is exactly one workspace per offering.
+Course is the catalogue entry, CourseOffering is the class this term, and ELearningCourse is that class's website.
 
-## 2. No participant lists
+## 2. Where are the participants?
 
-Who can use it is worked out from TeachingAssignments (instructors) and StudentCourseRegistrations (students), so dropping a course removes access.
+Not stored. They come from TeachingAssignment and StudentCourseRegistration, so a student who drops the course loses access at once.
 
-## 3. `copiedFromId`
+## 3. Copying does not share
 
-The workspace from a previous term its content was copied from. Documents are copied, not shared.
-
-## 4. `courseId` / `courseVersionId` / `academicTermId`
-
-Copies from the offering for easy searching.
-
-## 5. `title`
-
-Starts as the course name but can be changed for the workspace.
+`copiedFromId` only remembers the origin. Materials and plans are new records, so changes here never touch last year's.

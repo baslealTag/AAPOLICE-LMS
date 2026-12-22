@@ -1,19 +1,22 @@
 # TenantConnectionModel: fields that might confuse you
 
-An agreement between two tenants to share specific data (courses, offerings, enrollments, user lookup).
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Direction
+## 1. A connection works in one direction
 
-`requesterTenantId` asks, `targetTenantId` approves (`approvedByTarget`). A connection does not automatically work in both directions.
+The requester gets access to the target's data. The target gets nothing in return. If both universities want access, create two connections, one each way.
 
-## 2. `scopes`
+## 2. There is no `tenantId`
 
-What is shared, such as `courses:read`. Only listed scopes are allowed.
+The record belongs to both sides. A tenant's own list must search both fields:
+```js
+{ $or: [{ requesterTenantId: me }, { targetTenantId: me }] }
+```
 
-## 3. No `tenantId`
+## 3. What the unique index allows
 
-The connection belongs to both tenants, so it uses the two tenant fields instead.
+The same two tenants may have several connections as long as `code` differs. Reusing a code after a connection was revoked fails; reactivate the old one or pick a new code.
 
-## 4. Not registered
+## 4. Not in `models/index.js`
 
-TenantConnectionModel is not in `models/index.js`, so it is not loaded with the other models and its indexes are not created by the catalog.
+See "Known gaps" in the README. `populate` against this model fails unless the file was required somewhere.

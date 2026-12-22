@@ -1,27 +1,23 @@
 # CourseLearningMaterialModel: fields that might confuse you
 
-One resource: file, link, note or video.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `familyId` / `version` / `current`
+## 1. There is no "scheduled" status
 
-Every version of a material shares `familyId` (the first version's id). The live one has `current: yes`.
+A material that appears next week is already `published`, with `availableFrom` next week.
 
-## 2. No `scheduled` status
+## 2. `familyId`, `previousVersionId`, `copiedFromId`
 
-A material is `published` with a future `availableFrom`; students see it from that date.
+| Field | Links |
+| --- | --- |
+| `familyId` | all versions of this material to the first one |
+| `previousVersionId` | version 3 to version 2 |
+| `copiedFromId` | this year's copy to last year's material |
 
-## 3. `audience.classGroupIds`
+## 3. The first version needs its own id as `familyId`
 
-Empty means every enrolled student.
+Set it after creating the record. If it stays empty, the two unique indexes ignore the material and duplicates become possible.
 
-## 4. `teachingAssignmentId`
+## 4. `downloadable: "no"` is not protection
 
-The instructor's assignment used to create it, proving they were allowed to.
-
-## 5. `filePaths`
-
-Private paths served through a permission check, not public links.
-
-## 6. `courseTeachingPlanId` + `teachingPlanUnitId`
-
-Read them together. The unit is an item inside the plan's `units[]` array, so `teachingPlanUnitId` has no `ref` and only makes sense with the plan version in `courseTeachingPlanId`.
+It tells the screen to hide the button. Someone who can view a file can usually save it.

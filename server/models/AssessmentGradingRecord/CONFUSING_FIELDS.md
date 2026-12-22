@@ -1,23 +1,19 @@
 # AssessmentGradingRecordModel: fields that might confuse you
 
-A score for one response.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `revision` and `current`
+## 1. Never edit a mark
 
-A regrade adds a new record (revision 2, 3...) and marks the old one `current: no`. Scores are never overwritten.
+Add a revision with a `reason`. Otherwise nobody can explain later why a grade changed.
 
-## 2. `method`
+## 2. Where is the list of answers to mark?
 
-`automatic` (from `graderAdapter`) or `manual` (from `gradedBy` and `teachingAssignmentId`).
+There is none. An answer with `gradingMode: "manual"` and no current record is waiting. Find them with a query.
 
-## 3. `reason`
+## 3. Grading record, result, course result
 
-Required from revision 2: why the score changed.
-
-## 4. `rubricScores[].criterionId`
-
-Has no `ref`. It is an item `_id` in the question's `rubric[]`.
-
-## 5. Grading queue
-
-There is no queue model. A manual item with no current grading record is waiting to be graded.
+| Model | Marks for |
+| --- | --- |
+| AssessmentGradingRecord | one answer |
+| AssessmentResult | one attempt |
+| CourseResult | the whole course |

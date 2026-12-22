@@ -1,11 +1,18 @@
 # DocumentRevocationModel: fields that might confuse you
 
-Records that an issued document was cancelled, by whom and why.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. One per document
+## 1. Revoked or superseded?
 
-Unique on `documentId`, so a document is revoked once. IssuedDocument `status` should also become `revoked`.
+| Situation | What to do |
+| --- | --- |
+| A corrected version replaces it | New IssuedDocument with `replacesId`; the old one becomes `superseded`. No revocation record. |
+| It should never have been valid | DocumentRevocation; the document becomes `revoked`. |
 
-## 2. `revokedBy` vs `createdBy`
+## 2. Revoking cannot be undone here
 
-Revoked by = who decided; created by = who entered it.
+There is no status or "restored" field, and only one record per document. If a revocation was a mistake, issue a new document.
+
+## 3. `revokedBy` and `createdBy`
+
+The first made the decision, the second typed it in. Often the same person.

@@ -1,15 +1,15 @@
 # CohortModel: fields that might confuse you
 
-An intake group: everyone admitted in the same intake, for example "2024 first-term intake".
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Cohort vs class group
+## 1. The dates are the admission period
 
-A cohort is an intake (everyone who started together) and never changes. Class groups are per term and can mix cohorts.
+They say when these students were **admitted**, not how long they study. The 2026 cohort's `endDate` is weeks later, not years.
 
-## 2. `startDate` / `endDate`
+## 2. Cohort, class group and class are different
 
-The intake period (when these students were admitted), not the dates they study.
+A student stays in one cohort for the whole program. StudentClassGroup (Section A) is made for each term and may mix cohorts.
 
-## 3. `code`
+## 3. The admission date is not copied from here
 
-Unique per tenant, stored lowercase.
+Each student's own date is in `StudentProgramEnrollment.admissionDate`.

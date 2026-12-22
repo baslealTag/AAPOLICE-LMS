@@ -1,15 +1,15 @@
 # PermissionModel: fields that might confuse you
 
-One action that can be allowed, such as `view_users` or `approve_registration`.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code_name`
+## 1. `code_name` is the one that matters
 
-The stable key used in code (snake_case field name, unlike the camelCase used elsewhere).
+Code checks `code_name`. `name` is only a label and can be translated or reworded freely. Note the underscore style; other models use `code`.
 
-## 2. `isSensitivePermission`
+## 2. `isSensitivePermission` does nothing by itself
 
-Marks permissions that need extra care (for example extra approval or audit).
+It is a label. Extra checks happen only where middleware is written to look at it.
 
-## 3. No `tenantId`
+## 3. No tenant
 
-This catalog is shared by all organizations. Its unique indexes cover the whole database, so two tenants cannot have entries with the same code or name.
+The list is global, so one university cannot have a private permission. What differs per university is who holds it, through Group and StaffAccess.

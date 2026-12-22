@@ -1,19 +1,19 @@
 # StudentIdentifierModel: fields that might confuse you
 
-A student number (ID) given to a student, with its numbering rule and validity dates.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Separate from Student
+## 1. Student number, enrollment number, database id
 
-A student can have more than one number over time (legacy number, new number). Only the identifier records hold numbers.
+| Value | Example | Identifies |
+| --- | --- | --- |
+| `studentNumber` | ETS0123/16 | the student, as printed on the ID card |
+| `StudentProgramEnrollment.enrollmentNumber` | ENR-2023-0456 | one admission to one program |
+| `Student._id` | 665f… | the record in the database |
 
-## 2. `numberPolicy`
+## 2. One student can have several numbers
 
-How the number is used: one for life, shared in an enrollment group, one per program, or an old number.
+For example a legacy number and a new one, or one per degree. Searching must look through all of them, including inactive ones.
 
-## 3. `studentNumber` is globally unique in the tenant
+## 3. Status here is about the number
 
-Even an inactive number cannot be reused.
-
-## 4. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+`inactive` does not mean the student left. That is the enrollment's status.

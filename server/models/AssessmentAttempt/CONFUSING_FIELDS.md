@@ -1,31 +1,19 @@
 # AssessmentAttemptModel: fields that might confuse you
 
-One attempt or submission.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `items[]`
+## 1. `deadlineAt` and `effectiveRules.dueAt`
 
-The exact questions, order and option order drawn when the attempt started, so reloading shows the same paper.
+`dueAt` is the deadline for everyone (Friday 18:00). `deadlineAt` is when **this attempt** ends: start plus time limit, or the closing time, whichever is earlier.
 
-## 2. `slotId` vs `questionId`
+## 2. Why store the questions again?
 
-`slotId` is the position in the assessment version; `questionId` is the exact question shown there (important for random pools).
+With random questions and mixed order every student has a different paper. `items` keeps the exact one, so a page reload shows the same.
 
-## 3. `deadlineAt` vs `effectiveRules.dueAt`
+## 3. `submitted` or `auto_submitted`?
 
-`dueAt` is the deadline for the assignment. `deadlineAt` is when this attempt must end: the earlier of start time + time limit and the closing time.
+Both are handed in and are marked. The difference only shows who pressed the button.
 
-## 4. `effectiveRules`
+## 4. No marks here
 
-The rules after this student's overrides, copied at start.
-
-## 5. `submitted` vs `auto_submitted`
-
-Student pressed submit vs the system submitted when time ran out.
-
-## 6. `submissionKey`
-
-Stops a double click or retry from submitting twice.
-
-## 7. `voided`
-
-Cancelled by staff (for example misconduct); kept for history.
+Marks for each answer are in AssessmentGradingRecord, and the total in AssessmentResult.

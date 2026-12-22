@@ -1,31 +1,31 @@
 # CourseOfferingModel: fields that might confuse you
 
-One CourseVersion taught in one term as one section. See also WHY_ONE_ROW_PER_SECTION.md.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `courseId` and `courseVersionId`
+## 1. Course, CourseVersion, CourseOffering
 
-Both are stored. `courseId` is the permanent course, `courseVersionId` the exact content taught. `courseId` is a copy for easy searching.
+| Model | Example |
+| --- | --- |
+| Course | MATH201 |
+| CourseVersion | MATH201 as taught since 2024 |
+| CourseOffering | MATH201 this semester, Section A |
 
-## 2. `offeringUnitId`
+## 2. `classGroupIds` is not the list of students
 
-The department that teaches it. It can differ from the student's department (for example Mathematics teaching Engineering students).
+It says which classes the course is planned for; a normal registration enrolls students from it. The students really in the course are the StudentCourseRegistrations.
 
-## 3. `classGroupIds`
+## 3. `offeringUnitId` is often not the student's department
 
-The classes the offering is planned for. This is what builds a class's normal-term course load. It is not the list of enrolled students; those are StudentCourseRegistrations.
+Mathematics teaches MATH201 to engineering students. The owner here is Mathematics.
 
-## 4. `curriculumRequirements[]`
+## 4. `capacity` empty or 0
 
-Which curriculum requirements this offering can satisfy. It does not store credits; credits come from each student's own curriculum.
+Empty means no limit. 0 means no seats at all.
 
-## 5. `capacity` vs `enrolledCount`
+## 5. Never edit `enrolledCount`
 
-`capacity` is the seat limit (`null` = unlimited). `enrolledCount` is a counter the system changes in the same transaction as course registrations, so two students cannot take the last seat. Never edit it by hand.
+Two students may ask for the last seat at the same moment. The service raises the counter in a single step that fails when the course is full. A manual change breaks that protection.
 
-## 6. `sectionLabel`
+## 6. `curriculumRequirements` has no credits
 
-A, B, C... Together with term, course version, campus and mode it must be unique.
-
-## 7. `sourceSystem` / `externalId` / `importBatchId`
-
-Only for records that came from a bulk import or an old system. Normal records leave them empty.
+It only says "this counts as that requirement". The credits come from each student's own curriculum, so classmates may earn different credits.

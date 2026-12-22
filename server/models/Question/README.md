@@ -1,42 +1,195 @@
 # QuestionModel
 
-**Purpose:** One revision of a question in a bank, with options, answer key and marks.
+One version of one question: text, choices, marks, and the hidden answer key. Changing a published question creates a new version, so old exams always show what students really saw.
+
+## Who uses it and when
+
+- **Instructors** write questions in a bank.
+- **AssessmentVersion** picks exact versions.
+- **Marking code** reads the hidden answer key.
 
 ## Example
 
-"What is the derivative of x²?" revision 2 in the MATH201 bank. An assessment version uses exactly revision 2.
+```js
+{ bankId: math201Bank, familyId: q17v1, version: 2, questionTypeId: singleChoice, typeCode: "single_choice",
+  stem: { en: "What is the derivative of x²?", am: "የ x² ዲሪቬቲቭ ምንድን ነው?" },
+  options: [ { _id: "A1", label: { en: "x", am: "x" } }, { _id: "B2", label: { en: "2x", am: "2x" } } ],
+  answerKey: { correctOptionIds: ["B2"] }, defaultMarks: 2, gradingMode: "automatic", status: "published" }
+```
+
+## Fields
+
+A blank **Required** cell means the schema accepts the record without the field; the controller may still demand it. `createdAt` and `updatedAt` are added automatically.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
+| `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
+| `familyId` | id of [QuestionModel](../Question/README.md) |  |  | The first version's `_id`, shared by all versions. |
+| `version` | number |  | `1` | Version number, starting at 1. |
+| `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
+| `questionTypeId` | id of [QuestionTypeModel](../QuestionType/README.md) |  |  | Kind of question. |
+| `typeCode` | text (lowercased) |  |  | That type's code, copied for quick filtering. |
+| `stem` | Amharic + English text | yes |  | The question itself. |
+| `stemFilePaths[]` | list of: text |  |  | Pictures or files shown with it. |
+| `options[]` | list of objects, see below |  |  | Choices, for choice questions. |
+| `blanks[]` | list of objects, see below |  |  | Gaps, for fill-in questions. |
+| `configuration` | object, see below |  |  | Settings for the question type. |
+| `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
+| `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
+| `explanation` | Amharic + English text |  |  | Worked solution. **Hidden** from normal queries. |
+| `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. |
+| `scoring` | object, see below |  |  | How marks are counted. |
+| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or by a person. |
+| `difficulty` | `easy` \| `medium` \| `hard` |  |  | Easy, medium or hard. |
+| `tags[]` | list of: text (lowercased) |  |  | Free keywords. Stored in lowercase. |
+| `courseIds[]` | list of: id of [CourseModel](../Course/README.md) |  |  | Courses it suits. |
+| `learningOutcomes[]` | list of objects, see below |  |  | Learning outcomes it tests. |
+| `status` | `draft` \| `published` \| `retired` |  | `draft` | `draft`, `published` or `retired`. |
+| `publishedAt` | date |  |  | When it was published. |
+| `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
+
+### `options[]`
+
+Choices, for choice questions. Each has an `_id` that answers and the key store.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | Amharic + English text | yes |  | Text of the choice. |
+| `filePath` | text |  |  | Optional picture. |
+
+### `blanks[]`
+
+Gaps, for fill-in questions. Each has an `_id`.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | Amharic + English text |  |  | Optional name of the gap. |
+
+### `configuration`
+
+Settings for the question type. Fill in only those that apply.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `minSelections` | number |  |  | Fewest choices a student must pick. |
+| `maxSelections` | number |  |  | Most choices allowed. |
+| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `maxWords` | number |  |  | Longest written answer. |
+| `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
+| `maxFiles` | number |  |  | Most files. |
+| `maxFileSizeBytes` | number |  |  | Largest file, in bytes. |
+
+### `answerKey`
+
+The correct answers. **Hidden** from normal queries.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `correctOptionIds[]` | list of: id (no `ref`) |  |  | Correct items of `options[]`. |
+| `correctBoolean` | true/false |  |  | Correct answer to true/false. |
+| `blankAnswers[]` | list of objects, see below |  |  | Accepted answers for each gap. |
+
+### `answerKey.blankAnswers[]`
+
+Accepted answers for each gap.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `blankId` | id (no `ref`) |  |  | The gap, an item in `blanks[]`. |
+| `acceptedValues[]` | list of: text |  |  | All spellings accepted. |
+| `caseSensitive` | `yes` \| `no` |  | `no` | Whether capitals matter. |
+| `numericTolerance` | number |  |  | Allowed difference for numbers. 0.1 accepts 2.4 to 2.6 for 2.5. |
+
+### `rubric[]`
+
+Marking guide for manual marking. **Hidden** from normal queries. Each criterion has an `_id`.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `criterion` | Amharic + English text | yes |  | What is judged. |
+| `maxMarks` | number |  |  | Most marks for it. |
+| `levels[]` | list of objects, see below |  |  | Levels of quality. |
+
+### `rubric[].levels[]`
+
+Levels of quality.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | text |  |  | Name, such as Good. |
+| `marks` | number |  |  | Marks for this level. |
+| `description` | Amharic + English text |  |  | What it looks like. |
+
+### `scoring`
+
+How marks are counted.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `partialCredit` | `none` \| `proportional` |  | `none` | `proportional` gives part of the marks for a partly correct answer. |
+| `negativeMarksPerWrong` | number |  | `0` | Marks taken off for each wrong choice. |
+
+### `learningOutcomes[]`
+
+Learning outcomes it tests.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `courseVersionId` | id of [CourseVersionModel](../CourseVersion/README.md) |  |  | The course version. |
+| `learningOutcomeId` | id (no `ref`) |  |  | An item in that version's `learningOutcomes[]`. |
+
+## Lifecycle
+
+`draft` → `published` → `retired`. A published version is frozen. An edit creates `version + 1` with the same `familyId`. Assessments that used the old version keep it.
+
+## Indexes and uniqueness
+
+| Index | Kind | What it means |
+| --- | --- | --- |
+| `tenantId`, `familyId`, `version` | **Unique**, only when `familyId` is set | A version number is used once per question. |
+| `tenantId`, `bankId`, `status`, `typeCode` | Lookup | Questions of a kind in a bank. |
+| `tenantId`, `bankId`, `tags` | Lookup | Questions in a bank by keyword. |
+| `tenantId`, `courseIds`, `status` | Lookup | Questions for a course. |
+
+The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
 
 ## Relationships
 
-### This model points to
+**This model points to**
 
-| Field | Points to |
+| Field | Model |
 | --- | --- |
-| `bankId` | QuestionBankModel |
-| `familyId` | QuestionModel |
-| `previousVersionId` | QuestionModel |
-| `questionTypeId` | QuestionTypeModel |
-| `courseIds[]` | CourseModel |
-| `learningOutcomes[].courseVersionId` | CourseVersionModel |
+| `tenantId` | [OrganizationModel](../Organization/README.md) |
+| `bankId` | [QuestionBankModel](../QuestionBank/README.md) |
+| `familyId` | [QuestionModel](../Question/README.md) |
+| `previousVersionId` | [QuestionModel](../Question/README.md) |
+| `questionTypeId` | [QuestionTypeModel](../QuestionType/README.md) |
+| `courseIds[]` | [CourseModel](../Course/README.md) |
+| `learningOutcomes[].courseVersionId` | [CourseVersionModel](../CourseVersion/README.md) |
+| `createdBy` | [UserModel](../User/README.md) |
 
-Standard links: `tenantId` (The organization (tenant) that owns this record.); `createdBy` (The user who created the record.)
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `learningOutcomes[].learningOutcomeId`.
 
-### Embedded ids (no `ref`)
-
-These ObjectId fields have no `ref`, so Mongoose `populate` does not work on them. Most hold the `_id` of an item inside another document's array (load that document and find the item by id). `CONFUSING_FIELDS.md` explains each one.
-
-- `answerKey.correctOptionIds[]`
-- `answerKey.blankAnswers[].blankId`
-- `learningOutcomes[].learningOutcomeId`
-
-### Pointed to by
+**Pointed to by**
 
 | Model | Field |
 | --- | --- |
-| QuestionModel | `familyId` |
-| QuestionModel | `previousVersionId` |
-| AssessmentVersionModel | `items[].questionId` |
-| AssessmentAttemptModel | `items[].questionId` |
-| StudentAssessmentResponseModel | `questionId` |
+| [QuestionModel](../Question/README.md) | `familyId` |
+| [QuestionModel](../Question/README.md) | `previousVersionId` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].questionId` |
+| [AssessmentAttemptModel](../AssessmentAttempt/README.md) | `items[].questionId` |
+| [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) | `questionId` |
 
-See `CONFUSING_FIELDS.md` in this folder for fields that are easy to misread.
+## Rules the schema does not enforce
+
+MongoDB will accept records that break these rules, so controllers and services must check them.
+
+- Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
+- Every correct option must exist in `options`.
+- `single_choice` needs exactly one correct option.
+
+## See also
+
+- [Fields that might confuse you](CONFUSING_FIELDS.md)
+- [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)

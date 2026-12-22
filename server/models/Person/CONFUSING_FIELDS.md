@@ -1,23 +1,34 @@
 # PersonModel: fields that might confuse you
 
-The real human: name, contact, Fayda number, gender, birth date, address, signature. Shared across tenants.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `fyadaNumber` vs `faydaVerifiedAt`
+## 1. Person, User, Student and UserPosition
 
-Same Fayda national ID; the number field is spelled `fyada`.
+| Model | It is | How many per human |
+| --- | --- | --- |
+| Person | the human | one |
+| User | their login | none or one |
+| Student | their student identity at one university | one per university |
+| UserPosition | a job they hold | any number |
 
-## 2. `tenantIds`
+A newly imported lecturer can have a Person and no User yet.
 
-One Person can belong to many organizations. When someone registers, find the existing Person by email/phone and add the tenant instead of creating a duplicate.
+## 2. `fyadaNumber` is a spelling mistake you must keep
 
-## 3. Person vs User vs Student
+The number is spelled `fyada`, while the date is spelled `fayda` (`faydaVerifiedAt`). Queries with the correct spelling silently find nothing.
 
-Person = the human. User = their login. Student = their student record in one tenant.
+## 3. `phoneNumbers` holds one number
 
-## 4. `signature`
+The name is plural but the type is plain text. Do not store a list or separate several numbers with commas; the phone search would stop working.
 
-A Base64 image. IssuedDocument copies it at issuance.
+## 4. `tenantIds` is not a membership
 
-## 5. `email` and `fyadaNumber` are globally unique
+It answers "may this university see this person?". Login access is TenantMembership. Someone imported as staff has the tenant here before any membership exists.
 
-Across all tenants, because a Person is shared.
+## 5. Changing the signature does not change old documents
+
+IssuedDocument copies the signature when a document is issued. Later changes affect only new documents.
+
+## 6. Email, phone, Fayda number, gender and birth date are required
+
+An import with a missing Fayda number or email fails. Because both must be unique, a shared placeholder such as "N/A" works only for the first person.

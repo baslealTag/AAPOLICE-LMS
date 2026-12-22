@@ -1,19 +1,26 @@
 # CourseModel: fields that might confuse you
 
-The permanent identity of a course in the catalog, mainly its code (MATH201). Its name and content live in CourseVersion.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. No `name` field
+## 1. Where is the course name?
 
-The course name lives in CourseVersion, because the name can change between versions. Show `currentVersionId`'s name.
+In CourseVersion. A student who took the course in 2020 should see the 2020 title, so each version keeps its own.
 
-## 2. `currentVersionId`
+## 2. Course or CourseVersion?
 
-Only the latest version for new use. Old offerings and results keep pointing to the exact version they used.
+| Use Course for | Use CourseVersion for |
+| --- | --- |
+| "MATH101 is a prerequisite" | "This class teaches version 3" |
+| finding all attempts of a student | title, hours, outcomes, syllabus |
 
-## 3. `code` is lowercase
+## 3. `currentVersionId` does not update old records
 
-Stored as `math201` even if typed `MATH201`; display it in uppercase if you want.
+Moving it from v2 to v3 affects only new work. Offerings and curricula keep the version they stored.
 
-## 4. `sourceSystem` / `externalId` / `importBatchId`
+## 4. Searching for "MATH201" finds nothing
 
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+The code is stored as `math201`. Mongoose lowercases values in ordinary queries on this field, but regular expressions and aggregation do not get that help. Convert the input yourself and display it in capitals.
+
+## 5. Where are the credits?
+
+Not here and not in CourseVersion. They are in `CurriculumVersion.requirements[].credits`, because programs may give the same course different credits.

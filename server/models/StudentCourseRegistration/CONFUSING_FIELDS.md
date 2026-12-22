@@ -1,31 +1,27 @@
 # StudentCourseRegistrationModel: fields that might confuse you
 
-An actual enrolled course attempt.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Points to Student, not enrollment
+## 1. Why does it point to the student and not the enrollment?
 
-One course attempt can count for two programs (double degree), so it belongs to the Student. Each program is one item in `creditApplications`.
+A student in two programs takes a shared course once: one seat, one exam, one grade. Each program gets its own entry in `creditApplications`, perhaps with different credits.
 
-## 2. `creditApplications[].credits`
+## 2. `dropped` and `withdrawn`
 
-The credits for that program, taken from that program's curriculum. The same course can give 4 credits to one program and 6 to another.
+Dropped in week 1: as if it never happened, no grade, no attempt used. Withdrawn in week 10: stays on the transcript, normally as W, and counts as an attempt.
 
-## 3. `attemptNumber`
+## 3. `attemptNumber` is not an exam attempt
 
-Counts how many times the student has taken this Course (1 = first time, 2 = repeat). Not the attempt at a quiz. See the "Course attempts" section of `README.md` for a full example.
+It counts how often the student took the **course**. Tries at one quiz are in AssessmentAttempt.
 
-## 4. `dropped` vs `withdrawn`
+## 4. Who is in the class?
 
-Dropped = removed during add/drop. Withdrawn = left after the deadline (usually a W grade).
+Filter on `courseOfferingId` and `status: "enrolled"`. Without the status, dropped students appear too.
 
-## 5. `current`
+## 5. `status` appears twice
 
-A dropped or cancelled registration stays in the database with `current: no`, so history and slips still make sense.
+The main one is about being in the course. `creditApplications[].status` is about counting for one program.
 
-## 6. `source` / `sourceRequestId` / `droppedByRequestId`
+## 6. `requirementId` has no `ref`
 
-Why the registration exists and which request added or removed it.
-
-## 7. `requirementId`
-
-Has no `ref`. It is the `_id` of one item in `CurriculumVersion.requirements[]`, so it needs the matching `curriculumVersionId` next to it. Credits come from that requirement, not from the course.
+Load the curriculum in `curriculumVersionId`, then `requirements.id(requirementId)`.

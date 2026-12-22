@@ -1,19 +1,15 @@
 # LearningSpaceModel: fields that might confuse you
 
-A room, lab or virtual space.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `capacity` vs `examCapacity`
+## 1. `campusId` and `organizationUnitId`
 
-Normal seats vs seats when students sit apart for exams.
+Both point to OrganizationUnit. The first is **where** it is (Main Campus), the second **whose** it is (Mechanical Department).
 
-## 2. `campusId` vs `organizationUnitId`
+## 2. `bookable` and `status`
 
-Where the room is vs which department owns it (for a department lab).
+An active room can still be not bookable, such as a dean's meeting room. To plan a class you need `status: "active"` **and** `bookable: "yes"`.
 
-## 3. `bookable`
+## 3. Two capacities
 
-Whether it can be used for timetabling, separate from `status`.
-
-## 4. `virtualMeetingUrl`
-
-Only for `spaceType: virtual`.
+A hall with 200 seats may hold only 100 in an exam.

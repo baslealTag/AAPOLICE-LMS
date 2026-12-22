@@ -1,27 +1,23 @@
 # TeachingAssignmentModel: fields that might confuse you
 
-A course-eligible staff appointment teaching one offering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `userPositionId` and `userId`
+## 1. `role` gives no rights
 
-The appointment (job) proves the person may teach; `userId` is a copy for quick permission checks.
+A `primary_instructor` whose permissions are all `no` can do nothing. Always check `permissions`, never the role.
 
-## 2. `role` vs `permissions`
+## 2. `grade` and `submitGrades`
 
-`role` describes the job (primary instructor, grader...). `permissions` is what they can actually do. Defaults come from the role but are stored so they can be changed per person.
+`grade` is marking a student's exam. `submitGrades` is sending the whole class's final grades to the department. Usually only the primary instructor does the second.
 
-## 3. `permissions.grade` vs `permissions.submitGrades`
+## 3. Empty lists mean "everything"
 
-`grade` = mark students' work. `submitGrades` = submit the official grade report for the section (usually only the primary instructor).
+Empty `components` = lectures, labs and all the rest. Empty `classGroupIds` = every class.
 
-## 4. Empty `components` and `classGroupIds`
+## 4. Position and user
 
-Empty means all components and all of the offering's class groups, not none.
+The position shows in which job they teach. `userId` is a copy that saves a lookup on each request. If they disagree, trust the position and correct the copy.
 
-## 5. `substituteForId`
+## 5. Substitutes
 
-Set when this assignment covers another instructor for a short time; the original assignment is kept.
-
-## 6. One active primary
-
-A partial unique index allows only one active `primary_instructor` per offering.
+A substitute gets an own assignment with a short date range and `substituteForId`. The original stays `active`, so the substitute cannot also have the role `primary_instructor`.

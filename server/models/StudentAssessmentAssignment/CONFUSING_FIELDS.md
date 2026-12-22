@@ -1,27 +1,23 @@
 # StudentAssessmentAssignmentModel: fields that might confuse you
 
-One student receiving one assessment.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Not a teaching assignment
+## 1. "Assignment" has three meanings here
 
-This gives an assessment to a student. TeachingAssignment gives a course to an instructor.
+This model **gives** an assessment to a student. TeachingAssignment gives a course to a teacher. Homework is an Assessment with `purpose: "assignment"`.
 
-## 2. `overrides`
+## 2. Which deadline counts?
 
-Individual changes for this student (extension, extra time, more attempts). Empty means the version's normal rules apply.
+`overrides.dueAt` if filled, otherwise `AssessmentVersion.timing.dueAt`. Each setting works this way on its own.
 
-## 3. `extraMinutes` vs `dueAt`
+## 3. `extraMinutes` and `dueAt`
 
-Extra minutes lengthen each timed attempt; `dueAt` moves the deadline.
+Extra minutes make a 20-minute quiz 30 minutes. A later `dueAt` moves the deadline but does not lengthen the attempt.
 
-## 4. `attemptsUsed`
+## 4. `excused` is not zero
 
-A counter the system updates.
+An excused student should not get 0. The course calculation must leave the assessment out.
 
-## 5. `current`
+## 5. The due-date index covers only personal deadlines
 
-`no` when replaced by an assignment to a newer version.
-
-## 6. `studentCourseRegistrationId`
-
-The enrolled course that entitles the student; dropping the course can revoke the assignment.
+It is on `overrides.dueAt`. Normal deadlines are on the version, so a list ordered by deadline has to combine both.

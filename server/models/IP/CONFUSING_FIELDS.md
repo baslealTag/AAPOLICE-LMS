@@ -1,15 +1,19 @@
 # IPModel: fields that might confuse you
 
-An allow or deny rule for an IP address in a tenant.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `action`
+## 1. What does an `allow` rule do?
 
-`deny` blocks the address, `allow` allows it (for example when only listed IPs are allowed).
+That depends on the middleware. An allow list only matters if unlisted addresses are refused. The model stores the rule but does not say what happens to addresses with no rule.
 
-## 2. `status` vs `validUntil`
+## 2. The default is `deny`
 
-A rule stops working when revoked or after `validUntil`.
+Leaving out `action` blocks the address.
 
-## 3. One rule per address
+## 3. A misspelled `action` is accepted
 
-Unique on `{tenantId, address}`.
+There is no `enum`. "block" would be saved, then match neither deny nor allow.
+
+## 4. `status` and `validUntil`
+
+A rule past `validUntil` still says `active`. Check both.

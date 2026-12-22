@@ -1,43 +1,41 @@
 # RegistrationCampaignModel: fields that might confuse you
 
-A registration event for a term or intake, with its windows (application, registration, course selection, add/drop), audience and review routing.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `purpose` on campaign vs window
+## 1. `purpose` appears twice
 
-Campaign `purpose` is `initial` (new students) or `periodic` (current students). Each window has its own purpose (application, term_registration, add_drop...).
+The campaign's purpose says **who**: new or continuing students. The window's purpose says **what** they can do in that period.
 
-## 2. `windows[]._id`
+## 2. A published campaign can still be closed to students
 
-Other models point to a window with `campaignWindowId` (no ref).
+Between windows nothing is open. Test the window: `opensAt <= now && now < closesAt`.
 
-## 3. `opensAt` inclusive, `closesAt` exclusive
+## 3. The three review modes
 
-Stored in UTC.
+| Mode | Who reviews Hana's request |
+| --- | --- |
+| `direct` | the offices in the route |
+| `balanced_groups` | the next team in turn: A, B, C, A … |
+| `assigned_advisor` | her advisor, from StudentAdvisingAssignment |
 
-## 4. `reviewAssignment.mode`
+With 30 requests and three teams, each team gets 10. It balances the number of requests, not the work in them.
 
-`direct` = one workflow for everyone; `balanced_groups` = spread requests across review groups; `assigned_advisor` = send to the student's advisor.
+## 4. Two kinds of approval
 
-## 5. `nextSequenceNumber`
+`approvalWorkflowDefinitionId` on the campaign: may we publish? `workflowDefinitionId` inside a window or team: may this student register?
 
-A system counter for balanced assignment; never edit it.
+## 5. Three ids without a `ref`
 
-## 6. `acceptNewAssignments`
+Other models store `campaignWindowId` and `reviewGroupId`. They are items inside this document:
+```js
+const win = campaign.windows.id(campaignWindowId);
+const team = win.reviewAssignment.groups.id(reviewGroupId);
+```
 
-Pausing a group stops new requests going to it but keeps existing ones.
+## 6. Review groups are not permission groups
 
-## 7. `approvalWorkflow...` vs review workflows
+`groups[]` are teams for sharing work. The Group model is about permissions and is unrelated.
 
-The approval workflow is for publishing the campaign; review workflows are for each student's request.
+## 7. Never set `nextSequenceNumber` yourself
 
-## 8. Empty scope arrays
-
-Mean "everyone" for that dimension.
-
-## 9. `code` + `version` + `previousVersionId`
-
-`code` names the family (all versions of the same campaign); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
-
-## 10. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+Two requests at once could go to the same team. Only the routing service changes it.

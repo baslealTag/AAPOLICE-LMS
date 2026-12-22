@@ -1,23 +1,23 @@
 # TimetableEntryModel: fields that might confuse you
 
-A weekly slot for an offering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `startMinute` / `endMinute`
+## 1. Minutes, not times
 
-Minutes from midnight in local time, not dates: 510 = 08:30, 600 = 10:00. Actual dated meetings are ClassSessions.
+Divide by 60: 510 ÷ 60 = 8 remainder 30, so 08:30. To store 14:15, compute 14 × 60 + 15 = 855.
 
-## 2. `dayOfWeek`
+## 2. Local time here, UTC in ClassSession
 
-1 = Monday ... 7 = Sunday.
+510 always means 08:30 in Addis Ababa. The session made from it stores the UTC moment 05:30Z.
 
-## 3. `weekInterval`
+## 3. `dayOfWeek` is not JavaScript's
 
-1 = every week, 2 = every other week.
+Here Monday is 1 and Sunday is 7. JavaScript's `getDay()` gives Sunday 0.
 
-## 4. `version` / `previousEntryId`
+## 4. `weekInterval: 2` counts from when?
 
-Changing a published slot creates a new entry, so past sessions keep pointing at the old one.
+The schema does not say which week is the first. The generator should count from `validFrom`, so fill it in for alternate weeks.
 
-## 5. Empty `classGroupIds`
+## 5. An empty `classGroupIds` means everyone
 
-Means all of the offering's class groups.
+All classes of the offering, not none.

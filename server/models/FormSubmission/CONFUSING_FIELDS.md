@@ -1,19 +1,29 @@
 # FormSubmissionModel: fields that might confuse you
 
-One person's answers to a form definition.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `definitionId`
+## 1. Which value field do I use?
 
-Points to the exact form version that was answered.
+| Question type | Field |
+| --- | --- |
+| `text` | `textValue` |
+| `number` | `numberValue` |
+| `date` | `dateValue` |
+| `boolean` | `booleanValue` |
+| `select` | `optionValue` |
+| `multiselect` | `optionValues` |
+| `file` | `filePaths` |
 
-## 2. `answers[]`
+The schema would accept several at once. The controller must not.
 
-Only one value field is used per answer, depending on the field type (`textValue`, `numberValue`, `optionValues`, `filePaths`...).
+## 2. `optionValues` and `filePaths` are always there
 
-## 3. `previousSubmissionId`
+They default to empty lists, so an empty list on a text answer means nothing.
 
-A resubmission keeps the old one and links to it.
+## 3. `filePaths` and `attachmentEvidence`
 
-## 4. `attachmentEvidence` vs answer `filePaths`
+A file that answers the question "Upload your clinic letter" goes to that answer's `filePaths`. A file added to support the request in general goes to `attachmentEvidence`.
 
-Evidence is for the whole submission; `filePaths` answer one file field.
+## 4. The submission is not the request
+
+It only holds answers. What is being asked for (a late registration, an exception) is another record that points here.

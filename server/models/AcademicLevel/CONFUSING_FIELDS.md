@@ -1,19 +1,19 @@
 # AcademicLevelModel: fields that might confuse you
 
-The type/level of study: TVET, Undergraduate, Graduate, Postgraduate. Not the year of study.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Not the year of study
+## 1. It is not the year of study
 
-Year 1/Year 4 comes from the curriculum's `studyPeriods`. AcademicLevel is TVET/Undergraduate/Graduate/Postgraduate.
+"Undergraduate" is a level. "Second year" is a place in a curriculum (`studyPeriods[].studyYear`).
 
-## 2. `levelCode`
+## 2. `levelNumber` only gives the order
 
-Short fixed code (UG, PG) for code checks and imports, stored in uppercase.
+It has no other meaning. Because it is unique, inserting a level between 2 and 3 means renumbering the later ones first.
 
-## 3. `levelNumber`
+## 3. Shared by all universities
 
-Order of the levels (1, 2, 3...). Unique, so adding a level between two others means renumbering.
+There is no `tenantId`. Renaming a level renames it for everyone, so only a super admin should.
 
-## 4. No `tenantId`
+## 4. Capitals here, lowercase elsewhere
 
-This catalog is shared by all organizations. Its unique indexes cover the whole database, so two tenants cannot have entries with the same code or name.
+`levelCode` is stored as `UG`; most other codes in the project are stored in lowercase.

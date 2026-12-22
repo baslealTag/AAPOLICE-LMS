@@ -1,31 +1,38 @@
 # AcademicPolicyVersionModel: fields that might confuse you
 
-One version of the academic rules: credit load limits, registration rules, GPA rules, academic standing, progression and graduation rules, and which grading scale applies.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. Empty lists mean "everyone"
 
-`code` names the family (all versions of the same policy); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+Empty `programIds` = all programs. The four lists work together: levels [undergraduate] + modes [evening] = evening undergraduates only.
 
-## 2. Empty scope arrays
+## 2. `organizationUnitId` does not limit the policy
 
-Empty `programIds`, `academicLevelIds`, `studyModeIds` or `campusIds` mean "all", not "none".
+A policy owned by the College of Engineering still applies to every program unless `programIds` says otherwise.
 
-## 3. `organizationUnitId`
+## 3. Three credit limits
 
-The unit responsible for the policy. It does not automatically apply to programs under that unit; use the scope arrays.
+With 12 / 21 / 24:
 
-## 4. `maximumCredits` vs `maximumCreditsWithApproval`
+| Credits | Result |
+| --- | --- |
+| 10 | Underload: needs the underload approval |
+| 18 | Fine |
+| 23 | Needs the overload approval |
+| 25 | Not allowed under this policy |
 
-Students may take up to the first freely; up to the second only with an approved overload (`overloadWorkflowDefinitionId`).
+## 4. Standing rules: order matters
 
-## 5. `standingRules[].priority`
+The first match wins. If "good standing, CGPA at least 0" came first, nobody would reach probation. Put the strictest rules first. `minimumCgpa` is included and `maximumCgpa` is not, so CGPA 2.0 does **not** match `maximumCgpa: 2.0`. All conditions in one rule must be true; empty ones are ignored.
 
-Rules are checked in priority order; the first that matches decides the standing.
+## 5. `repeatHandling`
 
-## 6. `maximumCgpa` is exclusive
+Abebe got D, then B, for the same course. `latest` and `highest` count B; `all` counts both. If he got B and then D, `latest` counts the **D**. All attempts stay on record in every case.
 
-`minimumCgpa: 1.75, maximumCgpa: 2.0` matches 1.75 up to (not including) 2.0.
+## 6. `appealWindowDays` counts from publication
 
-## 7. `gpaRules.repeatHandling`
+Not from the day the teacher submitted. The service uses it to fill `GradeChangeRequest.filingDeadlineAt`.
 
-When a course is repeated: use the latest, the highest, or all attempts in the GPA.
+## 7. Which policy applies to a student?
+
+The version stored on their enrollment or current placement, not the newest one.

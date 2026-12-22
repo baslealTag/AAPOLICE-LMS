@@ -1,11 +1,15 @@
 # PermissionCategoryModel: fields that might confuse you
 
-A grouping of permissions for display (Users, Registration, Grades...).
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. No `tenantId`
+## 1. A category grants nothing
 
-This catalog is shared by all organizations. Its unique indexes cover the whole database, so two tenants cannot have entries with the same code or name.
+You cannot give someone "all of Registration" by pointing at the category. Permissions are given one by one or through a Group.
 
-## 2. Only for grouping
+## 2. Category or Group?
 
-Categories do not grant anything.
+Category = how the list is **displayed**. Group = a bundle that is **given to people**. "Registration" is a category; "Registrar officer" is a group and usually mixes permissions from several categories.
+
+## 3. Shared by all universities
+
+There is no `tenantId`, so renaming a category changes it for everyone.

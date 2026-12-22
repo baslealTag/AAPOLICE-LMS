@@ -1,23 +1,24 @@
 # PathwayChoiceWindowModel: fields that might confuse you
 
-A period when students choose their next program (department) and rank the options.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `audience`
+## 1. Two approval routes
 
-`cohort` = for everyone in `cohortIds` (minus `excludedEnrollments`). `single_student` = only `targetEnrollmentId`, used for late or special cases.
+`approvalWorkflowDefinitionId` answers "may we open this window?". `choiceWorkflowDefinitionId` answers "is Abebe's choice accepted?". They may have different approvers. `approvalWorkflowInstanceId` belongs to the first.
 
-## 2. `approvalWorkflowDefinitionId` vs `choiceWorkflowDefinitionId`
+## 2. `audience` decides which field counts
 
-The first approves publishing the window. The second approves each student's choice.
+| audience | Fill | Leave empty |
+| --- | --- | --- |
+| `cohort` | `cohortIds`, perhaps `excludedEnrollments` | `targetEnrollmentId` |
+| `single_student` | `targetEnrollmentId` | `cohortIds`, `excludedEnrollments` |
 
-## 3. `options[]._id`
+The second kind is for late or medical cases.
 
-Students rank options by this embedded id (`optionId` in StudentPathwayChoice).
+## 3. `options[]._id` is what students choose
 
-## 4. `options[].pathwayId` and `programId`
+StudentPathwayChoice stores the option's `_id`, not the program or the pathway id. Never delete and re-add an option after publishing: it gets a new `_id`, and existing choices point to nothing.
 
-The route and the program it leads to. `programId` is a copy for display.
+## 4. Exclusions name an enrollment, not a student
 
-## 5. `options[].capacity`
-
-Seats for that option in this window only.
+A student with two programs can be excluded in one and still take part in the other.

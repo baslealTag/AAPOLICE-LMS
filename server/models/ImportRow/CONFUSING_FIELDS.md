@@ -1,23 +1,23 @@
 # ImportRowModel: fields that might confuse you
 
-One row of an import file: the cleaned data, validation errors and the records it created.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `normalizedData`
+## 1. `invalid` and `failed`
 
-The cleaned row values (Mixed type) after column mapping, not the raw Excel cells.
+`invalid` = the data is wrong and nothing was attempted (missing email, unknown program). `failed` = the data looked fine but saving went wrong (a duplicate, a database error).
 
-## 2. `action` vs `status`
+## 2. `action` and `status`
 
-Action = what the row should do (create/update/skip/review). Status = how processing went.
+Action is the plan, status is the outcome: `action: "create"` with `status: "failed"` means it tried to create and could not.
 
-## 3. `result.records[].recordId`
+## 3. `records[]` and the separate id fields
 
-No ref because it can be any model; `model` says which.
+`records` is the complete list for any kind of import. The separate fields such as `studentId` are shortcuts for student and staff imports. Course imports leave them empty.
 
-## 4. Specific ref fields
+## 4. `matched` means nothing changed
 
-`studentId`, `programEnrollmentId`, `personId`... are filled only for student/staff imports, for quick lookups.
+The record already existed and was reused.
 
-## 5. `attempts`
+## 5. `normalizedData` can hold anything
 
-How many times processing was tried.
+It has no fixed schema. After changing something inside it, call `markModified("normalizedData")` before `save()`, or Mongoose will not notice.

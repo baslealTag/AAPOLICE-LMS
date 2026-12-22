@@ -1,27 +1,25 @@
 # PlatformSessionModel: fields that might confuse you
 
-A login session at platform level (super admin / platform users), not tied to one tenant.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. PlatformSession vs ActiveSession
+## 1. PlatformSession or ActiveSession?
 
-Platform sessions are for platform-level users and have no tenant. Tenant users get ActiveSession.
+PlatformSession has no tenant: it is for work at platform level. ActiveSession belongs to one tenant and one membership, for the student and staff portals.
 
-## 2. `sid`
+## 2. `sid`, `refreshTokenHash`, `tokenFamilyId`
 
-Public session id stored in the cookie/token. The secret part is `refreshTokenHash` (hidden with select: false).
+| Field | Role | Secret? |
+| --- | --- | --- |
+| `sid` | names the session | no |
+| `refreshTokenHash` | proves the browser holds the current token | yes; only the hash is stored and it is hidden |
+| `tokenFamilyId` | ties together every token renewed from one sign-in | no |
 
-## 3. `tokenFamilyId`
+If an already used refresh token shows up again, someone probably copied it. Revoke everything with that `tokenFamilyId`.
 
-All refresh tokens issued one after another share it. If an old token is reused, revoke the whole family.
+## 3. `securityVersion` is a copy
 
-## 4. `securityVersion`
+It never changes on the session. When the User's number goes up, this session no longer matches and must be refused.
 
-Copied from the user; if the user's number increases (password change), older sessions become invalid.
+## 4. Sessions disappear
 
-## 5. `expiresAt` TTL index
-
-MongoDB deletes the document automatically when `expiresAt` passes.
-
-## 6. `userAgentHash` / `ipHash`
-
-Hashes, not the real values, for privacy.
+`expiresAt` has an auto-delete index. That is expected, not data loss. A session without `expiresAt` is never deleted, so always set it.

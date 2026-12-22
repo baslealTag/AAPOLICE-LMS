@@ -1,19 +1,22 @@
 # AcademicTermModel: fields that might confuse you
 
-One term (semester) inside an academic year, with its dates and calendar events such as registration week or exams.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `isRegular` + `regularTermNumber`
+## 1. Two different meanings of `endDate`
 
-Regular terms (Semester 1, 2) are numbered; non-regular terms like a summer term have `isRegular: "no"` and no number. The number is unique only among regular terms of the same year.
+| Field | Is that day included? |
+| --- | --- |
+| Term `endDate` | No, it is the day after |
+| `events[].endDate` | Yes, it is the last day of the event |
 
-## 2. Term `startDate`/`endDate` vs `events[]`
+## 2. An event called "Registration" does not open registration
 
-The term dates are the whole semester. `events` are things inside it (registration, exams). An event uses `date` when `hasDateRange` is `no`, and `startDate`/`endDate` (both inclusive) when it is `yes`.
+Events are only for display. What lets students register is a window in RegistrationCampaign. Keep the dates consistent by hand.
 
-## 3. `endDate` is exclusive
+## 3. Term number and study year are different
 
-The term ends just before `endDate`.
+"Term 1" is the first semester of the calendar. A fourth-year student is also in term 1. Which semester of the program a student is in comes from the curriculum's `studyPeriods`.
 
-## 4. `sourceSystem` / `externalId` / `importBatchId`
+## 4. Sort by date, not by number
 
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+Extra terms have no `regularTermNumber`, so sorting by it puts summer in the wrong place.

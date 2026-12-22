@@ -1,15 +1,20 @@
 # OrganizationIntegrationModel: fields that might confuse you
 
-A connection from a tenant to an external system, with its credentials reference and allowed permissions.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `secretReference` / `apiKeyHash`
+## 1. `secretReference` and `apiKeyHash` are for opposite directions
 
-Hidden. The real secret is in a secrets manager; only a pointer or hash is stored.
+| Direction | Field | Stored value |
+| --- | --- | --- |
+| We call them | `secretReference` | A pointer; the secret is fetched from the secrets manager |
+| They call us | `apiKeyHash` | A hash; the incoming key is hashed and compared |
 
-## 2. `permissionIds`
+Both are hidden from normal queries. Ask for them explicitly: `.select("+apiKeyHash")`.
 
-What the integration may do.
+## 2. A new integration does nothing
 
-## 3. `disabled` default
+The default is `disabled`. If a freshly created integration "does not work", check the status first.
 
-A new integration does nothing until activated.
+## 3. `expiresAt` does not delete or disable anything
+
+Unlike session models, there is no auto-delete index here. An expired integration still says `active`, so check the date as well.

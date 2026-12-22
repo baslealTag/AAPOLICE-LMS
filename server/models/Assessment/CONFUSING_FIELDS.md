@@ -1,23 +1,24 @@
 # AssessmentModel: fields that might confuse you
 
-The stable activity: quiz, test, exam, assignment or practice.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Assessment vs AssessmentVersion
+## 1. Assessment, version, assignment, attempt
 
-Assessment is the activity's identity. Its questions, timing and rules live in versions. `currentVersionId` is the live one.
+| Model | Example |
+| --- | --- |
+| Assessment | Quiz 1 |
+| AssessmentVersion | Quiz 1 with these 10 questions and 20 minutes |
+| StudentAssessmentAssignment | Quiz 1 given to Abebe |
+| AssessmentAttempt | Abebe's first try |
 
-## 2. `purpose` vs `contribution`
+## 2. `purpose` and `contribution` are independent
 
-Purpose is the kind of activity. Contribution is whether it counts toward the grade. A quiz can be marked or practice.
+A quiz can be only for practice, and an assignment can count for the grade.
 
-## 3. `schemeComponentId`
+## 3. `active` does not mean open
 
-Has no `ref`. It is the `_id` of one item in the scheme's `components[]`. Required only when marked.
+Look at `AssessmentVersion.timing`.
 
-## 4. `teachingAssignmentId`
+## 4. Ids without a `ref`
 
-The author's teaching assignment, proving they may create assessments.
-
-## 5. `courseTeachingPlanId` + `teachingPlanUnitId`
-
-Read them together. The unit is an item inside the plan's `units[]` array, so `teachingPlanUnitId` has no `ref` and only makes sense with the plan version in `courseTeachingPlanId`.
+`schemeComponentId` is an item in the scheme, and `teachingPlanUnitId` an item in the plan. Load the parent, then use `.id(…)`.

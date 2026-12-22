@@ -1,23 +1,23 @@
 # FormDefinitionModel: fields that might confuse you
 
-One version of a configurable form: its fields, options and limits.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. `key`, `label` and position
 
-`code` names the family (all versions of the same form); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+Answers are stored under `key`. Changing a label or the order is harmless. Changing a key makes old and new answers look like different questions. Keep the key while the meaning stays the same.
 
-## 2. `fields[].key`
+## 2. `type: "description"` is not a long text answer
 
-Answers refer to the field by this key, not by label or position. Do not change keys in a new version unless the meaning changes.
+It is a piece of explanation inside the form. For a typed answer, short or long, use `text`.
 
-## 3. `fields[].required` is a Boolean
+## 3. `options[].value` and `options[].label`
 
-Unlike the yes/no strings used elsewhere.
+The value is saved in the answer, the label is shown. Labels can be translated later without touching saved answers.
 
-## 4. `constraints`
+## 4. `required` is true/false
 
-Stored here but enforced by controllers, not by Mongoose.
+Not `yes`/`no` as in most models here.
 
-## 5. `type: description`
+## 5. `constraints` are stored, not applied
 
-Display-only text; it has no answer.
+Setting `maximumFiles: 2` does not stop a third file. The controller must read the limit and check.

@@ -1,27 +1,23 @@
 # ClassSessionModel: fields that might confuse you
 
-One dated class meeting.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. ClassSession vs TimetableEntry
+## 1. Timetable entry or session?
 
-The entry is the weekly pattern; a session is one real meeting on one date. Sessions are generated from entries, or added by hand for a make-up class (then `timetableEntryId` is empty).
+The entry is a pattern: every Monday. The session is one date. A 15-week term gives one entry and about 15 sessions.
 
-## 2. `startsAt` / `endsAt`
+## 2. `status` and `attendance.state`
 
-Real dates and times stored in UTC, unlike the minutes in TimetableEntry.
+The first is about the class, the second about recording attendance. A `held` class can still have attendance `open`.
 
-## 3. `teachingAssignmentId`
+## 3. `closed` can mean "not started"
 
-Who actually taught this session, which may be a substitute.
+It is the default. Look at `openedAt`: empty means attendance was never opened.
 
-## 4. `rescheduled` vs `cancelled`
+## 4. Times are UTC
 
-Rescheduled points to the new session in `rescheduledToId`; cancelled has none.
+08:30 in Addis Ababa is stored as 05:30Z. Convert before showing.
 
-## 5. `status` vs `attendance.state`
+## 5. Plan and unit belong together
 
-`status` is whether the class happened. `attendance.state` is whether attendance taking is open, closed or locked.
-
-## 6. `courseTeachingPlanId` + `teachingPlanUnitId`
-
-Read them together. The unit is an item inside the plan's `units[]` array, so `teachingPlanUnitId` has no `ref` and only makes sense with the plan version in `courseTeachingPlanId`.
+`teachingPlanUnitId` has no `ref`. Load the plan in `courseTeachingPlanId`, then `plan.units.id(teachingPlanUnitId)`.

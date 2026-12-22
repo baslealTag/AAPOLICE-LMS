@@ -1,27 +1,25 @@
 # StudentAdvisingAssignmentModel: fields that might confuse you
 
-An advisor assigned to one enrollment, class group or cohort.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `scopeType` + three target fields
+## 1. A student may match several assignments
 
-Only one of `enrollmentId`, `classGroupId`, `cohortId` is filled, matching `scopeType`. The others stay empty.
+The most specific one wins:
+```text
+1. enrollment   (this student personally)
+2. class_group  (the student's class)
+3. cohort       (the intake and program)
+```
+At the same level, an active substitute wins over the person they replace.
 
-## 2. Which advisor wins
+## 2. `scopeType` decides which target counts
 
-If several apply, the most specific wins: enrollment, then class group, then cohort. An active substitute beats the primary it covers.
+With `scopeType: "class_group"` only `classGroupId` is read. The schema does not stop someone filling the others by mistake.
 
-## 3. `programId` on cohort scope
+## 3. Changing advisor does not move open requests
 
-A cohort can contain several programs, so a cohort advisor is limited to one program.
+A CourseSelectionRequest keeps the advisor it was sent to. The new advisor gets only new requests.
 
-## 4. `academicTermId` vs `validFrom` / `validUntil`
+## 4. Not the same as teaching
 
-Either limit by term, or by dates. Empty term means the dates decide.
-
-## 5. Changing advisors
-
-A course selection request remembers the advisor it was sent to. Changing this record affects new requests, not open ones.
-
-## 6. `advisorUserId`
-
-Copied from the appointment for quick look-ups.
+The advisor of a class need not teach it. Teaching is TeachingAssignment.

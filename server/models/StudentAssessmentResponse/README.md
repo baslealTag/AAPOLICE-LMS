@@ -1,35 +1,94 @@
 # StudentAssessmentResponseModel
 
-**Purpose:** The answer to one item in one attempt.
+A student's answer to one question in one attempt.
+
+## Who uses it and when
+
+- **The student** writes it; it is saved automatically.
+- **Marking** reads it.
 
 ## Example
 
-For slot 3 of attempt 1 Abebe selected option B (`selectedOptionIds`).
+```js
+{ attemptId: abebeAttempt1, slotId: slot1, questionId: q17v2, studentId: abebeStudent,
+  selectedOptionIds: ["B2"], saveSequence: 4, status: "submitted" }
+```
+
+## Fields
+
+A blank **Required** cell means the schema accepts the record without the field; the controller may still demand it. `createdAt` and `updatedAt` are added automatically.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
+| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt. |
+| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
+| `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Question answered. Empty for a task. |
+| `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
+| `selectedOptionIds[]` | list of: id (no `ref`) |  |  | Chosen items of the question's `options[]`. |
+| `booleanValue` | true/false |  |  | Answer to true/false. |
+| `textValue` | text |  |  | Written answer. |
+| `blankValues[]` | list of objects, see below |  |  | Answers to gaps. |
+| `filePaths[]` | list of: text |  |  | Paths of private uploaded files. |
+| `wordCount` | number |  |  | Number of words. |
+| `saveSequence` | number |  | `0` | Goes up with every save. |
+| `status` | `draft` \| `submitted` |  | `draft` | `draft` while working, `submitted` after handing in. |
+| `savedAt` | date |  |  | Last save. |
+| `submittedAt` | date |  |  | When it was handed in. |
+
+### `blankValues[]`
+
+Answers to gaps.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `blankId` | id (no `ref`) |  |  | The gap, an item in the question's `blanks[]`. |
+| `value` | text |  |  | What the student wrote. |
+
+## Lifecycle
+
+`draft` → `submitted`, together with the attempt. After that it cannot be changed.
+
+## Indexes and uniqueness
+
+| Index | Kind | What it means |
+| --- | --- | --- |
+| `tenantId`, `attemptId`, `slotId` | **Unique** | One answer per place on the paper. |
+| `tenantId`, `questionId` | Lookup | All answers to a question, to study how hard it is. |
+
+The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
 
 ## Relationships
 
-### This model points to
+**This model points to**
 
-| Field | Points to |
+| Field | Model |
 | --- | --- |
-| `attemptId` | AssessmentAttemptModel |
-| `questionId` | QuestionModel |
-| `studentId` | StudentModel |
+| `tenantId` | [OrganizationModel](../Organization/README.md) |
+| `attemptId` | [AssessmentAttemptModel](../AssessmentAttempt/README.md) |
+| `questionId` | [QuestionModel](../Question/README.md) |
+| `studentId` | [StudentModel](../Student/README.md) |
 
-Standard links: `tenantId` (The organization (tenant) that owns this record.)
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `selectedOptionIds[]`, `blankValues[].blankId`.
 
-### Embedded ids (no `ref`)
-
-These ObjectId fields have no `ref`, so Mongoose `populate` does not work on them. Most hold the `_id` of an item inside another document's array (load that document and find the item by id). `CONFUSING_FIELDS.md` explains each one.
-
-- `slotId`
-- `selectedOptionIds[]`
-- `blankValues[].blankId`
-
-### Pointed to by
+**Pointed to by**
 
 | Model | Field |
 | --- | --- |
-| AssessmentGradingRecordModel | `responseId` |
+| [AssessmentGradingRecordModel](../AssessmentGradingRecord/README.md) | `responseId` |
 
-See `CONFUSING_FIELDS.md` in this folder for fields that are easy to misread.
+## Rules the schema does not enforce
+
+MongoDB will accept records that break these rules, so controllers and services must check them.
+
+- Accept changes only while the attempt is `in_progress` and before its `deadlineAt`.
+- Fill only the field that suits the question's `responseShape`.
+
+## Known gaps in the current code
+
+- The unique index allows one answer per slot, but a `pool` item with `drawCount` above 1 puts several questions in one slot. As written, the second question's answer would be refused. Use one pool item per drawn question (`drawCount: 1`), or change the index to include `questionId`.
+
+## See also
+
+- [Fields that might confuse you](CONFUSING_FIELDS.md)
+- [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)

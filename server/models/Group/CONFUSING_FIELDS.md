@@ -1,15 +1,15 @@
 # GroupModel: fields that might confuse you
 
-A named permission group (role) that bundles permissions.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
 ## 1. `lstOfPrms`
 
-Short for "list of permissions".
+Short for "list of permissions". The same idea is called `permissionIds` in Delegation and OrganizationIntegration.
 
-## 2. No tenant in indexes
+## 2. A group does not contain people
 
-Indexes ignore `tenantId`, so listing groups per tenant is not indexed.
+There is no member list. To see who has a group, search StaffAccess where `group` contains its id.
 
-## 3. Group vs StaffAccess
+## 3. It has nothing to do with student groups
 
-A group is only a bundle of permissions. StaffAccess gives the group to a person.
+Class groups are StudentClassGroup and linked enrollments are StudentEnrollmentGroup. This Group is only about permissions.

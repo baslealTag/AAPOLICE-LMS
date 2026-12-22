@@ -1,23 +1,19 @@
 # StudentProgramPlacementModel: fields that might confuse you
 
-The stage of an enrollment the student is in now, for example first in Pre-Engineering, then placed into Mechanical Engineering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Placement vs enrollment
+## 1. Which program is this stage in?
 
-Enrollment = admitted to a program once. Placement = the current stage inside it. Only one placement per enrollment can be `active`.
+There is no `programId` here. Load the curriculum: `placement.curriculumVersionId.programId`.
 
-## 2. `decisionAt` vs `effectiveFrom`
+## 2. `decisionAt` and `effectiveFrom`
 
-Decision = when the choice was approved. Effective = when the student actually starts the new stage, which can be later.
+Abebe's choice was approved on 20 June (`decisionAt`), but he starts in Mechanical on 11 September (`effectiveFrom`). In between he is still in the first stage.
 
-## 3. `progressed` vs `changed`
+## 3. `progressed` or `changed`?
 
-Progressed = moved on to the next stage normally. Changed = moved sideways (department change).
+Common year → Mechanical is `progressed`: the normal next step. Mechanical → Civil is `changed`: a switch.
 
-## 4. Index on `programId` but no `programId` field
+## 4. Placement does not mean a class
 
-There is an index `{tenantId, programId, status}` but no `programId` field; the index is useless until the field is added (or the index removed).
-
-## 5. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+It is about program and curriculum. The section a student sits in is StudentClassGroup.

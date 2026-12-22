@@ -1,19 +1,15 @@
 # StudentEnrollmentGroupModel: fields that might confuse you
 
-Groups one student's related program enrollments under one arrangement, for example a dual degree.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Index on `code` but no `code` field
+## 1. It is not a class or a group of students
 
-The schema has a unique index `{tenantId, code}` but no `code` field. Every document has `code: null`, so MongoDB will allow only one enrollment group per tenant. Add a `code` field or remove the index.
+It always concerns **one** student. A class of students is StudentClassGroup.
 
-## 2. `studentNumberPolicy`
+## 2. A normal student needs no group
 
-`shared` = all enrollments in the group use one student number. `independent` = each enrollment has its own.
+Someone studying one program has no StudentEnrollmentGroup. A change of department is not a group either; that is a StudentProgramPlacement.
 
-## 3. `status`
+## 3. The group does not list its enrollments
 
-`completed` when the arrangement ends normally; `cancelled` when it was stopped.
-
-## 4. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+Find them with `StudentProgramEnrollment.find({ enrollmentGroupId })`.

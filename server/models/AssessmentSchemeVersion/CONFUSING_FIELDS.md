@@ -1,27 +1,29 @@
 # AssessmentSchemeVersionModel: fields that might confuse you
 
-Grade components and weights of an offering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `components[]._id`
+## 1. The scheme belongs to a section, not a course
 
-Assessments point here through `schemeComponentId` to say where their marks count.
+Section A and Section B of MATH201 can have different schemes.
 
-## 2. `weightPercent`
+## 2. Combining several quizzes
 
-All components must add up to 100 (checked in code, not in the schema).
+With quizzes of 6, 8, 9 and 10 out of 10:
 
-## 3. `aggregation`, `bestN`, `dropLowest`
+| Setting | Counted |
+| --- | --- |
+| `average` | (6+8+9+10) ÷ 4 = 8.25 |
+| `average`, `dropLowest: 1` | (8+9+10) ÷ 3 = 9 |
+| `best_n`, `bestN: 3` | the best three: 8, 9, 10 |
 
-How several quizzes in one component are combined: sum, average, or best N, optionally dropping the lowest.
+## 3. `minimumPercentRequired` can fail a student with a good total
 
-## 4. `minimumPercentRequired`
+A student with 70 in total but 35% in the final exam does not pass if the final needs 40%.
 
-For example the final exam must reach 40% to pass, regardless of the total.
+## 4. Rounding here and in the grading scale
 
-## 5. `gradingScaleVersionId`
+This `rounding` is applied to the course total. GradingScaleVersion also has `scoreRounding`. Round only once: agree which one applies, because rounding twice can change a grade.
 
-A copy from the academic policy, for display. The policy remains the source.
+## 5. New version, new component ids
 
-## 6. Versions
-
-After marks have counted under a published scheme, changes need a new version.
+Assessments store `assessmentSchemeVersionId` **and** `schemeComponentId`. After publishing version 2, move them to the matching component.

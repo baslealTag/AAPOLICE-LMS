@@ -1,31 +1,74 @@
 # StudyModeModel
 
-**Purpose:** How students study: regular, extension, evening, weekend, online.
+How students attend: regular, extension, evening, weekend, distance.
+
+## Who uses it and when
+
+- **Tenant admin** maintains the list.
+- **Enrollments, curricula, policies, academic years and campaigns** use it to say whom they are for.
 
 ## Example
 
-Enrollment `studyModeId` → Regular. A curriculum and a policy can be limited to Regular with `studyModeIds`.
+```js
+{ code: "evening", name: { en: "Evening", am: "የማታ" }, status: "active" }
+```
+
+## Fields
+
+A blank **Required** cell means the schema accepts the record without the field; the controller may still demand it. `createdAt` and `updatedAt` are added automatically.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
+| `code` | text (lowercased) | yes |  | Short name that stays the same, such as `regular` or `evening`. Stored in lowercase. |
+| `name` | Amharic + English text | yes |  | Name of the mode. |
+| `description` | Amharic + English text |  |  | Optional explanation. |
+| `status` | `active` \| `inactive` |  | `active` | `inactive` modes are not offered for new students. |
+| `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
+
+## Lifecycle
+
+`active` ↔ `inactive`. Keep modes that enrollments use.
+
+## Indexes and uniqueness
+
+| Index | Kind | What it means |
+| --- | --- | --- |
+| `tenantId`, `code` | **Unique** | Each code exists once in a university. |
+| `tenantId`, `status`, `name.en` | Lookup | Active modes in name order. |
+
+The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
 
 ## Relationships
 
-### This model points to
+**This model points to**
 
-No links to other models apart from the standard ones below.
+| Field | Model |
+| --- | --- |
+| `tenantId` | [OrganizationModel](../Organization/README.md) |
+| `createdBy` | [UserModel](../User/README.md) |
 
-Standard links: `tenantId` (The organization (tenant) that owns this record.); `createdBy` (The user who created the record.)
-
-### Pointed to by
+**Pointed to by**
 
 | Model | Field |
 | --- | --- |
-| AcademicYearModel | `studyModeIds[]` |
-| CurriculumVersionModel | `studyModeIds[]` |
-| AcademicPolicyVersionModel | `studyModeIds[]` |
-| StudentProgramEnrollmentModel | `studyModeId` |
-| RegistrationCampaignModel | `studyModeIds[]` |
-| AdmissionApplicationModel | `choices[].studyModeId` |
-| InitialStudentRegistrationModel | `placement.studyModeId` |
-| StudentClassGroupModel | `studyModeId` |
-| CourseOfferingModel | `studyModeId` |
+| [AcademicYearModel](../AcademicYear/README.md) | `studyModeIds[]` |
+| [CurriculumVersionModel](../CurriculumVersion/README.md) | `studyModeIds[]` |
+| [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) | `studyModeIds[]` |
+| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `studyModeId` |
+| [RegistrationCampaignModel](../RegistrationCampaign/README.md) | `studyModeIds[]` |
+| [AdmissionApplicationModel](../AdmissionApplication/README.md) | `choices[].studyModeId` |
+| [InitialStudentRegistrationModel](../InitialStudentRegistration/README.md) | `placement.studyModeId` |
+| [StudentClassGroupModel](../StudentClassGroup/README.md) | `studyModeId` |
+| [CourseOfferingModel](../CourseOffering/README.md) | `studyModeId` |
+| [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `studyModeIds[]` |
 
-See `CONFUSING_FIELDS.md` in this folder for fields that are easy to misread.
+## Rules the schema does not enforce
+
+MongoDB will accept records that break these rules, so controllers and services must check them.
+
+- Only `code` is protected against duplicates. Check for two modes with the same name in the controller.
+
+## See also
+
+- [Fields that might confuse you](CONFUSING_FIELDS.md)

@@ -1,23 +1,19 @@
 # AttendanceRecordModel: fields that might confuse you
 
-One student's attendance in one session.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `studentCourseRegistrationId`
+## 1. `excused` and `excuse`
 
-Proves the student was enrolled in the course. `studentId` and `courseOfferingId` are copies for quick queries.
+`status: "excused"` is the result. `excuse` holds the reason and proof. An excuse waiting for approval can exist while the status is still `absent`.
 
-## 2. `late` vs `minutesLate`
+## 2. Which status is the right one?
 
-`status: late` is the category; `minutesLate` is how late.
+Always the top-level `status`. `corrections` is only history.
 
-## 3. `excused` vs `excuse`
+## 3. No record is not the same as absent
 
-`status: excused` is the result; `excuse` holds the reason, evidence and who approved it.
+It means nobody recorded anything, perhaps because attendance was never taken. Count absences from records, not from missing ones.
 
-## 4. `corrections`
+## 4. Why both registration and student?
 
-Changes after attendance is locked are added here; the old value is never lost.
-
-## 5. `method`
-
-How it was recorded: by the instructor, by code/QR self check-in, or import.
+The registration proves the student belonged to the class. `studentId` and `courseOfferingId` are copies that make reports fast.

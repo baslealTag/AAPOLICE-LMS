@@ -1,8 +1,9 @@
 # Planned model implementation roadmap
 
-Recorded: 2026-10-02; updated: 2026-10-05. Status: batches 1-3 schemas implemented;
-remaining batches await design agreement. Names in batches 4-13 are proposed
-boundaries, not registered models. Existing schemas requiring changes are marked **enhance**
+Recorded: 2026-10-02; updated: 2026-12-22. Status: the schemas of all batches (1-13)
+are implemented and registered; controllers and services are not. Each batch's
+design is in `designs/`. The text below is the original plan, so parts of it
+still describe batches 4-13 as future work. Existing schemas requiring changes are marked **enhance**
 inside the implementation sequence; supporting models listed as reused do not
 require a planned schema change in that batch.
 

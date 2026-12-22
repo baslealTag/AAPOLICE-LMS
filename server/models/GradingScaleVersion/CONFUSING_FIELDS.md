@@ -1,23 +1,30 @@
 # GradingScaleVersionModel: fields that might confuse you
 
-One version of a grading scale: score bands (A, B, C...) with grade points, and special grades (I, W...).
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. Exactly where does a band end?
 
-`code` names the family (all versions of the same grading scale); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+The lower limit belongs to the band, the upper does not. With A = 85 to 90 and A+ = 90 to 100:
 
-## 2. Band bounds
+| Score | Grade |
+| --- | --- |
+| 89.99 | A |
+| 90 | A+ |
+| 100 | A+ (the top limit is included) |
 
-`minimumScore` is included, `maximumScore` is excluded, except the top band which includes the scale's `maximumScore` (100).
+## 2. Rounding can change the grade
 
-## 3. `bands` vs `specialGrades`
+With `half_up` and 0 decimals, 84.6 becomes 85 and moves up a band. With `none` it stays below. Round once, on the total; rounding every component first gives other results.
 
-Bands come from the score. Special grades (I, W, NG) are set by a decision and may have no grade point.
+## 3. `isPassing` and `countsTowardGpa` are separate
 
-## 4. `isPassing` vs `countsTowardGpa`
+| Grade | Passing | In GPA |
+| --- | --- | --- |
+| A | yes | yes |
+| F | no | yes, with 0 points |
+| P (pass/fail course) | yes | no |
+| I (Incomplete) | no | no |
 
-A grade can pass without counting in the GPA (for example a pass/fail course).
+## 4. A special grade is never found from a score
 
-## 5. `scoreRounding`
-
-Applied once to the total before choosing the band.
+A student with 0 because the exam was missed is not automatically "I". Someone decides that.

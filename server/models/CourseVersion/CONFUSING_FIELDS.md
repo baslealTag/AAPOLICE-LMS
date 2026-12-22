@@ -1,27 +1,23 @@
 # CourseVersionModel: fields that might confuse you
 
-One version of a course's content: name, contact hours, learning outcomes and syllabus. A change to the content makes a new version.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `version` vs `status`
+## 1. Contact hours are not credits
 
-A retired version still exists for history. The course's `currentVersionId` says which version is used for new things.
+48 lecture hours is teaching time. Credits are given by each curriculum.
 
-## 2. `contactHours[]`
+## 2. Learning outcomes have hidden ids
 
-Hours per kind (lecture, lab, tutorial), not credits. Credits are set per curriculum requirement, so the same course can give different credits in different programs.
+Each outcome gets an `_id` automatically. A teaching plan stores that id, without a `ref`. Read the text with `courseVersion.learningOutcomes.id(outcomeId)`. A new version has **new** outcome ids.
 
-## 3. `learningOutcomes[]._id`
+## 3. When is a new version needed?
 
-Other models (teaching plans, questions) refer to outcomes by this embedded id, together with the course version id.
+| Change | New CourseVersion? |
+| --- | --- |
+| Title, outcomes, hours or syllabus | Yes |
+| One program wants 4 credits instead of 3 | No, change that curriculum |
+| Another department takes over the course | No, change Course |
 
-## 4. `academicLevelIds`
+## 4. `academicLevelIds` is not the year of study
 
-Levels the course is meant for, not the year in which it is taken.
-
-## 5. `validFrom` / `validUntil`
-
-`validUntil` is exclusive: the version stops applying at that instant. An empty `validUntil` means no end yet.
-
-## 6. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+It says undergraduate or postgraduate. Second year or third year comes from the curriculum.

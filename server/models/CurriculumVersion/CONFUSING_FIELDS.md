@@ -1,39 +1,35 @@
 # CurriculumVersionModel: fields that might confuse you
 
-One version of a program's curriculum: study periods (Year 1 Sem 1, ...), required courses with their credits, prerequisites and completion rules.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` vs `seriesCode`
+## 1. `seriesCode`, `code` and `version`
 
-`seriesCode` names the family (mech_regular). `code` names one version (mech_regular_2026). `version` is the number inside the series.
+| Field | Example | Names |
+| --- | --- | --- |
+| `seriesCode` | `mech_regular` | the family |
+| `version` | 2 | the edition in that family |
+| `code` | `mech_regular_2028` | this one record |
 
-## 2. `studyPeriods[]._id`
+## 2. Credits live here, not on the course
 
-Year/semester slots. Class groups point here with `studyPeriodId` (no ref).
+Dynamics can be worth 4 credits in Mechanical and 3 in Civil. Always read `requirements[].credits` from **the student's** curriculum.
 
-## 3. `requirements[]._id`
+## 3. Prerequisites: all of them are needed
 
-Course registrations and offerings point here with `requirementId` (no ref).
+Two entries mean A **and** B. There is no way to write "A or B". `acceptedCourseVersionIds` limits which versions count; it does not make the course optional.
 
-## 4. `requirements[].credits`
+## 4. Prerequisite or corequisite?
 
-The credits this program gives for the course. Another curriculum can give the same course different credits.
+A prerequisite must be passed before. A corequisite is taken at the same time. It works one way: if Physics Lab lists Physics, a student may take Physics without the lab, but not the lab without Physics.
 
-## 5. `prerequisites[]` uses Course, not CourseVersion
+## 5. `requirements` do not say when a course is taken
 
-Any version listed in `acceptedCourseVersionIds` counts; empty means any version of that course.
+`studyPeriods` and `requirements` are not linked to each other. Do not guess the semester from the order of the list. The term is known when a CourseOffering is made.
 
-## 6. `corequisiteCourseIds`
+## 6. `supporting_common` does not mean optional
 
-Courses that must be taken in the same term (or passed before, if the policy allows).
+Both categories are compulsory. The label only separates major courses, for example to work out a major CGPA.
 
-## 7. `courseCategory`
+## 7. Ids without a `ref`
 
-Both categories are compulsory; it only labels major vs supporting/common courses.
-
-## 8. `validFrom` / `validUntil`
-
-`validUntil` is exclusive: the version stops applying at that instant. An empty `validUntil` means no end yet.
-
-## 9. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+Other models store `studyPeriodId` and `requirementId`. Those are `_id`s of items inside this document: load the curriculum, then `curriculum.requirements.id(requirementId)`.

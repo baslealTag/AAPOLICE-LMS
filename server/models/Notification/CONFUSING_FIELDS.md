@@ -1,15 +1,19 @@
 # NotificationModel: fields that might confuse you
 
-A message to one tenant member, by in-app, email or SMS, with sending status.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `recipientMembershipId`
+## 1. The recipient is a membership
 
-Sent to a membership (user in one tenant), not to a User directly.
+Not a User. Someone who belongs to two universities gets each university's messages separately.
 
-## 2. `idempotencyKey`
+## 2. One message, two channels
 
-Stops duplicate notifications for the same event.
+In-app and email are two Notification records. Include the channel in the key, or the second is rejected as a duplicate.
 
-## 3. `scheduledAt` / `sentAt` / `readAt`
+## 3. `sent` does not mean read
 
-When to send, when it was sent, when the user opened it.
+`sentAt` is when we sent it. `readAt` is when the person opened it, which normally only in-app messages can tell us.
+
+## 4. Title and body may be missing
+
+Unlike most names in this project, neither language is required here. Fall back to the other language when one is empty.

@@ -1,19 +1,19 @@
 # StampModel: fields that might confuse you
 
-A stamp image uploaded by an organization or one of its units, used on letters, attachments or other documents.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `orgType` and `organizationUnitId`
+## 1. There is no `tenantId`
 
-For `orgType: "unit"` set `organizationUnitId`; for `organization` leave it empty. The schema does not check this, so controllers must.
+The university is in `organizationId`. A generic "add tenantId to every query" helper finds nothing here.
 
-## 2. `stamp`
+## 2. `orgType` and `organizationUnitId` must agree
 
-The uploaded image path (or data) of the stamp itself.
+The database accepts `orgType: "organization"` with a unit filled in. The controller must refuse it.
 
-## 3. Two unique indexes
+## 3. The new stamp's name must be different
 
-Only one `active` stamp per owner and `stampType`. The name index has no status filter, so an inactive stamp still blocks its name.
+Inactive stamps keep their names. Call the next one "Registrar stamp 2027".
 
-## 4. Issued documents keep a copy
+## 4. Changing a stamp does not change issued papers
 
-IssuedDocument `stamps[]` copies the image at issuance. Change a stamp by uploading a new one and making the old one inactive.
+IssuedDocument keeps its own copy of the image in `stamps[]`.

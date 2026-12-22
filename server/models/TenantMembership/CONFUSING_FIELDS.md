@@ -1,11 +1,21 @@
 # TenantMembershipModel: fields that might confuse you
 
-Says a user belongs to a tenant, and (for students) which Student record they are.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `studentId`
+## 1. Membership, StaffAccess and UserPosition are three different things
 
-Filled only for students. Staff memberships leave it empty; staff rights come from StaffAccess.
+| Model | Question it answers |
+| --- | --- |
+| TenantMembership | May this account enter this university at all? |
+| StaffAccess | What may it do as staff? |
+| UserPosition | What job does the person hold? |
 
-## 2. Membership vs User
+A membership alone gives no staff permission. A job alone gives no login access.
 
-A User can have memberships in several tenants. Most tenant-level records point to the membership.
+## 2. `studentId` can be filled for a staff member
+
+A lecturer doing a PhD in the same university has one membership with `studentId` set, plus StaffAccess for the staff side. There is only one membership per user and tenant.
+
+## 3. `status` and the dates both count
+
+An `active` membership whose `validUntil` has passed must be refused. The status does not change by itself.

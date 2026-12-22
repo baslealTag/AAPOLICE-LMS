@@ -1,19 +1,15 @@
 # StudentPathwayChoiceModel: fields that might confuse you
 
-One student's ranked program preferences in a pathway choice window, and the final decision.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `optionId` / `selectedOptionId`
+## 1. `optionId` is not a program id
 
-No ref. They are `_id`s of items in the window's `options[]`.
+It is the `_id` of an item inside `PathwayChoiceWindow.options[]`, so it has no `ref`. To show the program: `window.options.id(optionId).programId`.
 
-## 2. `rankedPreferences` vs `selectedOptionId`
+## 2. Wanted and received
 
-Rankings are what the student wants. `selectedOptionId` is the final result after approval and capacity checks.
+`rankedPreferences` never changes after submission. `selectedOptionId` is the result and may be any of them.
 
-## 3. `currentPlacementId`
+## 3. Approved does not mean moved
 
-The placement the student was in when choosing (the stage being left).
-
-## 4. `decisionAt` vs `assignedAt`
-
-Decision = approved. Assigned = the new placement was actually created.
+`decisionAt` is filled when approved. The student moves when the placement is created, shown by `assignedAt`. There is no status for it.

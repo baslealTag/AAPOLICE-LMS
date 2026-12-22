@@ -1,19 +1,19 @@
 # WorkflowTaskModel: fields that might confuse you
 
-One step of a workflow instance waiting for, or holding, an approver's decision.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `orgunitId` vs `assignedMembershipId` / `assignedPositionId`
+## 1. Office, member and position
 
-The unit owns the task. The assigned fields are filled only if it was given to a specific person or position.
+`orgunitId` is always there: the office owns the task. `assignedMembershipId` is optional: which person has it. `assignedPositionId` is the job they act in. An unassigned task is in the office inbox, not lost.
 
-## 2. `reviewGroupId`
+## 2. Assigned and decided can be different people
 
-Copied from the instance so a review group's inbox can be queried directly; no ref.
+Dr. Hana may be assigned while Ato Dawit decides for her under a delegation. Then `decidedBy` is Ato Dawit. Record the delegation in AuditLog.
 
-## 3. `decisionDocumentPath`
+## 3. `reviewGroupId` has no `ref`
 
-Required or not depending on the step's `documentRequirement`.
+It is a copy of `reviewContext.reviewGroupId` on the instance and identifies a team inside a RegistrationCampaign window.
 
-## 4. One task per step
+## 4. A rejected step cannot be reopened
 
-Unique on `{tenantId, instanceId, step}`.
+The unique index allows one task per step, and the instance is finished. Resubmitting means a new instance with new tasks.

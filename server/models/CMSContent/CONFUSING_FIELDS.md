@@ -1,19 +1,15 @@
 # CMSContentModel: fields that might confuse you
 
-A page, announcement, news item or FAQ shown on the portal, with revisions.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `slug` + `revision`
+## 1. `published` does not always mean visible
 
-All revisions of one page share the slug. Show the published revision with the highest number.
+It is visible only between `publishAt` and `unpublishAt`. An empty `publishAt` means no start limit was set; an empty `unpublishAt` means no end.
 
-## 2. `status` vs `publishAt`/`unpublishAt`
+## 2. `slug` and `revision`
 
-A `published` item only shows between these dates.
+The slug names the page, the revision names one edition of it. `?slug=registration-open` can return several records; pick the published one with the highest revision.
 
-## 3. `mediaAssetIds`
+## 3. A wrong `audience` can leak content
 
-Upload paths (strings), not ObjectIds.
-
-## 4. `kind` / `audience`
-
-Plain strings; allowed values are checked in controllers, not by the schema.
+The default is `public`. A misspelled value is saved without error, so the reading code must treat unknown values as hidden.

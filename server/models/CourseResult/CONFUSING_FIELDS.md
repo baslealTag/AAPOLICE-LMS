@@ -1,31 +1,36 @@
 # CourseResultModel: fields that might confuse you
 
-The versioned course grade.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Pinned references
+## 1. Why are the scheme, policy and scale stored?
 
-Scheme, policy and grading scale versions used are stored so the grade can always be explained later.
+Next year an A- may start at 85 instead of 80. The stored versions explain this grade forever, whatever changes later.
 
-## 2. `totalScore` vs `roundedScore`
+## 2. `totalScore`, `roundedScore`, `gradePoint`
 
-Rounded once by the scheme's rules, before choosing the grade band.
+86.4 is calculated, 86 is after rounding, and 3.75 is the point for A-. Rounding happens once, before the grade is chosen.
 
-## 3. `gradeBandId` / `specialGradeId`
+## 3. `componentId`, `gradeBandId`, `specialGradeId`, `requirementId` have no `ref`
 
-Ids of items inside the grading scale's `bands[]` or `specialGrades[]` (no `ref`). Only one is set; special grades like I or W are set by a decision, not calculated.
+| Field | Where to look |
+| --- | --- |
+| `componentId` | `components[]` of the AssessmentSchemeVersion |
+| `gradeBandId` | `bands[]` of the GradingScaleVersion |
+| `specialGradeId` | `specialGrades[]` of the GradingScaleVersion |
+| `requirementId` | `requirements[]` of the CurriculumVersion |
 
-## 4. Copied grade fields
+## 4. Why copy the letter and points too?
 
-`gradeLabel`, `gradePoint`, `isPassing`, `countsTowardGpa` are copies so history stays readable even if the scale changes.
+So a transcript can be made, and history read, without opening the grading scale.
 
-## 5. `version` / `current` / `superseded`
+## 5. Special grades are decisions
 
-An approved grade is never edited; a correction creates a new version and the old one becomes `superseded`.
+I (incomplete) and W (withdrawn) are given by a person, not calculated from marks. The score fields can be empty.
 
-## 6. `gradeChangeRequestId`
+## 6. `calculated` is not official
 
-Has no `ref` yet; the grade change model comes in batch 9.
+Students should not see it as their grade, and it must not enter the GPA.
 
-## 7. `creditApplications`
+## 7. A correction changes other records too
 
-Copied from the course registration: which programs this grade counts toward and with how many credits.
+After a new version, recalculate StudentAcademicStanding for that term and later ones, and replace transcripts that showed the old grade.

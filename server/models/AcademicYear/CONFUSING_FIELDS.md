@@ -1,23 +1,19 @@
 # AcademicYearModel: fields that might confuse you
 
-One academic year in one calendar of a tenant, for example "AY2025-2026" for regular students. Terms are created under it.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `calendarCode`
+## 1. `endDate` is not part of the year
 
-Lets one tenant run more than one calendar, for example `regular_main` and `evening_main`. The same `code` (AY2025-2026) can exist once per calendar.
+The year covers `startDate` up to, but not including, `endDate`. If the last day is 31 August, store 1 September. Test with `startDate <= now && now < endDate`.
 
-## 2. `endDate` is exclusive
+## 2. `calendarCode` and `code`
 
-The year ends just before `endDate`. For a year that runs to 31 Aug, store 1 Sep.
+`calendarCode` picks the calendar (regular or evening). `code` picks the year in it. `ay2026-2027` can exist once in each.
 
-## 3. `regularTermCount`
+## 3. Is there an "active year" flag?
 
-How many regular terms the year has. Each regular AcademicTerm gets a `regularTermNumber` from 1 up to this number.
+No. Find the current year by date. A stored flag could go stale.
 
-## 4. `studyModeIds` / `academicLevelIds`
+## 4. `regularTermCount` does not create terms
 
-Which study modes and levels this year is for. Empty means all.
-
-## 5. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+It is a number to check against. AcademicTerm records are created separately, and extra terms such as summer are not counted.

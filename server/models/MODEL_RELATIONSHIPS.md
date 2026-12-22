@@ -1,681 +1,925 @@
-# Model Relationship Map
+# Model relationship map
 
-This document lists every Mongoose `ref` relationship declared across the current model files under `server/models/`, including top-level ObjectId refs, array-of-ref fields, and nested/embedded ref fields. Model names are the registered names from `models/index.js` (e.g. `OrganizationModel`, `UserModel`). Every row below corresponds to an actual `ref: "SomeModel"` declaration found in the source files; nothing is inferred beyond the field names and comments in those files.
+How the 103 models in `server/models/` point to each other. Each model's own `README.md` explains its fields; this page is the overview.
 
-## Model Reference
+To keep the tables short, three fields that most models share are not listed:
 
-| Model | File | Purpose |
+| Field | Points to | Meaning |
 | --- | --- | --- |
-| ProductModel | Product/ProductModel.js | Product catalog entry (name, sku, price, stock, category). |
-| AcademicYearModel | AcademicYear/AcademicYearModel.js | Academic year calendar record for a tenant, with organization unit, study modes, and academic levels. |
-| AcademicTermModel | AcademicTerm/AcademicTermModel.js | Term within an academic year, with embedded dated events. |
-| CourseModel | Course/CourseModel.js | Course catalog entry with a current version pointer. |
-| CourseVersionModel | CourseVersion/CourseVersionModel.js | Versioned course content (name, contact hours, learning outcomes, syllabus). |
-| AcademicLevelModel | AcademicLevel/AcademicLevelModel.js | Academic level (undergraduate, graduate, etc.) with code and number. |
-| CohortModel | Cohort/CohortModel.js | Intake cohort with start/end dates. |
-| EnrollmentGroupTypeModel | EnrollmentGroupType/EnrollmentGroupTypeModel.js | Type of student enrollment group (fast-track, dual-degree, concurrent study). |
-| ProgramModel | Program/ProgramModel.js | Academic program with type, academic levels, and organization unit. |
-| ProgramTypeModel | ProgramType/ProgramTypeModel.js | Program type category (TVET, Degree, Diploma, etc.). |
-| ProgramPathwayVersionModel | ProgramPathwayVersion/ProgramPathwayVersionModel.js | Versioned pathway definition linking entry and decision programs. |
-| ProgramPathwayModel | ProgramPathway/ProgramPathwayModel.js | A pathway edge from one program to another within a pathway version. |
-| PathwayChoiceWindowModel | PathwayChoiceWindow/PathwayChoiceWindowModel.js | Publishing window for pathway choices, with approval and choice workflows and options. |
-| CurriculumVersionModel | CurriculumVersion/CurriculumVersionModel.js | Versioned curriculum: requirements, prerequisites, and completion rules. |
-| GradingScaleVersionModel | GradingScaleVersion/GradingScaleVersionModel.js | Versioned grading scale with bands and special grades. |
-| AcademicPolicyVersionModel | AcademicPolicyVersion/AcademicPolicyVersionModel.js | Versioned academic policy: scope, credit load, registration, GPA, standing, progression, graduation rules. |
-| StudentIdentifierModel | StudentIdentifier/StudentIdentifierModel.js | Student number/identifier assignment record. |
-| StudentEnrollmentGroupModel | StudentEnrollmentGroup/StudentEnrollmentGroupModel.js | Links a student to an enrollment group type. |
-| StudentProgramEnrollmentModel | StudentProgramEnrollment/StudentProgramEnrollmentModel.js | A student's enrollment in a program with admission-time version pins. |
-| StudentProgramPlacementModel | StudentProgramPlacement/StudentProgramPlacementModel.js | A placement stage of an enrollment under a pathway. |
-| StudentPathwayChoiceModel | StudentPathwayChoice/StudentPathwayChoiceModel.js | A student's ranked pathway preferences and final choice for a window. |
-| StudyModeModel | StudyMode/StudyModeModel.js | Study mode (regular, evening, online, etc.). |
-| PlatformSessionModel | PlatformSession/PlatformSessionModel.js | Platform-level login session/token record. |
-| ActiveSessionModel | ActiveSession/ActiveSessionModel.js | Tenant-scoped active session record with membership and portal. |
-| AuditLogModel | Audit/AuditLogModel.js | Audit log entry for tenant or platform events. |
-| CMSContentModel | CMSContent/CMSContentModel.js | CMS page/announcement content with revision and optional workflow. |
-| DelegationModel | Delegation/DelegationModel.js | Delegation of permissions from one position/user to another. |
-| DocumentRevocationModel | DocumentRevocation/DocumentRevocationModel.js | Revocation record for an issued document. |
-| LetterHeaderFooterVersionModel | LetterHeaderFooterVersion/LetterHeaderFooterVersionModel.js | Versioned letterhead/footer template. |
-| FormDefinitionModel | FormDefinition/FormDefinitionModel.js | Versioned form definition with fields, options, and constraints. |
-| FormSubmissionModel | FormSubmission/FormSubmissionModel.js | A submission of a form definition with answers and evidence. |
-| RegistrationCampaignModel | RegistrationCampaign/RegistrationCampaignModel.js | Registration campaign with windows, review assignment, and approval workflow. |
-| GroupModel | Group/GroupModel.js | Permission group. |
-| IPModel | IP/IPModel.js | IP allow/deny rule for a tenant. |
-| ImportBatchModel | ImportBatch/ImportBatchModel.js | An import batch of an uploaded file against a template. |
-| ImportRowModel | ImportRow/ImportRowModel.js | A single row of an import batch with normalized data and result ids. |
-| ImportTargetModel | ImportTarget/ImportTargetModel.js | Import target definition with field keys, aliases, and data types. |
-| ImportTemplateModel | ImportTemplate/ImportTemplateModel.js | Import template mapping columns to a target's fields. |
-| IssuedDocumentModel | IssuedDocument/IssuedDocumentModel.js | An issued document with verification data and signatories. |
-| NotificationModel | Notification/NotificationModel.js | Notification queued for a tenant membership. |
-| OrganizationIntegrationModel | OrganizationIntegration/OrganizationIntegrationModel.js | External integration config with a permission scope. |
-| OrganizationUnitTypeModel | OrganizationUnitType/OrganizationUnitTypeModel.js | Organization unit type with allowed parent types. |
-| OrganizationUnitModel | OrganizationUnit/OrganizationUnitModel.js | Organization unit node (campus/college/department) with parent link. |
-| OrganizationModel | Organization/OrganizationModel.js | Tenant/organization with an optional parent organization. |
-| PermissionCategoryModel | PermissionCategory/PermissionCategoryModel.js | Category that groups permissions. |
-| PermissionModel | Permission/PermissionModel.js | A permission with a category. |
-| PersonModel | Person/PersonModel.js | Person record shared across tenants. |
-| StaffAccessModel | StaffAccess/StaffAccessModel.js | Staff access grant (membership + org unit + groups/permissions). |
-| StudentModel | Student/StudentModel.js | Student record linked to a person. |
-| TenantMembershipModel | TenantMembership/TenantMembershipModel.js | Membership of a user (and optional student) in a tenant. |
-| UserPositionModel | UserPosition/UserPositionModel.js | A staff position held by a person in an organization unit. |
-| UserModel | User/UserModel.js | Login user account linked to a person. |
-| WorkflowDefinitionModel | WorkflowDefinition/WorkflowDefinitionModel.js | Versioned workflow definition with approval steps. |
-| WorkflowInstanceModel | WorkflowInstance/WorkflowInstanceModel.js | An instance of a workflow definition for a subject. |
-| WorkflowTaskModel | WorkflowTask/WorkflowTaskModel.js | A task/step within a workflow instance. |
+| `tenantId` | [OrganizationModel](Organization/README.md) | The university that owns the record |
+| `createdBy` | [UserModel](User/README.md) | Who created the record |
+| `importBatchId` | [ImportBatchModel](ImportBatch/README.md) | The Excel import that created it |
 
-## Relationships by Model
+`[]` after a field name means a list. "or" means the record can point to different models; a second field stores which one.
 
-### ProductModel
+## Models by area
 
-No outgoing references.
+### Organization, people and access
 
-### AcademicYearModel
+| Model | Purpose |
+| --- | --- |
+| [OrganizationModel](Organization/README.md) | A tenant: one institution using the system, for example AASTU. |
+| [OrganizationUnitTypeModel](OrganizationUnitType/README.md) | The kinds of units a university has (Campus, College, Department, Office) and which kind may sit under which. |
+| [OrganizationUnitModel](OrganizationUnit/README.md) | One part of a university: a campus, college, school, department or office. |
+| [OrganizationIntegrationModel](OrganizationIntegration/README.md) | A tenant's connection to one outside system, such as a ministry portal or payment provider. |
+| [TenantConnectionModel](TenantConnection/README.md) | An agreement between two universities to share specific data, such as letting one read the other's course list. |
+| [TenantMembershipModel](TenantMembership/README.md) | Says that a login account belongs to a university. |
+| [UserModel](User/README.md) | A login account. |
+| [PersonModel](Person/README.md) | The real human being: name, contacts, national ID, birth date, address and signature. |
+| [UserPositionModel](UserPosition/README.md) | One staff appointment: a person holding a job in a unit, such as "Lecturer, Mechanical Engineering". |
+| [StaffAccessModel](StaffAccess/README.md) | Gives a member of a university their staff permissions: a set of permission groups, plus individual extras, minus individual restrictions. |
+| [PermissionModel](Permission/README.md) | One action the system can allow or refuse, such as `view_users` or `approve_registration`. |
+| [PermissionCategoryModel](PermissionCategory/README.md) | A heading that groups permissions on the administration screen, such as Registration, Grades or Users. |
+| [GroupModel](Group/README.md) | A named bundle of permissions, what many systems call a role. |
+| [DelegationModel](Delegation/README.md) | A formal, time-limited hand-over of some permissions from the holder of a position to another user, usually backed by a letter. |
+| [PlatformSessionModel](PlatformSession/README.md) | A signed-in session at platform level, for super admins and other users working outside any single university. |
+| [ActiveSessionModel](ActiveSession/README.md) | A signed-in session inside one university, through one membership, for either the student or the staff portal. |
+| [IPModel](IP/README.md) | An allow or block rule for one network address in one university. |
+| [AuditLogModel](Audit/README.md) | A permanent record of who did what, to which record, when, and whether it worked. |
 
-| Field | References | Kind |
+### Workflows, forms, imports, notices and letterheads
+
+| Model | Purpose |
+| --- | --- |
+| [WorkflowDefinitionModel](WorkflowDefinition/README.md) | One version of an approval route: which offices must approve, in which order, and when they must attach a document. |
+| [WorkflowInstanceModel](WorkflowInstance/README.md) | One running approval for one record, for example the approval of Abebe's add/drop request. |
+| [WorkflowTaskModel](WorkflowTask/README.md) | One office's part in a running approval: who should decide a given step, and what they decided. |
+| [FormDefinitionModel](FormDefinition/README.md) | One version of a form that administrators design themselves: its questions, choices and limits. |
+| [FormSubmissionModel](FormSubmission/README.md) | One person's answers to one version of a form, with optional reason and evidence files. |
+| [ImportTargetModel](ImportTarget/README.md) | Describes one kind of data that can be imported from Excel, such as students or staff, and the fields it accepts. |
+| [ImportTemplateModel](ImportTemplate/README.md) | Says how the columns of one spreadsheet layout match the fields of an import target. |
+| [ImportBatchModel](ImportBatch/README.md) | One uploaded Excel file and how its import went: which template was used, how many rows succeeded, and where the error report is. |
+| [ImportRowModel](ImportRow/README.md) | One line of an imported file: the cleaned values, any errors, and which records it created or changed. |
+| [NotificationModel](Notification/README.md) | One message to one member of a university, sent in the app, by email or by SMS, with its delivery status. |
+| [CMSContentModel](CMSContent/README.md) | One revision of a page, news item, announcement or FAQ shown on the public site or in the portals. |
+| [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md) | One version of a university letterhead: the header, footer and watermark images, and which documents and student intakes it is for. |
+| [StampModel](Stamp/README.md) | A stamp image belonging to the university or to one of its offices, used on official papers. |
+| [DocumentRevocationModel](DocumentRevocation/README.md) | Records that an issued document was cancelled: which one, by whom, when and why. |
+| [ProductModel](Product/README.md) | A sample product record with name, stock code, price and stock count. |
+
+### Academic structure, policies and campaigns
+
+| Model | Purpose |
+| --- | --- |
+| [AcademicYearModel](AcademicYear/README.md) | One academic year in one calendar of a university, such as "2026-2027, regular". |
+| [AcademicTermModel](AcademicTerm/README.md) | One teaching term (semester) inside an academic year, with its dates and calendar events such as registration week and exams. |
+| [CourseModel](Course/README.md) | The permanent identity of a course: its code (MATH201) and the department that owns it. |
+| [CourseVersionModel](CourseVersion/README.md) | One edition of a course's content: title, contact hours, learning outcomes and syllabus. |
+| [AcademicLevelModel](AcademicLevel/README.md) | The broad level of study: TVET, undergraduate, postgraduate, PhD. |
+| [CohortModel](Cohort/README.md) | An intake: the group of students admitted together, such as "September 2026 intake". |
+| [StudyModeModel](StudyMode/README.md) | How students attend: regular, extension, evening, weekend, distance. |
+| [ProgramModel](Program/README.md) | Something a student can be admitted to or placed in, such as "BSc in Mechanical Engineering", or a common first stage such as "Engineering". |
+| [ProgramTypeModel](ProgramType/README.md) | The kind of program: Degree, Diploma, Certificate, TVET, Short Course. |
+| [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) | The published set of rules for **one decision point**: students now in program X may move to these programs. |
+| [ProgramPathwayModel](ProgramPathway/README.md) | One allowed move between two programs, inside one pathway version. |
+| [PathwayChoiceWindowModel](PathwayChoiceWindow/README.md) | A period in which certain students choose their next program, such as "department selection 2027". |
+| [CurriculumVersionModel](CurriculumVersion/README.md) | One version of a program's course list: which courses a student must pass, how many credits each gives, what must be passed first, and how many credits are needed to finish. |
+| [GradingScaleVersionModel](GradingScaleVersion/README.md) | One version of the table that turns a score into a letter grade and grade points, plus special grades such as Incomplete. |
+| [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) | One version of the university's academic rules: credit limits, when an advisor must agree, how GPA is worked out, when a student is on probation, and what is needed to graduate. |
+| [EnrollmentGroupTypeModel](EnrollmentGroupType/README.md) | The reason two or more of a student's enrollments are linked: fast-track, dual degree, joint degree, concurrent study. |
+| [RegistrationCampaignModel](RegistrationCampaign/README.md) | A registration event for new or continuing students: who it is for, which windows open when, and which staff review the requests. |
+| [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) | A request to let **one named person** act after a window has closed, for example to register late because of illness. |
+
+### Students, admission, registration and teaching
+
+| Model | Purpose |
+| --- | --- |
+| [StudentModel](Student/README.md) | A person's student identity at one university. |
+| [StudentIdentifierModel](StudentIdentifier/README.md) | A student number, such as `ETS0123/16`, given to a student, with the rule it was issued under and how long it is valid. |
+| [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) | Links two or more program enrollments of **one student** that belong together, for example the two halves of a dual degree. |
+| [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) | One admission of a student to one program. |
+| [StudentProgramPlacementModel](StudentProgramPlacement/README.md) | One stage in a student's path inside an enrollment. |
+| [StudentPathwayChoiceModel](StudentPathwayChoice/README.md) | One student's answer in a choice window: the programs they want, in order, and which one they finally got. |
+| [AdmissionApplicationModel](AdmissionApplication/README.md) | One person's application to study: the programs they want in order, their earlier education, the review, and the decision. |
+| [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) | An admitted applicant's first registration: identity check, required steps and approval. |
+| [CourseOfferingModel](CourseOffering/README.md) | One course taught in one term to one section, for example "MATH201, Semester 1, Section A, 60 seats". |
+| [TeachingAssignmentModel](TeachingAssignment/README.md) | Says that a staff member teaches, assists or marks one course offering, and exactly what they are allowed to do in it. |
+| [StudentAdvisingAssignmentModel](StudentAdvisingAssignment/README.md) | Says which staff member advises which students. |
+| [StudentClassGroupModel](StudentClassGroup/README.md) | A class of students who study together in one term, such as "Mechanical Engineering Year 2, Class A, Semester 1 2026". |
+| [StudentTermRegistrationModel](StudentTermRegistration/README.md) | One student's registration for one term in one program: their class, their credit limit, the approval, and the registration slip. |
+
+### Course selection, timetable, e-learning and assessment
+
+| Model | Purpose |
+| --- | --- |
+| [CourseSelectionRequestModel](CourseSelectionRequest/README.md) | A student's request to change their courses in a term: choose a custom load, add courses, or drop courses. |
+| [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) | A student really enrolled in one section of a course. |
+| [LearningSpaceModel](LearningSpace/README.md) | A place where teaching or exams happen: a classroom, lab, lecture hall or online room. |
+| [TimetableEntryModel](TimetableEntry/README.md) | A repeating weekly slot of a course section: "Monday 08:30 to 10:00, Room B-204". |
+| [ClassSessionModel](ClassSession/README.md) | One real class meeting on one date: "MATH201 A, 14 September 2026, 08:30". |
+| [AttendanceRecordModel](AttendanceRecord/README.md) | One student's attendance in one class session: present, late, absent or excused, with every later correction. |
+| [ELearningCourseModel](ELearningCourse/README.md) | The online workspace of one course section. |
+| [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | The teaching plan of a course section: units in order, their topics, dates and activities, and the learning outcomes they cover. |
+| [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | One learning resource in a course workspace: a file, link, note, reading or video, with its versions and visibility. |
+| [QuestionTypeModel](QuestionType/README.md) | The kinds of questions the system can show and mark: multiple choice, true/false, fill in the blank, essay and so on. |
+| [QuestionBankModel](QuestionBank/README.md) | A collection of reusable questions belonging to a department, with rules about who may use it. |
+| [QuestionModel](Question/README.md) | One version of one question: text, choices, marks, and the hidden answer key. |
+| [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | How the final mark of a course section is made up: quizzes 20%, mid exam 30%, final exam 50%, for example, and how several quizzes are combined. |
+| [AssessmentModel](Assessment/README.md) | One quiz, test, exam, assignment or practice activity in a course section. |
+| [AssessmentVersionModel](AssessmentVersion/README.md) | The full setup of an assessment: questions, marks, opening times, time limit, attempts, lateness and what students see afterwards. |
+| [StudentAssessmentAssignmentModel](StudentAssessmentAssignment/README.md) | Gives one assessment to one student, with any personal arrangement such as extra time. |
+| [AssessmentAttemptModel](AssessmentAttempt/README.md) | One student's try at an assessment: the exact paper they got, when they started, when they must finish, and how it ended. |
+| [StudentAssessmentResponseModel](StudentAssessmentResponse/README.md) | A student's answer to one question in one attempt. |
+| [AssessmentGradingRecordModel](AssessmentGradingRecord/README.md) | The marks given to one answer, by the system or a person. |
+| [AssessmentResultModel](AssessmentResult/README.md) | The total of one attempt: marks, penalty, whether marking is finished, and what the student may see. |
+
+### Grades, graduation, documents, fees, housing and services
+
+| Model | Purpose |
+| --- | --- |
+| [CourseResultModel](CourseResult/README.md) | The student's official grade in one course. |
+| [GradeReportSubmissionModel](GradeReportSubmission/README.md) | One course section's grade sheet, sent by the instructor for approval. |
+| [GradeChangeRequestModel](GradeChangeRequest/README.md) | A request to change one approved course grade: a student's appeal, an instructor's correction, or finishing an Incomplete. |
+| [StudentAcademicStandingModel](StudentAcademicStanding/README.md) | A student's GPA, academic standing and yearly progress in one program at the end of one term. |
+| [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) | A request to count earlier or outside study toward a student's program, course by course. |
+| [GraduationApplicationModel](GraduationApplication/README.md) | A student's application to graduate: the automatic check of requirements, the sign-off of each office, the approval, and the award of the degree. |
+| [StudentHoldModel](StudentHold/README.md) | A block on chosen services for a student until something is settled, such as an unpaid bill or an unreturned library book. |
+| [IssuedDocumentModel](IssuedDocument/README.md) | An official document the university gave out, such as a transcript, registration slip, letter or receipt. |
+| [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) | One version of a transcript's body layout: columns, grouping, GPA lines and signature places. |
+| [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) | A request for an official document, followed from asking to delivery: payment, approval, creation and handing over. |
+| [IssuedDocumentRenderModel](IssuedDocumentRender/README.md) | One PDF file made from an issued document. |
+| [FeeScheduleVersionModel](FeeScheduleVersion/README.md) | One version of a price list: tuition, registration, housing, documents and other fees, with rules for installments, late fees and refunds. |
+| [StudentInvoiceModel](StudentInvoice/README.md) | One bill to a student or applicant: what is charged, discounts, dates and what is still to pay. |
+| [PaymentModel](Payment/README.md) | Money received from a student or sponsor, or paid back to a student. |
+| [StudentAccountTransactionModel](StudentAccountTransaction/README.md) | One line in a student's account statement. |
+| [HousingRoomModel](HousingRoom/README.md) | One dormitory room with its beds. |
+| [HousingApplicationModel](HousingApplication/README.md) | A student's request for a dormitory place for a year or a term. |
+| [HousingAllocationModel](HousingAllocation/README.md) | One bed given to one student for one period, from reservation to check-out. |
+| [StudentServiceRequestModel](StudentServiceRequest/README.md) | A general request to a student office, such as a new ID card, leave of absence, counselling or a repair. |
+
+## What each model points to
+
+### Organization, people and access
+
+| Model | Field | Points to |
 | --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| studyModeIds[] | StudyModeModel | one-to-many |
-| academicLevelIds[] | AcademicLevelModel | one-to-many |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
+| [OrganizationModel](Organization/README.md) | `parentOrg` | [OrganizationModel](Organization/README.md) |
+| [OrganizationUnitTypeModel](OrganizationUnitType/README.md) | `allowedParentTypeIds[]` | [OrganizationUnitTypeModel](OrganizationUnitType/README.md) |
+| [OrganizationUnitModel](OrganizationUnit/README.md) | `typeId` | [OrganizationUnitTypeModel](OrganizationUnitType/README.md) |
+|  | `parentId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+| [OrganizationIntegrationModel](OrganizationIntegration/README.md) | `permissionIds[]` | [PermissionModel](Permission/README.md) |
+| [TenantConnectionModel](TenantConnection/README.md) | `requesterTenantId` | [OrganizationModel](Organization/README.md) |
+|  | `targetTenantId` | [OrganizationModel](Organization/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `approvedByTarget` | [UserModel](User/README.md) |
+| [TenantMembershipModel](TenantMembership/README.md) | `userId` | [UserModel](User/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+| [UserModel](User/README.md) | `personId` | [PersonModel](Person/README.md) |
+| [PersonModel](Person/README.md) | `tenantIds[]` | [OrganizationModel](Organization/README.md) |
+| [UserPositionModel](UserPosition/README.md) | `userID` | [UserModel](User/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `delegated_personnel` | [UserModel](User/README.md) |
+|  | `assignedBy` | [UserModel](User/README.md) |
+| [StaffAccessModel](StaffAccess/README.md) | `membershipId` | [TenantMembershipModel](TenantMembership/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `group[]` | [GroupModel](Group/README.md) |
+|  | `addPrms[]` | [PermissionModel](Permission/README.md) |
+|  | `restrictedPrms[]` | [PermissionModel](Permission/README.md) |
+|  | `grantedBy` | [UserModel](User/README.md) |
+| [PermissionModel](Permission/README.md) | `category` | [PermissionCategoryModel](PermissionCategory/README.md) |
+| [GroupModel](Group/README.md) | `lstOfPrms[]` | [PermissionModel](Permission/README.md) |
+| [DelegationModel](Delegation/README.md) | `fromPosition` | [UserPositionModel](UserPosition/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `delegator` | [UserModel](User/README.md) |
+|  | `delegatee` | [UserModel](User/README.md) |
+|  | `permissionIds[]` | [PermissionModel](Permission/README.md) |
+|  | `revokedBy` | [UserModel](User/README.md) |
+|  | `activatedBy` | [UserModel](User/README.md) |
+|  | `rejectedBy` | [UserModel](User/README.md) |
+| [PlatformSessionModel](PlatformSession/README.md) | `userId` | [UserModel](User/README.md) |
+|  | `revokedBy` | [UserModel](User/README.md) |
+| [ActiveSessionModel](ActiveSession/README.md) | `userId` | [UserModel](User/README.md) |
+|  | `membershipId` | [TenantMembershipModel](TenantMembership/README.md) |
+|  | `revokedBy` | [UserModel](User/README.md) |
+| [AuditLogModel](Audit/README.md) | `targetTenantId` | [OrganizationModel](Organization/README.md) |
+|  | `actorId` | [UserModel](User/README.md) |
+|  | `actingForId` | [UserModel](User/README.md) |
+|  | `delegationId` | [DelegationModel](Delegation/README.md) |
 
-### AcademicTermModel
+### Workflows, forms, imports, notices and letterheads
 
-| Field | References | Kind |
+| Model | Field | Points to |
 | --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| academicYearId | AcademicYearModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
+| [WorkflowDefinitionModel](WorkflowDefinition/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `steps[].orgunitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+| [WorkflowInstanceModel](WorkflowInstance/README.md) | `definitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `reviewContext.campaignId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+| [WorkflowTaskModel](WorkflowTask/README.md) | `instanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `orgunitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `assignedMembershipId` | [TenantMembershipModel](TenantMembership/README.md) |
+|  | `assignedPositionId` | [UserPositionModel](UserPosition/README.md) |
+|  | `decidedBy` | [UserModel](User/README.md) |
+| [FormDefinitionModel](FormDefinition/README.md) | `previousVersionId` | [FormDefinitionModel](FormDefinition/README.md) |
+| [FormSubmissionModel](FormSubmission/README.md) | `definitionId` | [FormDefinitionModel](FormDefinition/README.md) |
+|  | `submittedBy` | [UserModel](User/README.md) |
+|  | `previousSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+| [ImportTemplateModel](ImportTemplate/README.md) | `targetId` | [ImportTargetModel](ImportTarget/README.md) |
+| [ImportBatchModel](ImportBatch/README.md) | `templateId` | [ImportTemplateModel](ImportTemplate/README.md) |
+|  | `importedBy` | [UserModel](User/README.md) |
+| [ImportRowModel](ImportRow/README.md) | `batchId` | [ImportBatchModel](ImportBatch/README.md) |
+|  | `result.studentIdentifierId` | [StudentIdentifierModel](StudentIdentifier/README.md) |
+|  | `result.enrollmentGroupId` | [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) |
+|  | `result.programEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `result.programPlacementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `result.personId` | [PersonModel](Person/README.md) |
+|  | `result.studentId` | [StudentModel](Student/README.md) |
+|  | `result.appointmentId` | [UserPositionModel](UserPosition/README.md) |
+| [NotificationModel](Notification/README.md) | `recipientMembershipId` | [TenantMembershipModel](TenantMembership/README.md) |
+| [CMSContentModel](CMSContent/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `publishedBy` | [UserModel](User/README.md) |
+| [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+| [StampModel](Stamp/README.md) | `organizationId` | [OrganizationModel](Organization/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+| [DocumentRevocationModel](DocumentRevocation/README.md) | `documentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `revokedBy` | [UserModel](User/README.md) |
 
-### CourseModel
+### Academic structure, policies and campaigns
 
-| Field | References | Kind |
+| Model | Field | Points to |
 | --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| currentVersionId | CourseVersionModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
+| [AcademicYearModel](AcademicYear/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `studyModeIds[]` | [StudyModeModel](StudyMode/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+| [AcademicTermModel](AcademicTerm/README.md) | `academicYearId` | [AcademicYearModel](AcademicYear/README.md) |
+| [CourseModel](Course/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `currentVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+| [CourseVersionModel](CourseVersion/README.md) | `courseId` | [CourseModel](Course/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `previousVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+| [ProgramModel](Program/README.md) | `academicLevels[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `programType` | [ProgramTypeModel](ProgramType/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+| [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) | `entryProgramId` | [ProgramModel](Program/README.md) |
+|  | `decisionProgramId` | [ProgramModel](Program/README.md) |
+|  | `supersedesVersionId` | [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) |
+| [ProgramPathwayModel](ProgramPathway/README.md) | `versionId` | [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) |
+|  | `fromProgramId` | [ProgramModel](Program/README.md) |
+|  | `toProgramId` | [ProgramModel](Program/README.md) |
+| [PathwayChoiceWindowModel](PathwayChoiceWindow/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `entryProgramId` | [ProgramModel](Program/README.md) |
+|  | `decisionProgramId` | [ProgramModel](Program/README.md) |
+|  | `pathwayVersionId` | [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) |
+|  | `formDefinitionId` | [FormDefinitionModel](FormDefinition/README.md) |
+|  | `approvalWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `choiceWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+|  | `excludedEnrollments[].enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `targetEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `options[].pathwayId` | [ProgramPathwayModel](ProgramPathway/README.md) |
+|  | `options[].programId` | [ProgramModel](Program/README.md) |
+|  | `approvalWorkflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+| [CurriculumVersionModel](CurriculumVersion/README.md) | `programId` | [ProgramModel](Program/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `studyModeIds[]` | [StudyModeModel](StudyMode/README.md) |
+|  | `requirements[].courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `requirements[].academicLevelId` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `requirements[].prerequisites[].courseId` | [CourseModel](Course/README.md) |
+|  | `requirements[].prerequisites[].acceptedCourseVersionIds[]` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `requirements[].corequisiteCourseIds[]` | [CourseModel](Course/README.md) |
+|  | `previousVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+| [GradingScaleVersionModel](GradingScaleVersion/README.md) | `previousVersionId` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+| [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `programIds[]` | [ProgramModel](Program/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `studyModeIds[]` | [StudyModeModel](StudyMode/README.md) |
+|  | `campusIds[]` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `gradingScaleVersionId` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+|  | `creditLoadRules.underloadWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `creditLoadRules.overloadWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `previousVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+| [RegistrationCampaignModel](RegistrationCampaign/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+|  | `programIds[]` | [ProgramModel](Program/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `studyModeIds[]` | [StudyModeModel](StudyMode/README.md) |
+|  | `campusIds[]` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `targetEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `windows[].formDefinitionId` | [FormDefinitionModel](FormDefinition/README.md) |
+|  | `windows[].reviewAssignment.workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `windows[].reviewAssignment.groups[].workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `windows[].reviewAssignment.groups[].stepAssignments[].approverOrgUnitIds[]` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `approvalWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `approvalWorkflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `previousVersionId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+| [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) | `campaignId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+|  | `personId` | [PersonModel](Person/README.md) |
+|  | `admissionApplicationId` | [AdmissionApplicationModel](AdmissionApplication/README.md) |
+|  | `targetEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `usage.subjectId` | [AdmissionApplicationModel](AdmissionApplication/README.md) or [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) or [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
+|  | `cancelledBy` | [UserModel](User/README.md) |
 
-### CourseVersionModel
+### Students, admission, registration and teaching
 
-| Field | References | Kind |
+| Model | Field | Points to |
 | --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| courseId | CourseModel | many-to-one |
-| academicLevelIds[] | AcademicLevelModel | one-to-many |
-| previousVersionId | CourseVersionModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
+| [StudentModel](Student/README.md) | `personId` | [PersonModel](Person/README.md) |
+| [StudentIdentifierModel](StudentIdentifier/README.md) | `studentId` | [StudentModel](Student/README.md) |
+| [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `groupTypeId` | [EnrollmentGroupTypeModel](EnrollmentGroupType/README.md) |
+| [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `studentIdentifierId` | [StudentIdentifierModel](StudentIdentifier/README.md) |
+|  | `enrollmentGroupId` | [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) |
+|  | `programId` | [ProgramModel](Program/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `pathwayVersionId` | [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) |
+|  | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `cohortId` | [CohortModel](Cohort/README.md) |
+|  | `studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `previousEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+| [StudentProgramPlacementModel](StudentProgramPlacement/README.md) | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `previousPlacementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `pathwayId` | [ProgramPathwayModel](ProgramPathway/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `studentChoiceId` | [StudentPathwayChoiceModel](StudentPathwayChoice/README.md) |
+| [StudentPathwayChoiceModel](StudentPathwayChoice/README.md) | `windowId` | [PathwayChoiceWindowModel](PathwayChoiceWindow/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `currentPlacementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+| [AdmissionApplicationModel](AdmissionApplication/README.md) | `campaignId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+|  | `registrationExceptionRequestId` | [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) |
+|  | `personId` | [PersonModel](Person/README.md) |
+|  | `applicantUserId` | [UserModel](User/README.md) |
+|  | `submittedOnBehalfBy` | [UserModel](User/README.md) |
+|  | `cohortId` | [CohortModel](Cohort/README.md) |
+|  | `choices[].programId` | [ProgramModel](Program/README.md) |
+|  | `choices[].academicLevelId` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `choices[].studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `choices[].campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `decision.decidedBy` | [UserModel](User/README.md) |
+|  | `previousApplicationId` | [AdmissionApplicationModel](AdmissionApplication/README.md) |
+| [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) | `admissionApplicationId` | [AdmissionApplicationModel](AdmissionApplication/README.md) |
+|  | `campaignId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+|  | `registrationExceptionRequestId` | [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) |
+|  | `personId` | [PersonModel](Person/README.md) |
+|  | `userId` | [UserModel](User/README.md) |
+|  | `placement.programId` | [ProgramModel](Program/README.md) |
+|  | `placement.academicLevelId` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `placement.studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `placement.campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `placement.cohortId` | [CohortModel](Cohort/README.md) |
+|  | `placement.curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `placement.academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `placement.pathwayVersionId` | [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) |
+|  | `placement.enrollmentGroupId` | [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) |
+|  | `identityVerification.verifiedBy` | [UserModel](User/README.md) |
+|  | `steps[].completedBy` | [UserModel](User/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `result.studentId` | [StudentModel](Student/README.md) |
+|  | `result.studentIdentifierId` | [StudentIdentifierModel](StudentIdentifier/README.md) |
+|  | `result.enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `result.placementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `result.tenantMembershipId` | [TenantMembershipModel](TenantMembership/README.md) |
+|  | `finalization.finalizedBy` | [UserModel](User/README.md) |
+|  | `previousRegistrationId` | [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) |
+| [CourseOfferingModel](CourseOffering/README.md) | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `courseId` | [CourseModel](Course/README.md) |
+|  | `courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `offeringUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `curriculumRequirements[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+| [TeachingAssignmentModel](TeachingAssignment/README.md) | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `userPositionId` | [UserPositionModel](UserPosition/README.md) |
+|  | `userId` | [UserModel](User/README.md) |
+|  | `classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `substituteForId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+|  | `assignedBy` | [UserModel](User/README.md) |
+| [StudentAdvisingAssignmentModel](StudentAdvisingAssignment/README.md) | `userPositionId` | [UserPositionModel](UserPosition/README.md) |
+|  | `advisorUserId` | [UserModel](User/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `classGroupId` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `cohortId` | [CohortModel](Cohort/README.md) |
+|  | `programId` | [ProgramModel](Program/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `substituteForId` | [StudentAdvisingAssignmentModel](StudentAdvisingAssignment/README.md) |
+|  | `assignedBy` | [UserModel](User/README.md) |
+| [StudentClassGroupModel](StudentClassGroup/README.md) | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `programId` | [ProgramModel](Program/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `academicLevelId` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+|  | `previousClassGroupId` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+| [StudentTermRegistrationModel](StudentTermRegistration/README.md) | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `campaignId` | [RegistrationCampaignModel](RegistrationCampaign/README.md) |
+|  | `registrationExceptionRequestId` | [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) |
+|  | `placementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `classGroupId` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `creditLimit.exceptionWorkflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `currentSlipDocumentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `finalization.finalizedBy` | [UserModel](User/README.md) |
+|  | `previousRegistrationId` | [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
 
-### AcademicLevelModel
+### Course selection, timetable, e-learning and assessment
 
-| Field | References | Kind |
+| Model | Field | Points to |
 | --- | --- | --- |
-| createdBy | UserModel | many-to-one |
+| [CourseSelectionRequestModel](CourseSelectionRequest/README.md) | `termRegistrationId` | [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `previousRequestId` | [CourseSelectionRequestModel](CourseSelectionRequest/README.md) |
+|  | `additions[].courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `additions[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `additions[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `removals[].courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `removals[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `removals[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `resultingLoad[].courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `resultingLoad[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `resultingLoad[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `advisingAssignmentId` | [StudentAdvisingAssignmentModel](StudentAdvisingAssignment/README.md) |
+|  | `advisorPositionId` | [UserPositionModel](UserPosition/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `application.appliedBy` | [UserModel](User/README.md) |
+| [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `courseId` | [CourseModel](Course/README.md) |
+|  | `courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `classGroupId` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `creditApplications[].enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `creditApplications[].termRegistrationId` | [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
+|  | `creditApplications[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `sourceRequestId` | [CourseSelectionRequestModel](CourseSelectionRequest/README.md) |
+|  | `droppedByRequestId` | [CourseSelectionRequestModel](CourseSelectionRequest/README.md) |
+| [LearningSpaceModel](LearningSpace/README.md) | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+| [TimetableEntryModel](TimetableEntry/README.md) | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `teachingAssignmentIds[]` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+|  | `learningSpaceId` | [LearningSpaceModel](LearningSpace/README.md) |
+|  | `previousEntryId` | [TimetableEntryModel](TimetableEntry/README.md) |
+| [ClassSessionModel](ClassSession/README.md) | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `timetableEntryId` | [TimetableEntryModel](TimetableEntry/README.md) |
+|  | `classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `learningSpaceId` | [LearningSpaceModel](LearningSpace/README.md) |
+|  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+|  | `courseTeachingPlanId` | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) |
+|  | `rescheduledToId` | [ClassSessionModel](ClassSession/README.md) |
+|  | `attendance.takenBy` | [UserModel](User/README.md) |
+| [AttendanceRecordModel](AttendanceRecord/README.md) | `classSessionId` | [ClassSessionModel](ClassSession/README.md) |
+|  | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `excuse.approvedBy` | [UserModel](User/README.md) |
+|  | `recordedBy` | [UserModel](User/README.md) |
+|  | `corrections[].changedBy` | [UserModel](User/README.md) |
+| [ELearningCourseModel](ELearningCourse/README.md) | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `courseId` | [CourseModel](Course/README.md) |
+|  | `courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `copiedFromId` | [ELearningCourseModel](ELearningCourse/README.md) |
+| [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | `eLearningCourseId` | [ELearningCourseModel](ELearningCourse/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `previousVersionId` | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) |
+|  | `units[].activities[].schedule[].classSessionId` | [ClassSessionModel](ClassSession/README.md) |
+|  | `publishedBy` | [UserModel](User/README.md) |
+|  | `approvalWorkflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+| [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | `eLearningCourseId` | [ELearningCourseModel](ELearningCourse/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `courseTeachingPlanId` | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) |
+|  | `audience.classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `familyId` | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) |
+|  | `previousVersionId` | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) |
+|  | `publishedBy` | [UserModel](User/README.md) |
+|  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+|  | `copiedFromId` | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) |
+| [QuestionBankModel](QuestionBank/README.md) | `ownerUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `courseIds[]` | [CourseModel](Course/README.md) |
+|  | `access[].userPositionId` | [UserPositionModel](UserPosition/README.md) |
+| [QuestionModel](Question/README.md) | `bankId` | [QuestionBankModel](QuestionBank/README.md) |
+|  | `familyId` | [QuestionModel](Question/README.md) |
+|  | `previousVersionId` | [QuestionModel](Question/README.md) |
+|  | `questionTypeId` | [QuestionTypeModel](QuestionType/README.md) |
+|  | `courseIds[]` | [CourseModel](Course/README.md) |
+|  | `learningOutcomes[].courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+| [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `previousVersionId` | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) |
+|  | `gradingScaleVersionId` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+| [AssessmentModel](Assessment/README.md) | `eLearningCourseId` | [ELearningCourseModel](ELearningCourse/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `assessmentSchemeVersionId` | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) |
+|  | `courseTeachingPlanId` | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) |
+|  | `currentVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
+|  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+| [AssessmentVersionModel](AssessmentVersion/README.md) | `assessmentId` | [AssessmentModel](Assessment/README.md) |
+|  | `previousVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
+|  | `items[].questionId` | [QuestionModel](Question/README.md) |
+|  | `items[].pool.bankId` | [QuestionBankModel](QuestionBank/README.md) |
+|  | `audience.classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `publishedBy` | [UserModel](User/README.md) |
+| [StudentAssessmentAssignmentModel](StudentAssessmentAssignment/README.md) | `assessmentId` | [AssessmentModel](Assessment/README.md) |
+|  | `assessmentVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `classGroupId` | [StudentClassGroupModel](StudentClassGroup/README.md) |
+|  | `overrides.approvedBy` | [UserModel](User/README.md) |
+|  | `assignedBy` | [UserModel](User/README.md) |
+| [AssessmentAttemptModel](AssessmentAttempt/README.md) | `assignmentId` | [StudentAssessmentAssignmentModel](StudentAssessmentAssignment/README.md) |
+|  | `assessmentId` | [AssessmentModel](Assessment/README.md) |
+|  | `assessmentVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `items[].questionId` | [QuestionModel](Question/README.md) |
+|  | `voidedBy` | [UserModel](User/README.md) |
+| [StudentAssessmentResponseModel](StudentAssessmentResponse/README.md) | `attemptId` | [AssessmentAttemptModel](AssessmentAttempt/README.md) |
+|  | `questionId` | [QuestionModel](Question/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+| [AssessmentGradingRecordModel](AssessmentGradingRecord/README.md) | `responseId` | [StudentAssessmentResponseModel](StudentAssessmentResponse/README.md) |
+|  | `attemptId` | [AssessmentAttemptModel](AssessmentAttempt/README.md) |
+|  | `gradedBy` | [UserModel](User/README.md) |
+|  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+| [AssessmentResultModel](AssessmentResult/README.md) | `attemptId` | [AssessmentAttemptModel](AssessmentAttempt/README.md) |
+|  | `assignmentId` | [StudentAssessmentAssignmentModel](StudentAssessmentAssignment/README.md) |
+|  | `assessmentId` | [AssessmentModel](Assessment/README.md) |
+|  | `assessmentVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `finalizedBy` | [UserModel](User/README.md) |
 
-### CohortModel
+### Grades, graduation, documents, fees, housing and services
 
-| Field | References | Kind |
+| Model | Field | Points to |
 | --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### EnrollmentGroupTypeModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ProgramModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| academicLevels[] | AcademicLevelModel | one-to-many |
-| programType | ProgramTypeModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ProgramTypeModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| createdBy | UserModel | many-to-one |
-
-### ProgramPathwayVersionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| entryProgramId | ProgramModel | many-to-one |
-| decisionProgramId | ProgramModel | many-to-one |
-| supersedesVersionId | ProgramPathwayVersionModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ProgramPathwayModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| versionId | ProgramPathwayVersionModel | many-to-one |
-| fromProgramId | ProgramModel | many-to-one |
-| toProgramId | ProgramModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### PathwayChoiceWindowModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| entryProgramId | ProgramModel | many-to-one |
-| decisionProgramId | ProgramModel | many-to-one |
-| pathwayVersionId | ProgramPathwayVersionModel | many-to-one |
-| formDefinitionId | FormDefinitionModel | many-to-one |
-| approvalWorkflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| choiceWorkflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| cohortIds[] | CohortModel | one-to-many |
-| excludedEnrollments[].enrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| targetEnrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| options[].pathwayId | ProgramPathwayModel | many-to-one |
-| options[].programId | ProgramModel | many-to-one |
-| approvalWorkflowInstanceId | WorkflowInstanceModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### CurriculumVersionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| programId | ProgramModel | many-to-one |
-| academicLevelIds[] | AcademicLevelModel | one-to-many |
-| studyModeIds[] | StudyModeModel | one-to-many |
-| requirements[].courseVersionId | CourseVersionModel | many-to-one |
-| requirements[].academicLevelId | AcademicLevelModel | many-to-one |
-| requirements[].prerequisites[].courseId | CourseModel | many-to-one |
-| requirements[].prerequisites[].acceptedCourseVersionIds[] | CourseVersionModel | one-to-many |
-| requirements[].corequisiteCourseIds[] | CourseModel | one-to-many |
-| previousVersionId | CurriculumVersionModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### GradingScaleVersionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| previousVersionId | GradingScaleVersionModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### AcademicPolicyVersionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| programIds[] | ProgramModel | one-to-many |
-| academicLevelIds[] | AcademicLevelModel | one-to-many |
-| studyModeIds[] | StudyModeModel | one-to-many |
-| campusIds[] | OrganizationUnitModel | one-to-many |
-| gradingScaleVersionId | GradingScaleVersionModel | many-to-one |
-| creditLoadRules.underloadWorkflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| creditLoadRules.overloadWorkflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| previousVersionId | AcademicPolicyVersionModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudentIdentifierModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| studentId | StudentModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudentEnrollmentGroupModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| studentId | StudentModel | many-to-one |
-| groupTypeId | EnrollmentGroupTypeModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudentProgramEnrollmentModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| studentId | StudentModel | many-to-one |
-| studentIdentifierId | StudentIdentifierModel | many-to-one |
-| enrollmentGroupId | StudentEnrollmentGroupModel | many-to-one |
-| programId | ProgramModel | many-to-one |
-| curriculumVersionId | CurriculumVersionModel | many-to-one |
-| academicPolicyVersionId | AcademicPolicyVersionModel | many-to-one |
-| pathwayVersionId | ProgramPathwayVersionModel | many-to-one |
-| campusId | OrganizationUnitModel | many-to-one |
-| cohortId | CohortModel | many-to-one |
-| studyModeId | StudyModeModel | many-to-one |
-| previousEnrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudentProgramPlacementModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| enrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| programId | ProgramModel | many-to-one |
-| curriculumVersionId | CurriculumVersionModel | many-to-one |
-| academicPolicyVersionId | AcademicPolicyVersionModel | many-to-one |
-| previousPlacementId | StudentProgramPlacementModel | many-to-one |
-| pathwayId | ProgramPathwayModel | many-to-one |
-| workflowInstanceId | WorkflowInstanceModel | many-to-one |
-| studentChoiceId | StudentPathwayChoiceModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudentPathwayChoiceModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| windowId | PathwayChoiceWindowModel | many-to-one |
-| enrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| currentPlacementId | StudentProgramPlacementModel | many-to-one |
-| workflowInstanceId | WorkflowInstanceModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### StudyModeModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### PlatformSessionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| userId | UserModel | many-to-one |
-| revokedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ActiveSessionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| userId | UserModel | many-to-one |
-| membershipId | TenantMembershipModel | many-to-one |
-| revokedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### AuditLogModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| targetTenantId | OrganizationModel | many-to-one |
-| actorId | UserModel | many-to-one |
-| actingForId | UserModel | many-to-one |
-| delegationId | DelegationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### CMSContentModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| workflowInstanceId | WorkflowInstanceModel | many-to-one |
-| publishedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### DelegationModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| fromPosition | UserPositionModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| delegator | UserModel | many-to-one |
-| delegatee | UserModel | many-to-one |
-| permissionIds[] | PermissionModel | one-to-many |
-| revokedBy | UserModel | many-to-one |
-| activatedBy | UserModel | many-to-one |
-| rejectedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### DocumentRevocationModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| documentId | IssuedDocumentModel | many-to-one |
-| revokedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### LetterHeaderFooterVersionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| cohortIds[] | CohortModel | one-to-many |
-| createdBy | UserModel | many-to-one |
-
-### FormDefinitionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| previousVersionId | FormDefinitionModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### FormSubmissionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| definitionId | FormDefinitionModel | many-to-one |
-| submittedBy | UserModel | many-to-one |
-| previousSubmissionId | FormSubmissionModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### RegistrationCampaignModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| academicTermId | AcademicTermModel | many-to-one |
-| cohortIds[] | CohortModel | one-to-many |
-| programIds[] | ProgramModel | one-to-many |
-| academicLevelIds[] | AcademicLevelModel | one-to-many |
-| studyModeIds[] | StudyModeModel | one-to-many |
-| campusIds[] | OrganizationUnitModel | one-to-many |
-| targetEnrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| windows[].formDefinitionId | FormDefinitionModel | many-to-one |
-| windows[].reviewAssignment.workflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| windows[].reviewAssignment.groups[].workflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| windows[].reviewAssignment.groups[].stepAssignments[].approverOrgUnitIds[] | OrganizationUnitModel | one-to-many |
-| approvalWorkflowDefinitionId | WorkflowDefinitionModel | many-to-one |
-| approvalWorkflowInstanceId | WorkflowInstanceModel | many-to-one |
-| previousVersionId | RegistrationCampaignModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### GroupModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| lstOfPrms[] | PermissionModel | one-to-many |
-| createdBy | UserModel | many-to-one |
-
-### IPModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ImportBatchModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| templateId | ImportTemplateModel | many-to-one |
-| importedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ImportRowModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| batchId | ImportBatchModel | many-to-one |
-| result.studentIdentifierId | StudentIdentifierModel | many-to-one |
-| result.enrollmentGroupId | StudentEnrollmentGroupModel | many-to-one |
-| result.programEnrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| result.programPlacementId | StudentProgramPlacementModel | many-to-one |
-| result.personId | PersonModel | many-to-one |
-| result.studentId | StudentModel | many-to-one |
-| result.appointmentId | UserPositionModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ImportTargetModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### ImportTemplateModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| targetId | ImportTargetModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### IssuedDocumentModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| letterHeaderFooterVersionId | LetterHeaderFooterVersionModel | many-to-one |
-| studentId | StudentModel | many-to-one |
-| programEnrollmentId | StudentProgramEnrollmentModel | many-to-one |
-| requestedBy | UserModel | many-to-one |
-| issuedBy | UserModel | many-to-one |
-| replacesId | IssuedDocumentModel | many-to-one |
-| signatories[].personId | PersonModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### NotificationModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| recipientMembershipId | TenantMembershipModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### OrganizationIntegrationModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| permissionIds[] | PermissionModel | one-to-many |
-| createdBy | UserModel | many-to-one |
-
-### OrganizationUnitTypeModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| allowedParentTypeIds[] | OrganizationUnitTypeModel | one-to-many |
-| createdBy | UserModel | many-to-one |
-
-### OrganizationUnitModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| typeId | OrganizationUnitTypeModel | many-to-one |
-| parentId | OrganizationUnitModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### OrganizationModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| parentOrg | OrganizationModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### PermissionCategoryModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| createdBy | UserModel | many-to-one |
-
-### PermissionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| category | PermissionCategoryModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### PersonModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantIds[] | OrganizationModel | one-to-many |
-| createdBy | UserModel | many-to-one |
-
-### StaffAccessModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| membershipId | TenantMembershipModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| group[] | GroupModel | one-to-many |
-| addPrms[] | PermissionModel | one-to-many |
-| restrictedPrms[] | PermissionModel | one-to-many |
-| grantedBy | UserModel | many-to-one |
-
-### StudentModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| personId | PersonModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### TenantMembershipModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| userId | UserModel | many-to-one |
-| studentId | StudentModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### UserPositionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| personId | PersonModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| delegated_personnel | UserModel | many-to-one |
-| importBatchId | ImportBatchModel | many-to-one |
-| assignedBy | UserModel | many-to-one |
-
-### UserModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| personId | PersonModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### WorkflowDefinitionModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| steps[].orgunitId | OrganizationUnitModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### WorkflowInstanceModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| definitionId | WorkflowDefinitionModel | many-to-one |
-| requestedBy | UserModel | many-to-one |
-| organizationUnitId | OrganizationUnitModel | many-to-one |
-| formSubmissionId | FormSubmissionModel | many-to-one |
-| reviewContext.campaignId | RegistrationCampaignModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-### WorkflowTaskModel
-
-| Field | References | Kind |
-| --- | --- | --- |
-| tenantId | OrganizationModel | many-to-one |
-| instanceId | WorkflowInstanceModel | many-to-one |
-| orgunitId | OrganizationUnitModel | many-to-one |
-| assignedMembershipId | TenantMembershipModel | many-to-one |
-| assignedPositionId | UserPositionModel | many-to-one |
-| decidedBy | UserModel | many-to-one |
-| createdBy | UserModel | many-to-one |
-
-## Reverse Index (Referenced By)
-
-Models that are never referenced by any `ref` field: **ProductModel**.
-
-- **OrganizationModel** — AcademicYearModel.tenantId; AcademicTermModel.tenantId; CourseModel.tenantId; CourseVersionModel.tenantId; CohortModel.tenantId; EnrollmentGroupTypeModel.tenantId; ProgramModel.tenantId; ProgramPathwayVersionModel.tenantId; ProgramPathwayModel.tenantId; PathwayChoiceWindowModel.tenantId; CurriculumVersionModel.tenantId; GradingScaleVersionModel.tenantId; AcademicPolicyVersionModel.tenantId; StudentIdentifierModel.tenantId; StudentEnrollmentGroupModel.tenantId; StudentProgramEnrollmentModel.tenantId; StudentProgramPlacementModel.tenantId; StudentPathwayChoiceModel.tenantId; StudyModeModel.tenantId; ActiveSessionModel.tenantId; AuditLogModel.tenantId; AuditLogModel.targetTenantId; CMSContentModel.tenantId; DelegationModel.tenantId; DocumentRevocationModel.tenantId; LetterHeaderFooterVersionModel.tenantId; FormDefinitionModel.tenantId; FormSubmissionModel.tenantId; RegistrationCampaignModel.tenantId; IPModel.tenantId; ImportBatchModel.tenantId; ImportRowModel.tenantId; ImportTargetModel.tenantId; ImportTemplateModel.tenantId; IssuedDocumentModel.tenantId; NotificationModel.tenantId; OrganizationIntegrationModel.tenantId; OrganizationUnitTypeModel.tenantId; OrganizationUnitModel.tenantId; OrganizationModel.parentOrg; PersonModel.tenantIds[]; StaffAccessModel.tenantId; StudentModel.tenantId; TenantMembershipModel.tenantId; UserPositionModel.tenantId; WorkflowDefinitionModel.tenantId; WorkflowInstanceModel.tenantId; WorkflowTaskModel.tenantId
-- **UserModel** — AcademicYearModel.createdBy; AcademicTermModel.createdBy; CourseModel.createdBy; CourseVersionModel.createdBy; AcademicLevelModel.createdBy; CohortModel.createdBy; EnrollmentGroupTypeModel.createdBy; ProgramModel.createdBy; ProgramTypeModel.createdBy; ProgramPathwayVersionModel.createdBy; ProgramPathwayModel.createdBy; PathwayChoiceWindowModel.createdBy; CurriculumVersionModel.createdBy; GradingScaleVersionModel.createdBy; AcademicPolicyVersionModel.createdBy; StudentIdentifierModel.createdBy; StudentEnrollmentGroupModel.createdBy; StudentProgramEnrollmentModel.createdBy; StudentProgramPlacementModel.createdBy; StudentPathwayChoiceModel.createdBy; StudyModeModel.createdBy; PlatformSessionModel.userId; PlatformSessionModel.revokedBy; PlatformSessionModel.createdBy; ActiveSessionModel.userId; ActiveSessionModel.revokedBy; ActiveSessionModel.createdBy; AuditLogModel.actorId; AuditLogModel.actingForId; AuditLogModel.createdBy; CMSContentModel.publishedBy; CMSContentModel.createdBy; DelegationModel.delegator; DelegationModel.delegatee; DelegationModel.revokedBy; DelegationModel.activatedBy; DelegationModel.rejectedBy; DelegationModel.createdBy; DocumentRevocationModel.revokedBy; DocumentRevocationModel.createdBy; LetterHeaderFooterVersionModel.createdBy; FormDefinitionModel.createdBy; FormSubmissionModel.submittedBy; FormSubmissionModel.createdBy; RegistrationCampaignModel.createdBy; GroupModel.createdBy; IPModel.createdBy; ImportBatchModel.importedBy; ImportBatchModel.createdBy; ImportRowModel.createdBy; ImportTargetModel.createdBy; ImportTemplateModel.createdBy; IssuedDocumentModel.requestedBy; IssuedDocumentModel.issuedBy; IssuedDocumentModel.createdBy; NotificationModel.createdBy; OrganizationIntegrationModel.createdBy; OrganizationUnitTypeModel.createdBy; OrganizationUnitModel.createdBy; OrganizationModel.createdBy; PermissionCategoryModel.createdBy; PermissionModel.createdBy; PersonModel.createdBy; StaffAccessModel.grantedBy; StudentModel.createdBy; TenantMembershipModel.userId; TenantMembershipModel.createdBy; UserPositionModel.delegated_personnel; UserPositionModel.assignedBy; UserModel.createdBy; WorkflowDefinitionModel.createdBy; WorkflowInstanceModel.requestedBy; WorkflowInstanceModel.createdBy; WorkflowTaskModel.decidedBy; WorkflowTaskModel.createdBy
-- **OrganizationUnitModel** — AcademicYearModel.organizationUnitId; CourseModel.organizationUnitId; ProgramModel.organizationUnitId; PathwayChoiceWindowModel.organizationUnitId; AcademicPolicyVersionModel.organizationUnitId; AcademicPolicyVersionModel.campusIds[]; StudentProgramEnrollmentModel.campusId; DelegationModel.organizationUnitId; LetterHeaderFooterVersionModel.organizationUnitId; RegistrationCampaignModel.organizationUnitId; RegistrationCampaignModel.campusIds[]; RegistrationCampaignModel.windows[].reviewAssignment.groups[].stepAssignments[].approverOrgUnitIds[]; StaffAccessModel.organizationUnitId; UserPositionModel.organizationUnitId; WorkflowDefinitionModel.organizationUnitId; WorkflowDefinitionModel.steps[].orgunitId; WorkflowInstanceModel.organizationUnitId; WorkflowTaskModel.orgunitId
-- **ImportBatchModel** — AcademicYearModel.importBatchId; AcademicTermModel.importBatchId; CourseModel.importBatchId; CourseVersionModel.importBatchId; CurriculumVersionModel.importBatchId; GradingScaleVersionModel.importBatchId; AcademicPolicyVersionModel.importBatchId; StudentIdentifierModel.importBatchId; StudentEnrollmentGroupModel.importBatchId; StudentProgramEnrollmentModel.importBatchId; StudentProgramPlacementModel.importBatchId; RegistrationCampaignModel.importBatchId; ImportRowModel.batchId; StudentModel.importBatchId; UserPositionModel.importBatchId
-- **StudyModeModel** — AcademicYearModel.studyModeIds[]; CurriculumVersionModel.studyModeIds[]; AcademicPolicyVersionModel.studyModeIds[]; StudentProgramEnrollmentModel.studyModeId; RegistrationCampaignModel.studyModeIds[]
-- **AcademicLevelModel** — AcademicYearModel.academicLevelIds[]; CourseVersionModel.academicLevelIds[]; ProgramModel.academicLevels[]; CurriculumVersionModel.academicLevelIds[]; CurriculumVersionModel.requirements[].academicLevelId; AcademicPolicyVersionModel.academicLevelIds[]; RegistrationCampaignModel.academicLevelIds[]
-- **ProgramModel** — ProgramPathwayVersionModel.entryProgramId; ProgramPathwayVersionModel.decisionProgramId; ProgramPathwayModel.fromProgramId; ProgramPathwayModel.toProgramId; PathwayChoiceWindowModel.entryProgramId; PathwayChoiceWindowModel.decisionProgramId; PathwayChoiceWindowModel.options[].programId; CurriculumVersionModel.programId; AcademicPolicyVersionModel.programIds[]; StudentProgramEnrollmentModel.programId; StudentProgramPlacementModel.programId; RegistrationCampaignModel.programIds[]
-- **CourseVersionModel** — CourseModel.currentVersionId; CourseVersionModel.previousVersionId; CurriculumVersionModel.requirements[].courseVersionId; CurriculumVersionModel.requirements[].prerequisites[].acceptedCourseVersionIds[]
-- **CourseModel** — CourseVersionModel.courseId; CurriculumVersionModel.requirements[].prerequisites[].courseId; CurriculumVersionModel.requirements[].corequisiteCourseIds[]
-- **ProgramPathwayVersionModel** — ProgramPathwayVersionModel.supersedesVersionId; ProgramPathwayModel.versionId; PathwayChoiceWindowModel.pathwayVersionId; StudentProgramEnrollmentModel.pathwayVersionId
-- **ProgramPathwayModel** — PathwayChoiceWindowModel.options[].pathwayId; StudentProgramPlacementModel.pathwayId
-- **CohortModel** — PathwayChoiceWindowModel.cohortIds[]; LetterHeaderFooterVersionModel.cohortIds[]; RegistrationCampaignModel.cohortIds[]; StudentProgramEnrollmentModel.cohortId
-- **StudentProgramEnrollmentModel** — PathwayChoiceWindowModel.excludedEnrollments[].enrollmentId; PathwayChoiceWindowModel.targetEnrollmentId; StudentProgramEnrollmentModel.previousEnrollmentId; StudentProgramPlacementModel.enrollmentId; StudentPathwayChoiceModel.enrollmentId; RegistrationCampaignModel.targetEnrollmentId; ImportRowModel.result.programEnrollmentId; IssuedDocumentModel.programEnrollmentId
-- **StudentModel** — StudentIdentifierModel.studentId; StudentEnrollmentGroupModel.studentId; StudentProgramEnrollmentModel.studentId; TenantMembershipModel.studentId; ImportRowModel.result.studentId; IssuedDocumentModel.studentId
-- **CurriculumVersionModel** — CurriculumVersionModel.previousVersionId; StudentProgramEnrollmentModel.curriculumVersionId; StudentProgramPlacementModel.curriculumVersionId
-- **AcademicPolicyVersionModel** — AcademicPolicyVersionModel.previousVersionId; StudentProgramEnrollmentModel.academicPolicyVersionId; StudentProgramPlacementModel.academicPolicyVersionId
-- **StudentIdentifierModel** — StudentProgramEnrollmentModel.studentIdentifierId; ImportRowModel.result.studentIdentifierId
-- **StudentEnrollmentGroupModel** — StudentProgramEnrollmentModel.enrollmentGroupId; ImportRowModel.result.enrollmentGroupId
-- **StudentPathwayChoiceModel** — StudentProgramPlacementModel.studentChoiceId
-- **StudentProgramPlacementModel** — StudentPathwayChoiceModel.currentPlacementId; ImportRowModel.result.programPlacementId
-- **AcademicYearModel** — AcademicTermModel.academicYearId
-- **AcademicTermModel** — RegistrationCampaignModel.academicTermId
-- **EnrollmentGroupTypeModel** — StudentEnrollmentGroupModel.groupTypeId
-- **ProgramTypeModel** — ProgramModel.programType
-- **WorkflowDefinitionModel** — PathwayChoiceWindowModel.approvalWorkflowDefinitionId; PathwayChoiceWindowModel.choiceWorkflowDefinitionId; AcademicPolicyVersionModel.creditLoadRules.underloadWorkflowDefinitionId; AcademicPolicyVersionModel.creditLoadRules.overloadWorkflowDefinitionId; RegistrationCampaignModel.windows[].reviewAssignment.workflowDefinitionId; RegistrationCampaignModel.windows[].reviewAssignment.groups[].workflowDefinitionId; RegistrationCampaignModel.approvalWorkflowDefinitionId; WorkflowInstanceModel.definitionId
-- **WorkflowInstanceModel** — PathwayChoiceWindowModel.approvalWorkflowInstanceId; CMSContentModel.workflowInstanceId; StudentProgramPlacementModel.workflowInstanceId; StudentPathwayChoiceModel.workflowInstanceId; RegistrationCampaignModel.approvalWorkflowInstanceId; WorkflowTaskModel.instanceId
-- **FormDefinitionModel** — PathwayChoiceWindowModel.formDefinitionId; FormDefinitionModel.previousVersionId; FormSubmissionModel.definitionId; RegistrationCampaignModel.windows[].formDefinitionId
-- **FormSubmissionModel** — FormSubmissionModel.previousSubmissionId; WorkflowInstanceModel.formSubmissionId
-- **GradingScaleVersionModel** — GradingScaleVersionModel.previousVersionId; AcademicPolicyVersionModel.gradingScaleVersionId
-- **TenantMembershipModel** — ActiveSessionModel.membershipId; StaffAccessModel.membershipId; NotificationModel.recipientMembershipId; WorkflowTaskModel.assignedMembershipId
-- **PermissionModel** — DelegationModel.permissionIds[]; GroupModel.lstOfPrms[]; OrganizationIntegrationModel.permissionIds[]; StaffAccessModel.addPrms[]; StaffAccessModel.restrictedPrms[]
-- **PermissionCategoryModel** — PermissionModel.category
-- **GroupModel** — StaffAccessModel.group[]
-- **PersonModel** — StudentModel.personId; UserPositionModel.personId; UserModel.personId; ImportRowModel.result.personId; IssuedDocumentModel.signatories[].personId
-- **UserPositionModel** — DelegationModel.fromPosition; ImportRowModel.result.appointmentId; WorkflowTaskModel.assignedPositionId
-- **DelegationModel** — AuditLogModel.delegationId
-- **IssuedDocumentModel** — DocumentRevocationModel.documentId; IssuedDocumentModel.replacesId
-- **LetterHeaderFooterVersionModel** — IssuedDocumentModel.letterHeaderFooterVersionId
-- **ImportTemplateModel** — ImportBatchModel.templateId
-- **ImportTargetModel** — ImportTemplateModel.targetId
-- **OrganizationUnitTypeModel** — OrganizationUnitTypeModel.allowedParentTypeIds[]; OrganizationUnitModel.typeId
-- **RegistrationCampaignModel** — WorkflowInstanceModel.reviewContext.campaignId; RegistrationCampaignModel.previousVersionId
-- **PathwayChoiceWindowModel** — StudentPathwayChoiceModel.windowId
-- **UserModel** — (self) UserModel.createdBy
-- **OrganizationModel** — (self) OrganizationModel.parentOrg
-
-## Notes
-
-- **Tenant scoping**: `tenantId -> OrganizationModel` appears on most tenant-scoped models (academic, registration, workflow, import, session, and document models). Exceptions without a `tenantId` field are ProductModel, AcademicLevelModel, ProgramTypeModel, GroupModel, PermissionCategoryModel, UserModel, and OrganizationModel itself; PersonModel instead uses an array `tenantIds[] -> OrganizationModel`.
-- **Audit trail**: `createdBy -> UserModel` is present on nearly every model. Related actor fields also point to UserModel on specific models (e.g. `revokedBy`, `grantedBy`, `assignedBy`, `submittedBy`, `issuedBy`, `requestedBy`, `decidedBy`, `publishedBy`, `delegator`, `delegatee`).
-- **Imports**: `importBatchId -> ImportBatchModel` is present on the academic/registration/student records that can be seeded by import (AcademicYear, AcademicTerm, Course, CourseVersion, CurriculumVersion, GradingScaleVersion, AcademicPolicyVersion, StudentIdentifier, StudentEnrollmentGroup, StudentProgramEnrollment, StudentProgramPlacement, RegistrationCampaign, Student, UserPosition). ImportRow links back to its batch via `batchId -> ImportBatchModel` and to created records via the `result.*` refs.
-- **Versioning chains**: self-referencing `previousVersionId` / `previousSubmissionId` fields link each revision to its predecessor on CourseVersionModel, CurriculumVersionModel, GradingScaleVersionModel, AcademicPolicyVersionModel, ProgramPathwayVersionModel (`supersedesVersionId`), FormDefinitionModel, FormSubmissionModel, RegistrationCampaignModel, and IssuedDocumentModel (`replacesId`).
-- **Single vs array refs**: the "Kind" column follows the field's shape in code — a single ObjectId ref is shown as many-to-one, and an array of refs is shown as one-to-many. Some single refs are unique (e.g. `UserModel.personId`, `StudentModel.personId`) and behave as one-to-one at the data level.
-- **Ref-less ObjectIds**: some ObjectId fields deliberately carry no `ref` and are therefore excluded from this map, including StudentPathwayChoiceModel `selectedOptionId` and `rankedPreferences[].optionId` (embedded window options), WorkflowInstanceModel `reviewContext.campaignWindowId` and `reviewContext.reviewGroupId`, WorkflowTaskModel `reviewGroupId` (embedded group ids), and ImportRowModel `result.records[].recordId`.
+| [CourseResultModel](CourseResult/README.md) | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `courseVersionId` | [CourseVersionModel](CourseVersion/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `assessmentSchemeVersionId` | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `gradingScaleVersionId` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+|  | `componentScores[].contributingResultIds[]` | [AssessmentResultModel](AssessmentResult/README.md) |
+|  | `creditApplications[].enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `creditApplications[].curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `previousResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `approvedBy` | [UserModel](User/README.md) |
+|  | `gradeChangeRequestId` | [GradeChangeRequestModel](GradeChangeRequest/README.md) |
+| [GradeReportSubmissionModel](GradeReportSubmission/README.md) | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `offeringUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
+|  | `previousSubmissionId` | [GradeReportSubmissionModel](GradeReportSubmission/README.md) |
+|  | `entries[].courseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `entries[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `entries[].studentId` | [StudentModel](Student/README.md) |
+|  | `submittedBy` | [UserModel](User/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `application.appliedBy` | [UserModel](User/README.md) |
+| [GradeChangeRequestModel](GradeChangeRequest/README.md) | `courseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `courseOfferingId` | [CourseOfferingModel](CourseOffering/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `disputedAssessmentResultIds[]` | [AssessmentResultModel](AssessmentResult/README.md) |
+|  | `previousRequestId` | [GradeChangeRequestModel](GradeChangeRequest/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `decision.decidedBy` | [UserModel](User/README.md) |
+|  | `application.resultingCourseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `application.affectedDocumentIds[]` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `application.appliedBy` | [UserModel](User/README.md) |
+| [StudentAcademicStandingModel](StudentAcademicStanding/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `termRegistrationId` | [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
+|  | `placementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `courseResultIds[]` | [CourseResultModel](CourseResult/README.md) |
+|  | `creditRecognitionIds[]` | [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) |
+|  | `decision.returnTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `decision.decidedBy` | [UserModel](User/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `previousStandingId` | [StudentAcademicStandingModel](StudentAcademicStanding/README.md) |
+| [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `sourceEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `lines[].sourceCourses[].courseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `effectiveTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `previousRecognitionId` | [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) |
+|  | `approvedBy` | [UserModel](User/README.md) |
+|  | `revokedBy` | [UserModel](User/README.md) |
+| [GraduationApplicationModel](GraduationApplication/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `placementId` | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) |
+|  | `awardProgramId` | [ProgramModel](Program/README.md) |
+|  | `academicLevelId` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |
+|  | `academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `graduationTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `audit.requirements[].courseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `audit.requirements[].creditRecognitionId` | [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) |
+|  | `clearances[].organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `clearances[].holdId` | [StudentHoldModel](StudentHold/README.md) |
+|  | `clearances[].clearedBy` | [UserModel](User/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `decision.decidedBy` | [UserModel](User/README.md) |
+|  | `conferral.conferredBy` | [UserModel](User/README.md) |
+|  | `conferral.certificateDocumentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `previousApplicationId` | [GraduationApplicationModel](GraduationApplication/README.md) |
+| [StudentHoldModel](StudentHold/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `source.subjectId` | [StudentInvoiceModel](StudentInvoice/README.md) or [StudentAcademicStandingModel](StudentAcademicStanding/README.md) or [HousingAllocationModel](HousingAllocation/README.md) |
+|  | `responsibleUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `placedBy` | [UserModel](User/README.md) |
+|  | `waivers[].grantedBy` | [UserModel](User/README.md) |
+|  | `release.releasedBy` | [UserModel](User/README.md) |
+| [IssuedDocumentModel](IssuedDocument/README.md) | `letterHeaderFooterVersionId` | [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md) |
+|  | `personId` | [PersonModel](Person/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `programEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `issuedBy` | [UserModel](User/README.md) |
+|  | `replacesId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `termRegistrationId` | [StudentTermRegistrationModel](StudentTermRegistration/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `registrationSlip.courses[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `transcriptFormatVersionId` | [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) |
+|  | `issuanceRequestId` | [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) |
+|  | `currentRenderId` | [IssuedDocumentRenderModel](IssuedDocumentRender/README.md) |
+|  | `transcript.academicPolicyVersionId` | [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) |
+|  | `transcript.gradingScaleVersionIds[]` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+|  | `transcript.terms[].academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `transcript.terms[].academicStandingId` | [StudentAcademicStandingModel](StudentAcademicStanding/README.md) |
+|  | `transcript.terms[].courses[].courseResultId` | [CourseResultModel](CourseResult/README.md) |
+|  | `transcript.terms[].courses[].gradingScaleVersionId` | [GradingScaleVersionModel](GradingScaleVersion/README.md) |
+|  | `transcript.recognizedCredits[].creditRecognitionId` | [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) |
+|  | `transcript.graduationApplicationId` | [GraduationApplicationModel](GraduationApplication/README.md) |
+|  | `signatories[].personId` | [PersonModel](Person/README.md) |
+|  | `stamps[].stampId` | [StampModel](Stamp/README.md) |
+| [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `programIds[]` | [ProgramModel](Program/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+|  | `previousVersionId` | [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) |
+| [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `requestedBy` | [UserModel](User/README.md) |
+|  | `delivery.deliveredBy` | [UserModel](User/README.md) |
+|  | `eligibility.blockingHoldIds[]` | [StudentHoldModel](StudentHold/README.md) |
+|  | `invoiceId` | [StudentInvoiceModel](StudentInvoice/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `issuance.issuedDocumentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `cancelledBy` | [UserModel](User/README.md) |
+| [IssuedDocumentRenderModel](IssuedDocumentRender/README.md) | `issuedDocumentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `issuanceRequestId` | [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) |
+|  | `letterHeaderFooterVersionId` | [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md) |
+|  | `transcriptFormatVersionId` | [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) |
+|  | `renderedBy` | [UserModel](User/README.md) |
+| [FeeScheduleVersionModel](FeeScheduleVersion/README.md) | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `academicYearId` | [AcademicYearModel](AcademicYear/README.md) |
+|  | `programIds[]` | [ProgramModel](Program/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+|  | `studyModeIds[]` | [StudyModeModel](StudyMode/README.md) |
+|  | `cohortIds[]` | [CohortModel](Cohort/README.md) |
+|  | `campusIds[]` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `approvalWorkflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `approvalWorkflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `previousVersionId` | [FeeScheduleVersionModel](FeeScheduleVersion/README.md) |
+| [StudentInvoiceModel](StudentInvoice/README.md) | `personId` | [PersonModel](Person/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `feeScheduleVersionId` | [FeeScheduleVersionModel](FeeScheduleVersion/README.md) |
+|  | `source.subjectId` | [AdmissionApplicationModel](AdmissionApplication/README.md) or [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) or [StudentTermRegistrationModel](StudentTermRegistration/README.md) or [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) or [GraduationApplicationModel](GraduationApplication/README.md) or [HousingAllocationModel](HousingAllocation/README.md) or [StudentServiceRequestModel](StudentServiceRequest/README.md) or [StudentInvoiceModel](StudentInvoice/README.md) |
+|  | `lines[].studentCourseRegistrationId` | [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) |
+|  | `discounts[].approvedBy` | [UserModel](User/README.md) |
+|  | `discounts[].workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `issuedBy` | [UserModel](User/README.md) |
+|  | `voidedBy` | [UserModel](User/README.md) |
+|  | `replacesInvoiceId` | [StudentInvoiceModel](StudentInvoice/README.md) |
+| [PaymentModel](Payment/README.md) | `personId` | [PersonModel](Person/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `allocations[].invoiceId` | [StudentInvoiceModel](StudentInvoice/README.md) |
+|  | `allocations[].allocatedBy` | [UserModel](User/README.md) |
+|  | `verification.verifiedBy` | [UserModel](User/README.md) |
+|  | `refundOfPaymentId` | [PaymentModel](Payment/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `receiptDocumentId` | [IssuedDocumentModel](IssuedDocument/README.md) |
+|  | `reversedBy` | [UserModel](User/README.md) |
+| [StudentAccountTransactionModel](StudentAccountTransaction/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `invoiceId` | [StudentInvoiceModel](StudentInvoice/README.md) |
+|  | `paymentId` | [PaymentModel](Payment/README.md) |
+|  | `reversesTransactionId` | [StudentAccountTransactionModel](StudentAccountTransaction/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `postedBy` | [UserModel](User/README.md) |
+| [HousingRoomModel](HousingRoom/README.md) | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `organizationUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `academicLevelIds[]` | [AcademicLevelModel](AcademicLevel/README.md) |
+| [HousingApplicationModel](HousingApplication/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `academicYearId` | [AcademicYearModel](AcademicYear/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `preferredRoommateIds[]` | [StudentModel](Student/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `previousApplicationId` | [HousingApplicationModel](HousingApplication/README.md) |
+|  | `decidedBy` | [UserModel](User/README.md) |
+| [HousingAllocationModel](HousingAllocation/README.md) | `housingApplicationId` | [HousingApplicationModel](HousingApplication/README.md) |
+|  | `studentId` | [StudentModel](Student/README.md) |
+|  | `roomId` | [HousingRoomModel](HousingRoom/README.md) |
+|  | `academicYearId` | [AcademicYearModel](AcademicYear/README.md) |
+|  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `allocatedBy` | [UserModel](User/README.md) |
+|  | `checkIn.recordedBy` | [UserModel](User/README.md) |
+|  | `checkOut.recordedBy` | [UserModel](User/README.md) |
+|  | `previousAllocationId` | [HousingAllocationModel](HousingAllocation/README.md) |
+|  | `endedBy` | [UserModel](User/README.md) |
+| [StudentServiceRequestModel](StudentServiceRequest/README.md) | `studentId` | [StudentModel](Student/README.md) |
+|  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
+|  | `related.subjectId` | [HousingAllocationModel](HousingAllocation/README.md) or [StudentTermRegistrationModel](StudentTermRegistration/README.md) or [CourseOfferingModel](CourseOffering/README.md) or [StudentInvoiceModel](StudentInvoice/README.md) |
+|  | `handlingUnitId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
+|  | `assignedPositionId` | [UserPositionModel](UserPosition/README.md) |
+|  | `messages[].sentBy` | [UserModel](User/README.md) |
+|  | `formSubmissionId` | [FormSubmissionModel](FormSubmission/README.md) |
+|  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
+|  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
+|  | `resolution.resolvedBy` | [UserModel](User/README.md) |
+|  | `previousRequestId` | [StudentServiceRequestModel](StudentServiceRequest/README.md) |
+
+**No links beyond the shared ones:** [PermissionCategoryModel](PermissionCategory/README.md), [IPModel](IP/README.md), [ImportTargetModel](ImportTarget/README.md), [ProductModel](Product/README.md), [AcademicLevelModel](AcademicLevel/README.md), [CohortModel](Cohort/README.md), [StudyModeModel](StudyMode/README.md), [ProgramTypeModel](ProgramType/README.md), [EnrollmentGroupTypeModel](EnrollmentGroupType/README.md), [QuestionTypeModel](QuestionType/README.md).
+
+## What points to each model
+
+Useful before you change or delete something.
+
+| Model | Used by |
+| --- | --- |
+| [OrganizationModel](Organization/README.md) | AuditLog (`targetTenantId`); Organization (`parentOrg`); Person (`tenantIds[]`); Stamp (`organizationId`); TenantConnection (`requesterTenantId`, `targetTenantId`) |
+| [OrganizationUnitTypeModel](OrganizationUnitType/README.md) | OrganizationUnitType (`allowedParentTypeIds[]`); OrganizationUnit (`typeId`) |
+| [OrganizationUnitModel](OrganizationUnit/README.md) | AcademicYear (`organizationUnitId`); Course (`organizationUnitId`); Program (`organizationUnitId`); PathwayChoiceWindow (`organizationUnitId`); AcademicPolicyVersion (`organizationUnitId`, `campusIds[]`); StudentProgramEnrollment (`campusId`); CMSContent (`organizationUnitId`); Delegation (`organizationUnitId`); LetterHeaderFooterVersion (`organizationUnitId`); RegistrationCampaign (`organizationUnitId`, `campusIds[]`, `windows[].reviewAssignment.groups[].stepAssignments[].approverOrgUnitIds[]`); OrganizationUnit (`parentId`); StaffAccess (`organizationUnitId`); Stamp (`organizationUnitId`); UserPosition (`organizationUnitId`); WorkflowDefinition (`organizationUnitId`, `steps[].orgunitId`); WorkflowInstance (`organizationUnitId`); WorkflowTask (`orgunitId`); AdmissionApplication (`choices[].campusId`); InitialStudentRegistration (`placement.campusId`); StudentClassGroup (`campusId`, `organizationUnitId`); CourseOffering (`offeringUnitId`, `campusId`); LearningSpace (`campusId`, `organizationUnitId`); QuestionBank (`ownerUnitId`); GradeReportSubmission (`offeringUnitId`); StudentHold (`responsibleUnitId`); GraduationApplication (`clearances[].organizationUnitId`); TranscriptFormatVersion (`organizationUnitId`); FeeScheduleVersion (`organizationUnitId`, `campusIds[]`); HousingRoom (`campusId`, `organizationUnitId`); HousingApplication (`campusId`); StudentServiceRequest (`handlingUnitId`) |
+| [TenantMembershipModel](TenantMembership/README.md) | ActiveSession (`membershipId`); Notification (`recipientMembershipId`); StaffAccess (`membershipId`); WorkflowTask (`assignedMembershipId`); InitialStudentRegistration (`result.tenantMembershipId`) |
+| [UserModel](User/README.md) | PlatformSession (`userId`, `revokedBy`); ActiveSession (`userId`, `revokedBy`); AuditLog (`actorId`, `actingForId`); CMSContent (`publishedBy`); Delegation (`delegator`, `delegatee`, `revokedBy`, `activatedBy`, `rejectedBy`); DocumentRevocation (`revokedBy`); FormSubmission (`submittedBy`); ImportBatch (`importedBy`); IssuedDocument (`requestedBy`, `issuedBy`); StaffAccess (`grantedBy`); TenantMembership (`userId`); UserPosition (`userID`, `delegated_personnel`, `assignedBy`); WorkflowInstance (`requestedBy`); WorkflowTask (`decidedBy`); AdmissionApplication (`applicantUserId`, `submittedOnBehalfBy`, `decision.decidedBy`); InitialStudentRegistration (`userId`, `identityVerification.verifiedBy`, `steps[].completedBy`, `finalization.finalizedBy`); RegistrationExceptionRequest (`requestedBy`, `cancelledBy`); TeachingAssignment (`userId`, `assignedBy`); StudentAdvisingAssignment (`advisorUserId`, `assignedBy`); StudentTermRegistration (`finalization.finalizedBy`); CourseSelectionRequest (`application.appliedBy`); ClassSession (`attendance.takenBy`); AttendanceRecord (`excuse.approvedBy`, `recordedBy`, `corrections[].changedBy`); CourseTeachingPlan (`publishedBy`); CourseLearningMaterial (`publishedBy`); AssessmentVersion (`publishedBy`); StudentAssessmentAssignment (`overrides.approvedBy`, `assignedBy`); AssessmentAttempt (`voidedBy`); AssessmentGradingRecord (`gradedBy`); AssessmentResult (`finalizedBy`); CourseResult (`approvedBy`); GradeReportSubmission (`submittedBy`, `application.appliedBy`); GradeChangeRequest (`requestedBy`, `decision.decidedBy`, `application.appliedBy`); StudentHold (`placedBy`, `waivers[].grantedBy`, `release.releasedBy`); AcademicCreditRecognition (`approvedBy`, `revokedBy`); StudentAcademicStanding (`decision.decidedBy`); GraduationApplication (`clearances[].clearedBy`, `decision.decidedBy`, `conferral.conferredBy`); DocumentIssuanceRequest (`requestedBy`, `delivery.deliveredBy`, `cancelledBy`); IssuedDocumentRender (`renderedBy`); StudentInvoice (`discounts[].approvedBy`, `issuedBy`, `voidedBy`); Payment (`allocations[].allocatedBy`, `verification.verifiedBy`, `reversedBy`); StudentAccountTransaction (`postedBy`); HousingApplication (`decidedBy`); HousingAllocation (`allocatedBy`, `checkIn.recordedBy`, `checkOut.recordedBy`, `endedBy`); StudentServiceRequest (`messages[].sentBy`, `resolution.resolvedBy`); TenantConnection (`requestedBy`, `approvedByTarget`) |
+| [PersonModel](Person/README.md) | ImportRow (`result.personId`); IssuedDocument (`personId`, `signatories[].personId`); Student (`personId`); User (`personId`); AdmissionApplication (`personId`); InitialStudentRegistration (`personId`); RegistrationExceptionRequest (`personId`); StudentInvoice (`personId`); Payment (`personId`) |
+| [UserPositionModel](UserPosition/README.md) | Delegation (`fromPosition`); ImportRow (`result.appointmentId`); WorkflowTask (`assignedPositionId`); TeachingAssignment (`userPositionId`); StudentAdvisingAssignment (`userPositionId`); CourseSelectionRequest (`advisorPositionId`); QuestionBank (`access[].userPositionId`); StudentServiceRequest (`assignedPositionId`) |
+| [PermissionModel](Permission/README.md) | Delegation (`permissionIds[]`); Group (`lstOfPrms[]`); OrganizationIntegration (`permissionIds[]`); StaffAccess (`addPrms[]`, `restrictedPrms[]`) |
+| [PermissionCategoryModel](PermissionCategory/README.md) | Permission (`category`) |
+| [GroupModel](Group/README.md) | StaffAccess (`group[]`) |
+| [DelegationModel](Delegation/README.md) | AuditLog (`delegationId`) |
+| [WorkflowDefinitionModel](WorkflowDefinition/README.md) | PathwayChoiceWindow (`approvalWorkflowDefinitionId`, `choiceWorkflowDefinitionId`); AcademicPolicyVersion (`creditLoadRules.underloadWorkflowDefinitionId`, `creditLoadRules.overloadWorkflowDefinitionId`); RegistrationCampaign (`windows[].reviewAssignment.workflowDefinitionId`, `windows[].reviewAssignment.groups[].workflowDefinitionId`, `approvalWorkflowDefinitionId`); WorkflowInstance (`definitionId`); AdmissionApplication (`workflowDefinitionId`); InitialStudentRegistration (`workflowDefinitionId`); RegistrationExceptionRequest (`workflowDefinitionId`); StudentTermRegistration (`workflowDefinitionId`); CourseSelectionRequest (`workflowDefinitionId`); AssessmentSchemeVersion (`workflowDefinitionId`); AssessmentVersion (`workflowDefinitionId`); GradeReportSubmission (`workflowDefinitionId`); GradeChangeRequest (`workflowDefinitionId`); AcademicCreditRecognition (`workflowDefinitionId`); StudentAcademicStanding (`workflowDefinitionId`); GraduationApplication (`workflowDefinitionId`); DocumentIssuanceRequest (`workflowDefinitionId`); FeeScheduleVersion (`approvalWorkflowDefinitionId`); HousingApplication (`workflowDefinitionId`); StudentServiceRequest (`workflowDefinitionId`) |
+| [WorkflowInstanceModel](WorkflowInstance/README.md) | PathwayChoiceWindow (`approvalWorkflowInstanceId`); StudentProgramPlacement (`workflowInstanceId`); StudentPathwayChoice (`workflowInstanceId`); CMSContent (`workflowInstanceId`); RegistrationCampaign (`approvalWorkflowInstanceId`); WorkflowTask (`instanceId`); AdmissionApplication (`workflowInstanceId`); InitialStudentRegistration (`workflowInstanceId`); RegistrationExceptionRequest (`workflowInstanceId`); StudentTermRegistration (`creditLimit.exceptionWorkflowInstanceId`, `workflowInstanceId`); CourseSelectionRequest (`workflowInstanceId`); CourseTeachingPlan (`approvalWorkflowInstanceId`); AssessmentSchemeVersion (`workflowInstanceId`); AssessmentVersion (`workflowInstanceId`); GradeReportSubmission (`workflowInstanceId`); GradeChangeRequest (`workflowInstanceId`); AcademicCreditRecognition (`workflowInstanceId`); StudentAcademicStanding (`workflowInstanceId`); GraduationApplication (`workflowInstanceId`); DocumentIssuanceRequest (`workflowInstanceId`); FeeScheduleVersion (`approvalWorkflowInstanceId`); StudentInvoice (`discounts[].workflowInstanceId`); Payment (`workflowInstanceId`); StudentAccountTransaction (`workflowInstanceId`); HousingApplication (`workflowInstanceId`); StudentServiceRequest (`workflowInstanceId`) |
+| [FormDefinitionModel](FormDefinition/README.md) | PathwayChoiceWindow (`formDefinitionId`); FormDefinition (`previousVersionId`); FormSubmission (`definitionId`); RegistrationCampaign (`windows[].formDefinitionId`) |
+| [FormSubmissionModel](FormSubmission/README.md) | FormSubmission (`previousSubmissionId`); WorkflowInstance (`formSubmissionId`); AdmissionApplication (`formSubmissionId`); InitialStudentRegistration (`formSubmissionId`); StudentTermRegistration (`formSubmissionId`); CourseSelectionRequest (`formSubmissionId`); AcademicCreditRecognition (`formSubmissionId`); HousingApplication (`formSubmissionId`); StudentServiceRequest (`formSubmissionId`) |
+| [ImportTargetModel](ImportTarget/README.md) | ImportTemplate (`targetId`) |
+| [ImportTemplateModel](ImportTemplate/README.md) | ImportBatch (`templateId`) |
+| [ImportBatchModel](ImportBatch/README.md) | ImportRow (`batchId`) |
+| [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md) | IssuedDocument (`letterHeaderFooterVersionId`); IssuedDocumentRender (`letterHeaderFooterVersionId`) |
+| [StampModel](Stamp/README.md) | IssuedDocument (`stamps[].stampId`) |
+| [AcademicYearModel](AcademicYear/README.md) | AcademicTerm (`academicYearId`); FeeScheduleVersion (`academicYearId`); HousingApplication (`academicYearId`); HousingAllocation (`academicYearId`) |
+| [AcademicTermModel](AcademicTerm/README.md) | RegistrationCampaign (`academicTermId`); IssuedDocument (`academicTermId`, `transcript.terms[].academicTermId`); StudentClassGroup (`academicTermId`); CourseOffering (`academicTermId`); StudentAdvisingAssignment (`academicTermId`); StudentTermRegistration (`academicTermId`); CourseSelectionRequest (`academicTermId`); StudentCourseRegistration (`academicTermId`); TimetableEntry (`academicTermId`); ClassSession (`academicTermId`); ELearningCourse (`academicTermId`); CourseResult (`academicTermId`); GradeReportSubmission (`academicTermId`); GradeChangeRequest (`academicTermId`); AcademicCreditRecognition (`effectiveTermId`); StudentAcademicStanding (`academicTermId`, `decision.returnTermId`); GraduationApplication (`graduationTermId`); DocumentIssuanceRequest (`academicTermId`); StudentInvoice (`academicTermId`); StudentAccountTransaction (`academicTermId`); HousingApplication (`academicTermId`); HousingAllocation (`academicTermId`) |
+| [CourseModel](Course/README.md) | CourseVersion (`courseId`); CurriculumVersion (`requirements[].prerequisites[].courseId`, `requirements[].corequisiteCourseIds[]`); CourseOffering (`courseId`); StudentCourseRegistration (`courseId`); ELearningCourse (`courseId`); QuestionBank (`courseIds[]`); Question (`courseIds[]`) |
+| [CourseVersionModel](CourseVersion/README.md) | Course (`currentVersionId`); CourseVersion (`previousVersionId`); CurriculumVersion (`requirements[].courseVersionId`, `requirements[].prerequisites[].acceptedCourseVersionIds[]`); CourseOffering (`courseVersionId`); StudentCourseRegistration (`courseVersionId`); ELearningCourse (`courseVersionId`); Question (`learningOutcomes[].courseVersionId`); CourseResult (`courseVersionId`) |
+| [AcademicLevelModel](AcademicLevel/README.md) | AcademicYear (`academicLevelIds[]`); CourseVersion (`academicLevelIds[]`); Program (`academicLevels[]`); CurriculumVersion (`academicLevelIds[]`, `requirements[].academicLevelId`); AcademicPolicyVersion (`academicLevelIds[]`); RegistrationCampaign (`academicLevelIds[]`); AdmissionApplication (`choices[].academicLevelId`); InitialStudentRegistration (`placement.academicLevelId`); StudentClassGroup (`academicLevelId`); GraduationApplication (`academicLevelId`); TranscriptFormatVersion (`academicLevelIds[]`); FeeScheduleVersion (`academicLevelIds[]`); HousingRoom (`academicLevelIds[]`) |
+| [CohortModel](Cohort/README.md) | PathwayChoiceWindow (`cohortIds[]`); StudentProgramEnrollment (`cohortId`); LetterHeaderFooterVersion (`cohortIds[]`); RegistrationCampaign (`cohortIds[]`); AdmissionApplication (`cohortId`); InitialStudentRegistration (`placement.cohortId`); StudentClassGroup (`cohortIds[]`); StudentAdvisingAssignment (`cohortId`); TranscriptFormatVersion (`cohortIds[]`); FeeScheduleVersion (`cohortIds[]`) |
+| [StudyModeModel](StudyMode/README.md) | AcademicYear (`studyModeIds[]`); CurriculumVersion (`studyModeIds[]`); AcademicPolicyVersion (`studyModeIds[]`); StudentProgramEnrollment (`studyModeId`); RegistrationCampaign (`studyModeIds[]`); AdmissionApplication (`choices[].studyModeId`); InitialStudentRegistration (`placement.studyModeId`); StudentClassGroup (`studyModeId`); CourseOffering (`studyModeId`); FeeScheduleVersion (`studyModeIds[]`) |
+| [ProgramModel](Program/README.md) | ProgramPathwayVersion (`entryProgramId`, `decisionProgramId`); ProgramPathway (`fromProgramId`, `toProgramId`); PathwayChoiceWindow (`entryProgramId`, `decisionProgramId`, `options[].programId`); CurriculumVersion (`programId`); AcademicPolicyVersion (`programIds[]`); StudentProgramEnrollment (`programId`); RegistrationCampaign (`programIds[]`); AdmissionApplication (`choices[].programId`); InitialStudentRegistration (`placement.programId`); StudentClassGroup (`programId`); StudentAdvisingAssignment (`programId`); GraduationApplication (`awardProgramId`); TranscriptFormatVersion (`programIds[]`); FeeScheduleVersion (`programIds[]`) |
+| [ProgramTypeModel](ProgramType/README.md) | Program (`programType`) |
+| [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md) | ProgramPathwayVersion (`supersedesVersionId`); ProgramPathway (`versionId`); PathwayChoiceWindow (`pathwayVersionId`); StudentProgramEnrollment (`pathwayVersionId`); InitialStudentRegistration (`placement.pathwayVersionId`) |
+| [ProgramPathwayModel](ProgramPathway/README.md) | PathwayChoiceWindow (`options[].pathwayId`); StudentProgramPlacement (`pathwayId`) |
+| [PathwayChoiceWindowModel](PathwayChoiceWindow/README.md) | StudentPathwayChoice (`windowId`) |
+| [CurriculumVersionModel](CurriculumVersion/README.md) | CurriculumVersion (`previousVersionId`); StudentProgramEnrollment (`curriculumVersionId`); StudentProgramPlacement (`curriculumVersionId`); InitialStudentRegistration (`placement.curriculumVersionId`); StudentClassGroup (`curriculumVersionId`); CourseOffering (`curriculumRequirements[].curriculumVersionId`); StudentTermRegistration (`curriculumVersionId`); CourseSelectionRequest (`additions[].curriculumVersionId`, `removals[].curriculumVersionId`, `resultingLoad[].curriculumVersionId`); StudentCourseRegistration (`creditApplications[].curriculumVersionId`); CourseResult (`creditApplications[].curriculumVersionId`); AcademicCreditRecognition (`curriculumVersionId`); StudentAcademicStanding (`curriculumVersionId`); GraduationApplication (`curriculumVersionId`) |
+| [GradingScaleVersionModel](GradingScaleVersion/README.md) | GradingScaleVersion (`previousVersionId`); AcademicPolicyVersion (`gradingScaleVersionId`); IssuedDocument (`transcript.gradingScaleVersionIds[]`, `transcript.terms[].courses[].gradingScaleVersionId`); AssessmentSchemeVersion (`gradingScaleVersionId`); CourseResult (`gradingScaleVersionId`) |
+| [AcademicPolicyVersionModel](AcademicPolicyVersion/README.md) | AcademicPolicyVersion (`previousVersionId`); StudentProgramEnrollment (`academicPolicyVersionId`); StudentProgramPlacement (`academicPolicyVersionId`); IssuedDocument (`transcript.academicPolicyVersionId`); InitialStudentRegistration (`placement.academicPolicyVersionId`); StudentTermRegistration (`academicPolicyVersionId`); CourseResult (`academicPolicyVersionId`); StudentAcademicStanding (`academicPolicyVersionId`); GraduationApplication (`academicPolicyVersionId`) |
+| [EnrollmentGroupTypeModel](EnrollmentGroupType/README.md) | StudentEnrollmentGroup (`groupTypeId`) |
+| [RegistrationCampaignModel](RegistrationCampaign/README.md) | RegistrationCampaign (`previousVersionId`); WorkflowInstance (`reviewContext.campaignId`); AdmissionApplication (`campaignId`); InitialStudentRegistration (`campaignId`); RegistrationExceptionRequest (`campaignId`); StudentTermRegistration (`campaignId`) |
+| [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) | AdmissionApplication (`registrationExceptionRequestId`); InitialStudentRegistration (`registrationExceptionRequestId`); StudentTermRegistration (`registrationExceptionRequestId`) |
+| [StudentModel](Student/README.md) | StudentIdentifier (`studentId`); StudentEnrollmentGroup (`studentId`); StudentProgramEnrollment (`studentId`); ImportRow (`result.studentId`); IssuedDocument (`studentId`); TenantMembership (`studentId`); InitialStudentRegistration (`result.studentId`); StudentTermRegistration (`studentId`); StudentCourseRegistration (`studentId`); AttendanceRecord (`studentId`); StudentAssessmentAssignment (`studentId`); AssessmentAttempt (`studentId`); StudentAssessmentResponse (`studentId`); AssessmentResult (`studentId`); CourseResult (`studentId`); GradeReportSubmission (`entries[].studentId`); GradeChangeRequest (`studentId`); StudentHold (`studentId`); AcademicCreditRecognition (`studentId`); StudentAcademicStanding (`studentId`); GraduationApplication (`studentId`); DocumentIssuanceRequest (`studentId`); StudentInvoice (`studentId`); Payment (`studentId`); StudentAccountTransaction (`studentId`); HousingApplication (`studentId`, `preferredRoommateIds[]`); HousingAllocation (`studentId`); StudentServiceRequest (`studentId`) |
+| [StudentIdentifierModel](StudentIdentifier/README.md) | StudentProgramEnrollment (`studentIdentifierId`); ImportRow (`result.studentIdentifierId`); InitialStudentRegistration (`result.studentIdentifierId`) |
+| [StudentEnrollmentGroupModel](StudentEnrollmentGroup/README.md) | StudentProgramEnrollment (`enrollmentGroupId`); ImportRow (`result.enrollmentGroupId`); InitialStudentRegistration (`placement.enrollmentGroupId`) |
+| [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) | PathwayChoiceWindow (`excludedEnrollments[].enrollmentId`, `targetEnrollmentId`); StudentProgramEnrollment (`previousEnrollmentId`); StudentProgramPlacement (`enrollmentId`); StudentPathwayChoice (`enrollmentId`); RegistrationCampaign (`targetEnrollmentId`); ImportRow (`result.programEnrollmentId`); IssuedDocument (`programEnrollmentId`); InitialStudentRegistration (`result.enrollmentId`); RegistrationExceptionRequest (`targetEnrollmentId`); StudentAdvisingAssignment (`enrollmentId`); StudentTermRegistration (`enrollmentId`); CourseSelectionRequest (`enrollmentId`); StudentCourseRegistration (`creditApplications[].enrollmentId`); CourseResult (`creditApplications[].enrollmentId`); StudentHold (`enrollmentId`); AcademicCreditRecognition (`enrollmentId`, `sourceEnrollmentId`); StudentAcademicStanding (`enrollmentId`); GraduationApplication (`enrollmentId`); DocumentIssuanceRequest (`enrollmentId`); StudentInvoice (`enrollmentId`); StudentAccountTransaction (`enrollmentId`); HousingApplication (`enrollmentId`); StudentServiceRequest (`enrollmentId`) |
+| [StudentProgramPlacementModel](StudentProgramPlacement/README.md) | StudentProgramPlacement (`previousPlacementId`); StudentPathwayChoice (`currentPlacementId`); ImportRow (`result.programPlacementId`); InitialStudentRegistration (`result.placementId`); StudentTermRegistration (`placementId`); StudentAcademicStanding (`placementId`); GraduationApplication (`placementId`) |
+| [StudentPathwayChoiceModel](StudentPathwayChoice/README.md) | StudentProgramPlacement (`studentChoiceId`) |
+| [AdmissionApplicationModel](AdmissionApplication/README.md) | AdmissionApplication (`previousApplicationId`); InitialStudentRegistration (`admissionApplicationId`); RegistrationExceptionRequest (`admissionApplicationId`, `usage.subjectId`); StudentInvoice (`source.subjectId`) |
+| [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) | InitialStudentRegistration (`previousRegistrationId`); RegistrationExceptionRequest (`usage.subjectId`); StudentInvoice (`source.subjectId`) |
+| [CourseOfferingModel](CourseOffering/README.md) | TeachingAssignment (`courseOfferingId`); CourseSelectionRequest (`additions[].courseOfferingId`, `removals[].courseOfferingId`, `resultingLoad[].courseOfferingId`); StudentCourseRegistration (`courseOfferingId`); TimetableEntry (`courseOfferingId`); ClassSession (`courseOfferingId`); AttendanceRecord (`courseOfferingId`); ELearningCourse (`courseOfferingId`); CourseTeachingPlan (`courseOfferingId`); CourseLearningMaterial (`courseOfferingId`); AssessmentSchemeVersion (`courseOfferingId`); Assessment (`courseOfferingId`); StudentAssessmentAssignment (`courseOfferingId`); CourseResult (`courseOfferingId`); GradeReportSubmission (`courseOfferingId`); GradeChangeRequest (`courseOfferingId`); StudentServiceRequest (`related.subjectId`) |
+| [TeachingAssignmentModel](TeachingAssignment/README.md) | TeachingAssignment (`substituteForId`); TimetableEntry (`teachingAssignmentIds[]`); ClassSession (`teachingAssignmentId`); CourseLearningMaterial (`teachingAssignmentId`); Assessment (`teachingAssignmentId`); AssessmentGradingRecord (`teachingAssignmentId`); GradeReportSubmission (`teachingAssignmentId`) |
+| [StudentAdvisingAssignmentModel](StudentAdvisingAssignment/README.md) | StudentAdvisingAssignment (`substituteForId`); CourseSelectionRequest (`advisingAssignmentId`) |
+| [StudentClassGroupModel](StudentClassGroup/README.md) | StudentClassGroup (`previousClassGroupId`); CourseOffering (`classGroupIds[]`); TeachingAssignment (`classGroupIds[]`); StudentAdvisingAssignment (`classGroupId`); StudentTermRegistration (`classGroupId`); StudentCourseRegistration (`classGroupId`); TimetableEntry (`classGroupIds[]`); ClassSession (`classGroupIds[]`); CourseLearningMaterial (`audience.classGroupIds[]`); AssessmentVersion (`audience.classGroupIds[]`); StudentAssessmentAssignment (`classGroupId`) |
+| [StudentTermRegistrationModel](StudentTermRegistration/README.md) | IssuedDocument (`termRegistrationId`); RegistrationExceptionRequest (`usage.subjectId`); StudentTermRegistration (`previousRegistrationId`); CourseSelectionRequest (`termRegistrationId`); StudentCourseRegistration (`creditApplications[].termRegistrationId`); StudentAcademicStanding (`termRegistrationId`); StudentInvoice (`source.subjectId`); StudentServiceRequest (`related.subjectId`) |
+| [CourseSelectionRequestModel](CourseSelectionRequest/README.md) | CourseSelectionRequest (`previousRequestId`); StudentCourseRegistration (`sourceRequestId`, `droppedByRequestId`) |
+| [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) | IssuedDocument (`registrationSlip.courses[].studentCourseRegistrationId`); CourseSelectionRequest (`additions[].studentCourseRegistrationId`, `removals[].studentCourseRegistrationId`, `resultingLoad[].studentCourseRegistrationId`); AttendanceRecord (`studentCourseRegistrationId`); StudentAssessmentAssignment (`studentCourseRegistrationId`); AssessmentAttempt (`studentCourseRegistrationId`); AssessmentResult (`studentCourseRegistrationId`); CourseResult (`studentCourseRegistrationId`); GradeReportSubmission (`entries[].studentCourseRegistrationId`); GradeChangeRequest (`studentCourseRegistrationId`); StudentInvoice (`lines[].studentCourseRegistrationId`) |
+| [LearningSpaceModel](LearningSpace/README.md) | TimetableEntry (`learningSpaceId`); ClassSession (`learningSpaceId`) |
+| [TimetableEntryModel](TimetableEntry/README.md) | TimetableEntry (`previousEntryId`); ClassSession (`timetableEntryId`) |
+| [ClassSessionModel](ClassSession/README.md) | ClassSession (`rescheduledToId`); AttendanceRecord (`classSessionId`); CourseTeachingPlan (`units[].activities[].schedule[].classSessionId`) |
+| [ELearningCourseModel](ELearningCourse/README.md) | ELearningCourse (`copiedFromId`); CourseTeachingPlan (`eLearningCourseId`); CourseLearningMaterial (`eLearningCourseId`); Assessment (`eLearningCourseId`) |
+| [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | ClassSession (`courseTeachingPlanId`); CourseTeachingPlan (`previousVersionId`); CourseLearningMaterial (`courseTeachingPlanId`); Assessment (`courseTeachingPlanId`) |
+| [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | CourseLearningMaterial (`familyId`, `previousVersionId`, `copiedFromId`) |
+| [QuestionTypeModel](QuestionType/README.md) | Question (`questionTypeId`) |
+| [QuestionBankModel](QuestionBank/README.md) | Question (`bankId`); AssessmentVersion (`items[].pool.bankId`) |
+| [QuestionModel](Question/README.md) | Question (`familyId`, `previousVersionId`); AssessmentVersion (`items[].questionId`); AssessmentAttempt (`items[].questionId`); StudentAssessmentResponse (`questionId`) |
+| [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | AssessmentSchemeVersion (`previousVersionId`); Assessment (`assessmentSchemeVersionId`); CourseResult (`assessmentSchemeVersionId`) |
+| [AssessmentModel](Assessment/README.md) | AssessmentVersion (`assessmentId`); StudentAssessmentAssignment (`assessmentId`); AssessmentAttempt (`assessmentId`); AssessmentResult (`assessmentId`) |
+| [AssessmentVersionModel](AssessmentVersion/README.md) | Assessment (`currentVersionId`); AssessmentVersion (`previousVersionId`); StudentAssessmentAssignment (`assessmentVersionId`); AssessmentAttempt (`assessmentVersionId`); AssessmentResult (`assessmentVersionId`) |
+| [StudentAssessmentAssignmentModel](StudentAssessmentAssignment/README.md) | AssessmentAttempt (`assignmentId`); AssessmentResult (`assignmentId`) |
+| [AssessmentAttemptModel](AssessmentAttempt/README.md) | StudentAssessmentResponse (`attemptId`); AssessmentGradingRecord (`attemptId`); AssessmentResult (`attemptId`) |
+| [StudentAssessmentResponseModel](StudentAssessmentResponse/README.md) | AssessmentGradingRecord (`responseId`) |
+| [AssessmentResultModel](AssessmentResult/README.md) | CourseResult (`componentScores[].contributingResultIds[]`); GradeChangeRequest (`disputedAssessmentResultIds[]`) |
+| [CourseResultModel](CourseResult/README.md) | IssuedDocument (`transcript.terms[].courses[].courseResultId`); CourseResult (`previousResultId`); GradeReportSubmission (`entries[].courseResultId`); GradeChangeRequest (`courseResultId`, `application.resultingCourseResultId`); AcademicCreditRecognition (`lines[].sourceCourses[].courseResultId`); StudentAcademicStanding (`courseResultIds[]`); GraduationApplication (`audit.requirements[].courseResultId`) |
+| [GradeReportSubmissionModel](GradeReportSubmission/README.md) | GradeReportSubmission (`previousSubmissionId`) |
+| [GradeChangeRequestModel](GradeChangeRequest/README.md) | CourseResult (`gradeChangeRequestId`); GradeChangeRequest (`previousRequestId`) |
+| [StudentAcademicStandingModel](StudentAcademicStanding/README.md) | IssuedDocument (`transcript.terms[].academicStandingId`); StudentHold (`source.subjectId`); StudentAcademicStanding (`previousStandingId`) |
+| [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) | IssuedDocument (`transcript.recognizedCredits[].creditRecognitionId`); AcademicCreditRecognition (`previousRecognitionId`); StudentAcademicStanding (`creditRecognitionIds[]`); GraduationApplication (`audit.requirements[].creditRecognitionId`) |
+| [GraduationApplicationModel](GraduationApplication/README.md) | IssuedDocument (`transcript.graduationApplicationId`); GraduationApplication (`previousApplicationId`); StudentInvoice (`source.subjectId`) |
+| [StudentHoldModel](StudentHold/README.md) | GraduationApplication (`clearances[].holdId`); DocumentIssuanceRequest (`eligibility.blockingHoldIds[]`) |
+| [IssuedDocumentModel](IssuedDocument/README.md) | DocumentRevocation (`documentId`); IssuedDocument (`replacesId`); StudentTermRegistration (`currentSlipDocumentId`); GradeChangeRequest (`application.affectedDocumentIds[]`); GraduationApplication (`conferral.certificateDocumentId`); DocumentIssuanceRequest (`issuance.issuedDocumentId`); IssuedDocumentRender (`issuedDocumentId`); Payment (`receiptDocumentId`) |
+| [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) | IssuedDocument (`transcriptFormatVersionId`); TranscriptFormatVersion (`previousVersionId`); IssuedDocumentRender (`transcriptFormatVersionId`) |
+| [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) | IssuedDocument (`issuanceRequestId`); IssuedDocumentRender (`issuanceRequestId`); StudentInvoice (`source.subjectId`) |
+| [IssuedDocumentRenderModel](IssuedDocumentRender/README.md) | IssuedDocument (`currentRenderId`) |
+| [FeeScheduleVersionModel](FeeScheduleVersion/README.md) | FeeScheduleVersion (`previousVersionId`); StudentInvoice (`feeScheduleVersionId`) |
+| [StudentInvoiceModel](StudentInvoice/README.md) | StudentHold (`source.subjectId`); DocumentIssuanceRequest (`invoiceId`); StudentInvoice (`source.subjectId`, `replacesInvoiceId`); Payment (`allocations[].invoiceId`); StudentAccountTransaction (`invoiceId`); StudentServiceRequest (`related.subjectId`) |
+| [PaymentModel](Payment/README.md) | Payment (`refundOfPaymentId`); StudentAccountTransaction (`paymentId`) |
+| [StudentAccountTransactionModel](StudentAccountTransaction/README.md) | StudentAccountTransaction (`reversesTransactionId`) |
+| [HousingRoomModel](HousingRoom/README.md) | HousingAllocation (`roomId`) |
+| [HousingApplicationModel](HousingApplication/README.md) | HousingApplication (`previousApplicationId`); HousingAllocation (`housingApplicationId`) |
+| [HousingAllocationModel](HousingAllocation/README.md) | StudentHold (`source.subjectId`); StudentInvoice (`source.subjectId`); HousingAllocation (`previousAllocationId`); StudentServiceRequest (`related.subjectId`) |
+| [StudentServiceRequestModel](StudentServiceRequest/README.md) | StudentInvoice (`source.subjectId`); StudentServiceRequest (`previousRequestId`) |
+
+## Ids without a `ref`
+
+These ids name an item **inside** another record, so `populate` does not work on them. Load the parent record, then find the item by its `_id`. The model's README says which list to look in.
+
+| Model | Fields |
+| --- | --- |
+| [WorkflowInstanceModel](WorkflowInstance/README.md) | `reviewContext.campaignWindowId`, `reviewContext.reviewGroupId` |
+| [WorkflowTaskModel](WorkflowTask/README.md) | `reviewGroupId` |
+| [ImportRowModel](ImportRow/README.md) | `result.records[].recordId` |
+| [RegistrationExceptionRequestModel](RegistrationExceptionRequest/README.md) | `campaignWindowId` |
+| [StudentPathwayChoiceModel](StudentPathwayChoice/README.md) | `rankedPreferences[].optionId`, `selectedOptionId` |
+| [AdmissionApplicationModel](AdmissionApplication/README.md) | `campaignWindowId`, `decision.admittedChoiceId` |
+| [InitialStudentRegistrationModel](InitialStudentRegistration/README.md) | `campaignWindowId` |
+| [CourseOfferingModel](CourseOffering/README.md) | `curriculumRequirements[].requirementId` |
+| [StudentClassGroupModel](StudentClassGroup/README.md) | `studyPeriodId` |
+| [StudentTermRegistrationModel](StudentTermRegistration/README.md) | `campaignWindowId` |
+| [CourseSelectionRequestModel](CourseSelectionRequest/README.md) | `campaignWindowId`, `additions[].requirementId`, `removals[].requirementId`, `resultingLoad[].requirementId` |
+| [StudentCourseRegistrationModel](StudentCourseRegistration/README.md) | `creditApplications[].requirementId` |
+| [ClassSessionModel](ClassSession/README.md) | `teachingPlanUnitId` |
+| [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | `units[].learningOutcomeIds[]` |
+| [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | `teachingPlanUnitId` |
+| [QuestionModel](Question/README.md) | `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `learningOutcomes[].learningOutcomeId` |
+| [AssessmentModel](Assessment/README.md) | `schemeComponentId`, `teachingPlanUnitId` |
+| [AssessmentAttemptModel](AssessmentAttempt/README.md) | `items[].slotId`, `items[].optionOrder[]` |
+| [StudentAssessmentResponseModel](StudentAssessmentResponse/README.md) | `slotId`, `selectedOptionIds[]`, `blankValues[].blankId` |
+| [AssessmentGradingRecordModel](AssessmentGradingRecord/README.md) | `slotId`, `rubricScores[].criterionId` |
+| [CourseResultModel](CourseResult/README.md) | `componentScores[].componentId`, `gradeBandId`, `specialGradeId`, `creditApplications[].requirementId` |
+| [GradeChangeRequestModel](GradeChangeRequest/README.md) | `proposedGrade.gradeBandId`, `proposedGrade.specialGradeId` |
+| [StudentAcademicStandingModel](StudentAcademicStanding/README.md) | `recommendation.standingRuleId`, `progression.progressionRuleId` |
+| [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) | `lines[].requirementId` |
+| [GraduationApplicationModel](GraduationApplication/README.md) | `audit.requirements[].requirementId` |
+| [StudentInvoiceModel](StudentInvoice/README.md) | `lines[].feeItemId` |
+| [HousingAllocationModel](HousingAllocation/README.md) | `bedId` |
+
+## Models without a required `tenantId`
+
+- **No `tenantId` at all:** [ProductModel](Product/README.md), [AcademicLevelModel](AcademicLevel/README.md), [ProgramTypeModel](ProgramType/README.md), [PlatformSessionModel](PlatformSession/README.md), [OrganizationModel](Organization/README.md), [PermissionCategoryModel](PermissionCategory/README.md), [PermissionModel](Permission/README.md), [PersonModel](Person/README.md), [StampModel](Stamp/README.md), [UserModel](User/README.md), [TenantConnectionModel](TenantConnection/README.md).
+- **`tenantId` is not required:** [AcademicYearModel](AcademicYear/README.md), [CohortModel](Cohort/README.md), [EnrollmentGroupTypeModel](EnrollmentGroupType/README.md), [ProgramModel](Program/README.md), [ProgramPathwayVersionModel](ProgramPathwayVersion/README.md), [ProgramPathwayModel](ProgramPathway/README.md), [PathwayChoiceWindowModel](PathwayChoiceWindow/README.md), [CurriculumVersionModel](CurriculumVersion/README.md), [GradingScaleVersionModel](GradingScaleVersion/README.md), [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md), [StudentProgramPlacementModel](StudentProgramPlacement/README.md), [StudentPathwayChoiceModel](StudentPathwayChoice/README.md), [ActiveSessionModel](ActiveSession/README.md), [AuditLogModel](Audit/README.md), [CMSContentModel](CMSContent/README.md), [DelegationModel](Delegation/README.md), [DocumentRevocationModel](DocumentRevocation/README.md), [LetterHeaderFooterVersionModel](LetterHeaderFooterVersion/README.md), [FormDefinitionModel](FormDefinition/README.md), [FormSubmissionModel](FormSubmission/README.md), [GroupModel](Group/README.md), [IPModel](IP/README.md), [ImportBatchModel](ImportBatch/README.md), [ImportRowModel](ImportRow/README.md), [ImportTargetModel](ImportTarget/README.md), [ImportTemplateModel](ImportTemplate/README.md), [IssuedDocumentModel](IssuedDocument/README.md), [NotificationModel](Notification/README.md), [OrganizationIntegrationModel](OrganizationIntegration/README.md), [OrganizationUnitModel](OrganizationUnit/README.md), [StaffAccessModel](StaffAccess/README.md), [StudentModel](Student/README.md), [TenantMembershipModel](TenantMembership/README.md), [UserPositionModel](UserPosition/README.md), [WorkflowDefinitionModel](WorkflowDefinition/README.md), [WorkflowInstanceModel](WorkflowInstance/README.md), [WorkflowTaskModel](WorkflowTask/README.md), [QuestionTypeModel](QuestionType/README.md). The schema accepts a record without it, but the controllers should always set it. An empty value is normal only for built-in question types and platform-level audit events.

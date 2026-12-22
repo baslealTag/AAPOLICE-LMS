@@ -1,27 +1,27 @@
 # StudentProgramEnrollmentModel: fields that might confuse you
 
-A student's enrollment in one program, with the curriculum, policy, pathway, campus, cohort and study mode fixed at admission.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Pinned versions
+## 1. Enrollment, placement or term registration?
 
-`curriculumVersionId`, `academicPolicyVersionId` and `pathwayVersionId` are what applied at admission. Later stages are in StudentProgramPlacement, which has its own pins.
+| Model | Happens | Says |
+| --- | --- | --- |
+| StudentProgramEnrollment | once per admission | "admitted to Engineering in 2026" |
+| StudentProgramPlacement | once per stage | "now in Mechanical" |
+| StudentTermRegistration | once per term | "registered for Semester 1" |
 
-## 2. Student vs enrollment
+## 2. `programId` may not be the current program
 
-One Student can have several enrollments (second degree, dual degree). Most academic records point to the enrollment, not the Student.
+It is the program of **admission**. For a student who chose a major, read the active placement.
 
-## 3. `enrollmentNumber` vs student number
+## 3. The pinned versions do not follow updates
 
-`enrollmentNumber` identifies this enrollment; the student number is in StudentIdentifier.
+`curriculumVersionId` and `academicPolicyVersionId` stay as they were at admission, even when newer versions are published. The active placement has its own pair, which counts for the current stage.
 
-## 4. `completionDate` vs `endDate`
+## 4. `completionDate` and `endDate`
 
-Completion = graduated. End date = the enrollment ended for any reason (withdrawn, transferred).
+A graduate has both. Someone who withdrew has only `endDate`.
 
-## 5. `previousEnrollmentId`
+## 5. Previous enrollment, previous placement
 
-The enrollment this one continues from (for example after a transfer).
-
-## 6. `sourceSystem` / `externalId` / `importBatchId`
-
-Only filled for records that came from an import or an old system. A normal record created in the app leaves them empty. The partial unique index only checks rows where both strings exist.
+`previousEnrollmentId` links **admissions** (left in 2020, readmitted in 2024). Moving from a common year to a major does not use it.

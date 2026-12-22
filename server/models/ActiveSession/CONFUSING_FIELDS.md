@@ -1,19 +1,19 @@
 # ActiveSessionModel: fields that might confuse you
 
-A login session inside one tenant, through one membership, for the student or staff portal.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `membershipId`
+## 1. Two universities means two sessions
 
-The session is for one tenant through one membership; a user in two tenants has separate sessions.
+The tenant is fixed at sign-in. Switching university creates another ActiveSession; it does not edit `tenantId`.
 
-## 2. `portal`
+## 2. `portal` separates roles of one person
 
-Which portal they logged into (student or staff).
+A PhD student who teaches signs in to one portal at a time. Check `portal` before using staff permissions.
 
-## 3. `sid` / `refreshTokenHash` / `tokenFamilyId` / `securityVersion`
+## 3. `portal` and `authenticationMethod` accept anything
 
-Same meaning as in PlatformSession.
+The allowed values are only a comment in the code, not an `enum`. A typo such as "Student" is saved without error and then never matches.
 
-## 4. `expiresAt` TTL index
+## 4. The token fields work as in PlatformSession
 
-Expired sessions are deleted automatically.
+See [PlatformSession](../PlatformSession/CONFUSING_FIELDS.md) for `sid`, `refreshTokenHash`, `tokenFamilyId` and `securityVersion`.

@@ -1,19 +1,15 @@
 # QuestionTypeModel: fields that might confuse you
 
-Catalog of supported question formats.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. No `tenantId`
+## 1. Adding a record does not add a feature
 
-Built-in types are shared by all tenants. A tenant-specific type has a `tenantId`.
+The names in `rendererAdapter` and `graderAdapter` must exist in the program. A new type without that code cannot be shown or marked.
 
-## 2. `code`
+## 2. Empty `tenantId` is on purpose
 
-Chooses the program code (adapter) that displays and grades the question. Adding a type in the database does not add new grading logic.
+It means "for everyone". A query that only looks for the current tenant misses all built-in types.
 
-## 3. `responseShape`
+## 3. The type called `description`
 
-What kind of answer a student gives (option ids, true/false, blanks, text, files).
-
-## 4. `description` type
-
-Instructions only, no answer and no marks.
+It shows instructions between questions. It takes no answer (`responseShape: "none"`) and has no marks. Do not mix it up with the field `description`.

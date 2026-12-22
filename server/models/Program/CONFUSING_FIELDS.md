@@ -1,19 +1,19 @@
 # ProgramModel: fields that might confuse you
 
-An academic program a student can enroll in, for example "BSc Mechanical Engineering" or a pre-engineering entry program.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `academicLevels` (plural)
+## 1. A common first year is a Program too
 
-A program can belong to more than one level; it is an array even though most programs have one.
+"Engineering" (common stage) and "Electrical Engineering" are two programs. The first has `isAwardDestination: "no"`. A student moves between them through StudentProgramPlacement **without** a second admission.
 
-## 2. `programType` vs `academicLevels`
+## 2. `academicLevels` and `programType` have no "Id" in their names
 
-Type = Degree/Diploma/TVET. Level = Undergraduate/Graduate. They answer different questions.
+They do hold ids, unlike `academicLevelIds` in other models. Use them directly with `populate`.
 
-## 3. `isAwardDestination`
+## 3. A comment in the code is misleading
 
-`no` for entry or intermediate programs (like Pre-Engineering) that never award a degree; students must move on through a pathway.
+Beside `programType` it says "Fast-track, Regular, Part-time". Regular and part-time are study modes, and fast-track is an enrollment group type. Program types are Degree, Diploma, Certificate and so on.
 
-## 4. Program vs curriculum
+## 4. Program or curriculum?
 
-The program is the stable name. Courses and credits are in CurriculumVersion, which points back with `programId`.
+The program is "Mechanical Engineering". The curriculum is "the 2026 list of courses for Mechanical Engineering". One program has many curricula over the years.

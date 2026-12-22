@@ -1,23 +1,23 @@
 # CourseTeachingPlanModel: fields that might confuse you
 
-Versioned units, topics and activities of an offering.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `units[]._id`
+## 1. Units are referred to by a pair of ids
 
-Other models point to a unit by this id (ClassSession, materials, assessments), always together with this plan's id. When a new plan version is cloned, unchanged units keep their id.
+Other models store `courseTeachingPlanId` **and** `teachingPlanUnitId`. The second has no `ref`: load the plan, then `plan.units.id(teachingPlanUnitId)`.
 
-## 2. `learningOutcomeIds`
+## 2. Dates on the unit, times in the schedule
 
-Ids of items in `CourseVersion.learningOutcomes[]`, so no `ref`. They say which outcomes each unit covers; see the "Learning outcomes in units" section of `README.md` for an example and how to read them.
+`plannedStartDate` and `plannedEndDate` cover the whole unit. Exact hours are in `activities[].schedule[]`, in UTC.
 
-## 3. `version` and `status`
+## 3. The plan is not the timetable
 
-Only one plan per workspace is `published`; a change creates a new version and the old one becomes `superseded`.
+TimetableEntry says when the class meets. This says **what** is taught when. What really happened is ClassSession.
 
-## 4. `approvalWorkflowInstanceId`
+## 4. `superseded` and `retired`
 
-Only used if the department must approve the plan.
+Other versioned models say `retired`. Here an old version is `superseded`: replaced by a newer one.
 
-## 5. Unit dates vs activity schedule
+## 5. `learningOutcomeIds` have no `ref`
 
-`plannedStartDate`/`plannedEndDate` cover the whole unit. Exact times are in `activities[].schedule[]` (`plannedStartAt`/`plannedEndAt`, UTC), one entry per occurrence. Activities and schedules are optional. `schedule[].classSessionId` links a planned occurrence to the real ClassSession. See "Units and activities" in `README.md`.
+See "Learning outcomes in units" in the README for a full example.

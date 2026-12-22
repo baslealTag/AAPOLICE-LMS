@@ -1,35 +1,34 @@
 # AssessmentVersionModel: fields that might confuse you
 
-The published setup of an assessment.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `items[]._id` is the slot id
+## 1. Four different time settings
 
-Attempts, responses and grading refer to an item by this id (`slotId`).
+| Field | Question |
+| --- | --- |
+| `availableFrom` / `availableUntil` | When is the door open? |
+| `dueAt` | After when is it late? |
+| `timeLimitMinutes` | How long for one attempt? |
+| `lateSubmission.acceptUntil` | How long is late work accepted? |
 
-## 2. `kind`
+A student who starts a 20-minute quiz 5 minutes before closing gets 5 minutes.
 
-`question` = one fixed question revision. `pool` = draw `drawCount` random questions from a bank when the attempt starts. `task` = a written/file assignment with no bank question (`taskPrompt`).
+## 2. The slot id
 
-## 3. Three different times
+`items[]._id` is stored as `slotId` in attempts, responses and marks. It names a **place** on the paper. With a pool, one slot stands for several drawn questions, so `questionId` is needed as well.
 
-`timing.availableFrom/Until` = when students can open it. `dueAt` = deadline. `timeLimitMinutes` = how long one attempt lasts after starting.
+## 3. `marks` for a pool
 
-## 4. `visibility`
+Marks per question. `drawCount: 4` with `marks: 2` is worth 8.
 
-When students see marks, feedback and correct answers. Separate from grading being finished.
+## 4. Visible and marked are different
 
-## 5. `attempts.selection`
+Marking may be finished while students see nothing yet. `visibility` controls that.
 
-Which attempt counts when several are allowed: best, latest, first or average.
+## 5. `attempts` here are rules
 
-## 6. `audience.classGroupIds`
+The real attempts are AssessmentAttempt records.
 
-Empty means all enrolled students.
+## 6. The access code cannot be read back
 
-## 7. `accessCodeHash`
-
-Hidden by default; stores a hash, never the code itself.
-
-## 8. Published = frozen
-
-Corrections create a new version.
+Only a hash is stored. If the code is forgotten, set a new one.

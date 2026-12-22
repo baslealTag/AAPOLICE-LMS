@@ -1,11 +1,15 @@
 # ProductModel: fields that might confuse you
 
-A sample product catalog record (name, SKU, price, stock). It is not part of the LMS domain and looks like a leftover from the project template.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Not an LMS model
+## 1. Should I use this for fees or books?
 
-Nothing references it. It appears to come from the starter template and can probably be removed.
+No. Fees are in FeeScheduleVersion and StudentInvoice, and course materials in CourseLearningMaterial.
 
-## 2. `isActive`
+## 2. No `tenantId`
 
-A real Boolean, unlike the yes/no strings used elsewhere in the project.
+Products are shared by the whole platform, unlike almost everything else.
+
+## 3. `isActive` is true/false
+
+Other models use a `status` text or `yes`/`no`.

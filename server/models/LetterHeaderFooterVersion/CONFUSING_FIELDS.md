@@ -1,19 +1,23 @@
 # LetterHeaderFooterVersionModel: fields that might confuse you
 
-One version of a letterhead: header, footer and watermark images, and which documents, units and intakes it applies to.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `code` + `version` + `previousVersionId`
+## 1. Which intakes does it apply to?
 
-`code` names the family (all versions of the same letterhead); `version` is 1, 2, 3... and every version is its own document. `previousVersionId` points to the version it replaced. Other records pin the exact version `_id`, so editing an active version would change history; create a new version instead.
+If `cohortIds` has entries, only those cohorts count. If it is empty, the admission-date range counts. Filling in both invites mistakes.
 
-## 2. Empty `documentTypes`
+## 2. An empty list means "all"
 
-Means the letterhead can be used for any document type.
+Empty `documentTypes` = any document. Empty `organizationUnitId` = any unit. Leaving something out makes the letterhead apply more widely.
 
-## 3. `cohortIds` vs admission dates
+## 3. Is there a stamp or signature here?
 
-Use explicit cohorts, or the `appliesToAdmissionFrom/Until` range, to pick the right letterhead for old students.
+No. This model holds only the paper's fixed artwork. Stamps are in Stamp, signatures on Person, and both are copied into IssuedDocument.
 
-## 4. Image paths
+## 4. Letterhead or transcript format?
 
-Header, footer and watermark are upload paths. Stamps are separate (Stamp model) and copied into IssuedDocument.
+This is the top and bottom of the page. Columns, grading legend and layout of a transcript are in TranscriptFormatVersion.
+
+## 5. There is no link to the previous version
+
+Use `code` and `version`.

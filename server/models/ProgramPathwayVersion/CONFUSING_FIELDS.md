@@ -1,15 +1,15 @@
 # ProgramPathwayVersionModel: fields that might confuse you
 
-A dated version of the rules for moving from one program stage to the next, for example from Pre-Engineering to a specific engineering department.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `entryProgramId` vs `decisionProgramId`
+## 1. `entryProgramId` and `decisionProgramId`
 
-Entry = the program the student was admitted to. Decision = the stage where the next choice is made. For a first choice they are the same; for a later choice the decision program is the current stage.
+Entry = where the student **started**. Decision = where the student **is now**. For the first choice they are the same program.
 
-## 2. `validFrom`/`validUntil`
+## 2. Which version applies to a student?
 
-Control which version applies to future decisions only; choices already recorded keep their version.
+The one in force when they **choose**, not when they were admitted. Meron was admitted under version 1 in 2026. When she chooses a specialization in 2028, the 2028 version applies. Choices already made are not changed.
 
 ## 3. `supersedesVersionId`
 
-The older version this one replaced (same as previousVersionId elsewhere).
+Same idea as `previousVersionId` in other models, only named differently.

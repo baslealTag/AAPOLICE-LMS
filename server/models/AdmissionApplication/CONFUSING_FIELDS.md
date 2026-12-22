@@ -1,43 +1,33 @@
 # AdmissionApplicationModel: fields that might confuse you
 
-One person's application to one initial campaign window.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `status` vs `decision.outcome`
+## 1. `status`, `decision.outcome` and `decision.applicantResponse`
 
-`status` is the application's overall state (draft, under_review, admitted...). `decision.outcome` is the admission result itself (none, admitted, waitlisted, rejected) with who decided and when. They move together, but `decision` holds the details.
+| Field | Who decides | Question |
+| --- | --- | --- |
+| `status` | system | Where is the application now? |
+| `decision.outcome` | university | Do we want this person? |
+| `decision.applicantResponse` | applicant | Do they want to come? |
 
-## 2. `decision.admittedChoiceId`
+`status: "admitted"` with `applicantResponse: "declined"` means there will be no student.
 
-Has no `ref`. It is the `_id` of one item in this application's own `choices[]`, which says which choice (program/mode/campus) the applicant was admitted to.
+## 2. `admittedChoiceId` is not a program
 
-## 3. `decision.applicantResponse`
+It is the `_id` of an item in this application's `choices[]`. Read it with `application.choices.id(application.decision.admittedChoiceId)`.
 
-Admission is an offer. The applicant still has to accept it (`accepted`) before initial registration can start.
+## 3. Three different users
 
-## 4. `choices[].preference`
+`applicantUserId` owns it, `submittedOnBehalfBy` is the helping staff member, and `createdBy` is whoever saved it first.
 
-The applicant's rank: 1 = first choice. It is not a priority or score set by staff.
+## 4. `current` is not `status`
 
-## 5. `applicantUserId` vs `submittedOnBehalfBy` vs `createdBy`
+After a second attempt, the first keeps `status: "rejected"` and becomes `current: "no"`. Lists should normally filter on `current: "yes"`.
 
-`applicantUserId` owns the application. `submittedOnBehalfBy` is set only when staff filed it for the applicant. `createdBy` is whoever created the row.
+## 5. `reviewAssignment.state: "awaiting_assignment"`
 
-## 6. `current` (yes/no)
+No team could take it, for example because all were paused. The system tries again; `lastFailureReason` says why. The reviewers themselves are in the WorkflowTasks.
 
-Not the same as `status`. `status` is where the record is in its life (draft, submitted...). `current` says whether this is the live attempt or an older one that a newer attempt replaced. Old attempts are kept for history with `current: "no"`; the partial unique index only counts `current: "yes"` rows.
+## 6. `campaignWindowId` has no `ref`
 
-## 7. `reviewAssignment`
-
-Not the reviewer. It records whether the request has been put into a review queue yet: `awaiting_assignment` means no review group could take it (for example all groups paused), so the system retries later; `attempts` and `lastFailureReason` explain why. The actual reviewers are on the WorkflowInstance and WorkflowTask.
-
-## 8. `campaignWindowId`
-
-Has no `ref` because windows are not their own collection. It is the `_id` of one item in `RegistrationCampaign.windows[]`. Load the campaign, then `campaign.windows.id(campaignWindowId)`.
-
-## 9. `registrationExceptionRequestId`
-
-Empty for normal applications. Set only when the person applied after the window closed through an approved exception.
-
-## 10. `sourceSystem` / `externalId` / `importBatchId`
-
-Only for records that came from a bulk import or an old system. Normal records leave them empty.
+Load the campaign, then `campaign.windows.id(campaignWindowId)`.

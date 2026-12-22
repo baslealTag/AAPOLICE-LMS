@@ -1,47 +1,31 @@
 # StudentTermRegistrationModel: fields that might confuse you
 
-One program enrollment registering for one term.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. Pinned fields
+## 1. This record does not list the courses
 
-`placementId`, `curriculumVersionId` and `academicPolicyVersionId` are copied when registering so the term keeps the rules that applied then.
+Find them in StudentCourseRegistration, through `creditApplications[].termRegistrationId`.
 
-## 2. `classGroupId`
+## 2. Where do the courses come from?
 
-Also the student's class membership for the term.
+Normally from the offerings planned for the student's `classGroupId`. If the student wants something else, they send a CourseSelectionRequest of type `custom`. Later changes are `add` and `drop` requests.
 
-## 3. `creditLimit`
+## 3. `approved` is not `registered`
 
-A snapshot. `maximumCredits` is from the policy, `approvedMaximumCredits` from an approved overload, and `effectiveMaximumCredits` is the one actually used.
+Approved means someone said yes. Registered means the student has seats in the courses.
 
-## 4. `registeredCredits`
+## 4. Which credit limit counts?
 
-Calculated by the system from enrolled courses; do not type it in.
+Always `creditLimit.effectiveMaximumCredits`. The other numbers explain how it was reached.
 
-## 5. Normal or custom load
+## 5. Why are curriculum and policy stored again here?
 
-There is no type field here. A term registration gets the courses planned for its `classGroupId` unless the student files a CourseSelectionRequest with `requestType: custom`. Later changes are `add` or `drop` requests.
+They are the ones in force **this term**. If the student changes program later, this term's record stays correct.
 
-## 6. `approved` vs `registered`
+## 6. `current` is not `status`
 
-`approved` = the request was approved. `registered` = courses are actually enrolled and the slip issued.
+A rejected attempt stays with `current: "no"` when a new one is made. The unique index counts only `current: "yes"`.
 
-## 7. `currentSlipDocumentId`
+## 7. Old slips
 
-The latest registration slip. Older slips stay in IssuedDocument with `status: superseded`.
-
-## 8. `finalization.idempotencyKey`
-
-A key generated once per finalization request. If the server crashes or the user clicks twice, the retry uses the same key, so the unique index stops a second Student/enrollment from being created. It is not a security token.
-
-## 9. `current` (yes/no)
-
-Not the same as `status`. `status` is where the record is in its life (draft, submitted...). `current` says whether this is the live attempt or an older one that a newer attempt replaced. Old attempts are kept for history with `current: "no"`; the partial unique index only counts `current: "yes"` rows.
-
-## 10. `reviewAssignment`
-
-Not the reviewer. It records whether the request has been put into a review queue yet: `awaiting_assignment` means no review group could take it (for example all groups paused), so the system retries later; `attempts` and `lastFailureReason` explain why. The actual reviewers are on the WorkflowInstance and WorkflowTask.
-
-## 11. `campaignWindowId`
-
-Has no `ref` because windows are not their own collection. It is the `_id` of one item in `RegistrationCampaign.windows[]`. Load the campaign, then `campaign.windows.id(campaignWindowId)`.
+`currentSlipDocumentId` is only the newest. Earlier slips are IssuedDocuments with status `superseded`.

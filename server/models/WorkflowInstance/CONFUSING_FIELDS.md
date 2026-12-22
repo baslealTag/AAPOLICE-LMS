@@ -1,23 +1,27 @@
 # WorkflowInstanceModel: fields that might confuse you
 
-One running approval for one record, following a workflow definition.
+Plain field-by-field descriptions are in [README.md](README.md). This page covers only the parts that are easy to get wrong.
 
-## 1. `subjectType` + `subjectId`
+## 1. `subjectType` and `subjectId`
 
-What is being approved (for example `CourseSelectionRequest` + its id). `subjectId` is a string so there is no ref.
+Together they say what is being approved. Because any model can be a subject, `subjectId` is text with no `ref`, and `populate` does not work. The subject usually points back with its own `workflowInstanceId`.
 
-## 2. `reviewContext`
+## 2. `reviewContext` is empty most of the time
 
-Only for registration campaign requests: which campaign, window and review group it was routed to. Window and group ids have no ref.
+Only campaign requests use it. `campaignWindowId` and `reviewGroupId` are ids of items **inside** the RegistrationCampaign document. Load the campaign, then find the window, then the team.
 
-## 3. `idempotencyKey`
+## 3. Definition, instance, task
 
-Prevents two instances for the same request.
+| Model | Example |
+| --- | --- |
+| WorkflowDefinition | The route "department, then registrar" |
+| WorkflowInstance | Abebe's request travelling that route |
+| WorkflowTask | "Department: decide on Abebe's request" |
 
-## 4. `currentStep` vs tasks
+## 4. `currentStep` holds a step number, not a position
 
-`currentStep` is the active step; the decisions are in WorkflowTask.
+If steps are numbered 10 and 20, `currentStep` is 10 and then 20.
 
-## 5. `revision`
+## 5. `revision` and versions
 
-Counts how many times the instance was restarted or changed.
+`revision` belongs to this running request and has nothing to do with `WorkflowDefinition.version`.
