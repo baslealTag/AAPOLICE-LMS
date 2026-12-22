@@ -11,9 +11,9 @@ One version of one question: text, choices, marks, and the hidden answer key. Ch
 ## Example
 
 ```js
-{ bankId: math201Bank, familyId: q17v1, version: 2, type: "single_choice",
-  stem: { en: "What is the derivative of x²?", am: "የ x² ዲሪቬቲቭ ምንድን ነው?" },
-  options: [ { _id: "A1", label: { en: "x", am: "x" } }, { _id: "B2", label: { en: "2x", am: "2x" } } ],
+{ bankId: math201Bank, familyId: q17v1, version: 2, type: "single_choice", questionLang: "en",
+  stem: "What is the derivative of x²?",
+  options: [ { _id: "A1", label: "x" }, { _id: "B2", label: "2x" } ],
   answerKey: { correctOptionIds: ["B2"] }, defaultMarks: 2, gradingMode: "automatic", status: "published" }
 ```
 
@@ -29,14 +29,15 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
 | `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
-| `stem` | Amharic + English text | yes |  | The question text the student reads, without the answer choices. Both languages are required. |
+| `questionLang` | `en` \| `am` \| `or` \| `ti` \| `so` \| `af` | yes |  | The one language the question is written in: English, Amharic, Afaan Oromo, Tigrinya, Somali or Afar. All its texts are in this language. |
+| `stem` | text | yes |  | The question text the student reads, without the answer choices. |
 | `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
 | `options[]` | list of objects, see below |  |  | Choices, for choice questions. |
 | `blanks[]` | list of objects, see below |  |  | Gaps, for fill-in questions. |
 | `configuration` | object, see below |  |  | Settings for the question type. |
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
 | `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
-| `explanation` | Amharic + English text |  |  | Worked solution. **Hidden** from normal queries. |
+| `explanation` | text |  |  | Worked solution. **Hidden** from normal queries. |
 | `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. |
 | `scoring` | object, see below |  |  | How marks are counted. |
 | `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or by a person. |
@@ -69,7 +70,7 @@ Choices, for choice questions. Each has an `_id` that answers and the key store.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `label` | Amharic + English text | yes |  | Text of the choice. |
+| `label` | text | yes |  | Text of the choice. |
 | `filePath` | text |  |  | Optional picture. |
 
 ### `blanks[]`
@@ -78,7 +79,7 @@ Gaps, for fill-in questions. Each has an `_id`.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `label` | Amharic + English text |  |  | Optional name of the gap. |
+| `label` | text |  |  | Optional name of the gap. |
 
 ### `configuration`
 
@@ -121,7 +122,7 @@ Marking guide for manual marking. **Hidden** from normal queries. Each criterion
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `criterion` | Amharic + English text | yes |  | What is judged. |
+| `criterion` | text | yes |  | What is judged. |
 | `maxMarks` | number |  |  | Most marks for it. |
 | `levels[]` | list of objects, see below |  |  | Levels of quality. |
 
@@ -133,7 +134,7 @@ Levels of quality.
 | --- | --- | --- | --- | --- |
 | `label` | text |  |  | Name, such as Good. |
 | `marks` | number |  |  | Marks for this level. |
-| `description` | Amharic + English text |  |  | What it looks like. |
+| `description` | text |  |  | What it looks like. |
 
 ### `scoring`
 
@@ -198,6 +199,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
+- Every version of a question keeps the `questionLang` of the first one.
 - `gradingMode`, `options`, `blanks` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - Every correct option must exist in `options`.

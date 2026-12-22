@@ -1,8 +1,4 @@
 const mongoose = require("mongoose");
-const {
-  multilingualRequired,
-  multilingualOptional,
-} = require("../../utils/Language/multilingual");
 const { QUESTION_TYPES } = require("../../utils/questionTypes");
 
 // One revision of a question. familyId groups revisions. A published revision
@@ -31,9 +27,16 @@ const questionSchema = new mongoose.Schema(
     // essay, workout or description (instructions only). The rules of each kind
     // are in utils/questionTypes.js.
     type: { type: String, enum: Object.keys(QUESTION_TYPES), required: true },
+    // The one language this question is written in. Every text below (stem,
+    // option and blank labels, rubric, explanation) is in this language.
+    // en English, am Amharic, or Afaan Oromo, ti Tigrinya, so Somali, af Afar.
+    questionLang: {
+      type: String,
+      enum: ["en", "am", "or", "ti", "so", "af"],
+      required: true,
+    },
     // The question text the student reads, without the answer choices.
-    // Required in both Amharic (am) and English (en).
-    stem: multilingualRequired,
+    stem: { type: String, trim: true, required: true },
     // Optional pictures or files shown with the question, such as a diagram.
     // Stores upload paths only, not the files. Empty when there are none.
     stemFilePaths: { type: [{ type: String, trim: true }], default: [] },
@@ -41,7 +44,7 @@ const questionSchema = new mongoose.Schema(
     options: {
       type: [
         new mongoose.Schema({
-          label: multilingualRequired,
+          label: { type: String, trim: true, required: true },
           filePath: { type: String, trim: true }, // Option image upload path.
         }),
       ],
@@ -50,7 +53,7 @@ const questionSchema = new mongoose.Schema(
     blanks: {
       type: [
         new mongoose.Schema({
-          label: multilingualOptional,
+          label: { type: String, trim: true },
         }),
       ],
       default: [],
@@ -111,7 +114,7 @@ const questionSchema = new mongoose.Schema(
     rubric: {
       type: [
         new mongoose.Schema({
-          criterion: multilingualRequired,
+          criterion: { type: String, trim: true, required: true },
           maxMarks: Number,
           levels: {
             type: [
@@ -119,7 +122,7 @@ const questionSchema = new mongoose.Schema(
                 {
                   label: { type: String, trim: true },
                   marks: Number,
-                  description: multilingualOptional,
+                  description: { type: String, trim: true },
                 },
                 { _id: false },
               ),
@@ -131,10 +134,7 @@ const questionSchema = new mongoose.Schema(
       select: false,
     },
     // Worked solution.
-    explanation: {
-      type: new mongoose.Schema(multilingualOptional, { _id: false }),
-      select: false,
-    },
+    explanation: { type: String, trim: true, select: false },
     defaultMarks: Number,
     scoring: {
       type: new mongoose.Schema(

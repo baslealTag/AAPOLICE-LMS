@@ -218,8 +218,9 @@ test("question keys, rubrics and explanations are hidden by default", async () =
   const question = new models.QuestionModel({
     tenantId: newId(),
     type: "single_choice",
-    stem: name,
-    options: [{ label: name }, { label: name }],
+    questionLang: "en",
+    stem: "What is 2 + 2?",
+    options: [{ label: "3" }, { label: "4" }],
   });
   await question.validate();
   assert.ok(question.options[0]._id);
@@ -227,12 +228,33 @@ test("question keys, rubrics and explanations are hidden by default", async () =
 
 test("a question accepts only the listed types", async () => {
   const question = (type) =>
-    new models.QuestionModel({ tenantId: newId(), type, stem: name });
+    new models.QuestionModel({
+      tenantId: newId(),
+      type,
+      questionLang: "en",
+      stem: "Example",
+    });
   for (const type of Object.keys(QUESTION_TYPES)) {
     await question(type).validate();
   }
   await assert.rejects(question("custom").validate(), /type/);
   await assert.rejects(question(undefined).validate(), /type/);
+});
+
+test("a question is written in one listed language", async () => {
+  const question = (questionLang, stem = "ምሳሌ") =>
+    new models.QuestionModel({
+      tenantId: newId(),
+      type: "essay",
+      questionLang,
+      stem,
+    });
+  for (const lang of ["en", "am", "or", "ti", "so", "af"]) {
+    await question(lang).validate();
+  }
+  await assert.rejects(question("fr").validate(), /questionLang/);
+  await assert.rejects(question(undefined).validate(), /questionLang/);
+  await assert.rejects(question("en", name).validate(), /stem/);
 });
 
 test("assessment versions separate availability, due date, time limit and release", async () => {
