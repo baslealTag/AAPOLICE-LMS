@@ -31,7 +31,11 @@ const questionSchema = new mongoose.Schema(
       ref: "QuestionTypeModel",
     },
     typeCode: { type: String, trim: true, lowercase: true }, // Copied for filtering.
+    // The question text the student reads, without the answer choices.
+    // Required in both Amharic (am) and English (en).
     stem: multilingualRequired,
+    // Optional pictures or files shown with the question, such as a diagram.
+    // Stores upload paths only, not the files. Empty when there are none.
     stemFilePaths: { type: [{ type: String, trim: true }], default: [] },
     // Option and blank _ids are stable inside a revision; responses store them.
     options: {
