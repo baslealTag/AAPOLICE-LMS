@@ -8,7 +8,7 @@ A published question is never edited, because students may already have answered
 
 Example, one question corrected twice:
 
-| `_id` | `familyId` | `version` | `previousVersionId` | `stem.en` |
+| `_id` | `familyId` | `version` | `previousVersionId` | `stem` |
 | --- | --- | --- | --- | --- |
 | A1 | A1 | 1 | empty | What is 2 + 2 ? (typing mistake) |
 | B7 | A1 | 2 | A1 | What is 2 + 2? |
@@ -48,3 +48,7 @@ It shows instructions between questions. It takes no answer and has no marks.
 ## 8. Adding a new `type`
 
 Add it to `utils/questionTypes.js`, together with the code that shows it and marks it. The model reads its allowed values from that file, so any other value is refused.
+
+## 9. One question has one language
+
+Names in other models have Amharic and English together. A question does not: `questionLang` says its language, and its texts are plain text. The same question in another language is a separate question with its own `familyId`, not a new version, because it has its own option ids and answer key.

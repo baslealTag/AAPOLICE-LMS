@@ -77,14 +77,15 @@ Each document is one revision. familyId groups the revisions of one question.
 | tenantId / bankId      | Owner and QuestionBankModel                                                |
 | familyId / version / previousVersionId | Revision identity                                         |
 | type                   | One of the question types above, required                                  |
-| stem                   | multilingualRequired question text                                         |
+| questionLang           | en / am / or / ti / so / af, required; all texts below are in this language |
+| stem                   | Question text, required                                                    |
 | stemFilePaths          | Images or attachments, default []                                          |
-| options                | Embedded with automatic \_id: label (multilingualRequired), filePath      |
-| blanks                 | Embedded with automatic \_id: label (multilingualOptional)                 |
+| options                | Embedded with automatic \_id: label (required text), filePath      |
+| blanks                 | Embedded with automatic \_id: label (text)                                 |
 | configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes |
 | answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance) |
-| rubric                 | select:false embedded: \_id, criterion (multilingual), maxMarks, levels[] (label, marks, description) |
-| explanation            | select:false multilingualOptional worked solution                          |
+| rubric                 | select:false embedded: \_id, criterion (text), maxMarks, levels[] (label, marks, description) |
+| explanation            | select:false worked solution text                          |
 | defaultMarks           | Number                                                                     |
 | scoring                | Singleton: partialCredit none / proportional, negativeMarksPerWrong (default 0) |
 | gradingMode            | automatic / manual                                                         |
