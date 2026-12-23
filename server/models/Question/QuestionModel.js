@@ -28,7 +28,7 @@ const questionSchema = new mongoose.Schema(
     // and the rules of each kind are in utils/questionTypes.js.
     type: { type: String, enum: Object.keys(QUESTION_TYPES), required: true },
     // The one language this question is written in. Every text below (stem,
-    // option, blank, line and prompt labels, rubric, explanation) uses it.
+    // option, blank, line and matching labels, rubric, explanation) uses it.
     // en English, am Amharic, or Afaan Oromo, ti Tigrinya, so Somali, af Afar.
     questionLang: {
       type: String,
@@ -48,8 +48,8 @@ const questionSchema = new mongoose.Schema(
     // Optional pictures or files shown with the question, such as a diagram.
     // Stores upload paths only, not the files. Empty when there are none.
     stemFilePaths: { type: [{ type: String, trim: true }], default: [] },
-    // Option, blank, line and prompt _ids are stable inside a revision; responses
-    // store them. For matching, options are the answers in the right column.
+    // Option, blank, line and matching item _ids are stable inside a revision;
+    // responses store them.
     options: {
       type: [
         new mongoose.Schema({
@@ -81,8 +81,18 @@ const questionSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    // matching: the left column. Each prompt gets one of options[].
-    prompts: {
+    // matching: the left column. Each item gets one item of matchingRight.
+    matchingLeft: {
+      type: [
+        new mongoose.Schema({
+          label: { type: String, trim: true, required: true },
+          filePath: { type: String, trim: true },
+        }),
+      ],
+      default: [],
+    },
+    // matching: the right column. It can have extra items that fit nothing.
+    matchingRight: {
       type: [
         new mongoose.Schema({
           label: { type: String, trim: true, required: true },
@@ -100,7 +110,7 @@ const questionSchema = new mongoose.Schema(
           // no: never mix these options, for example with "All of the above".
           // yes: they are mixed when the assessment turns mixing on.
           shuffleOptions: { type: String, enum: ["yes", "no"], default: "yes" },
-          // matching: whether one answer may be used for several prompts.
+          // matching: whether one right item may be used several times.
           allowOptionReuse: {
             type: String,
             enum: ["yes", "no"],
@@ -162,13 +172,21 @@ const questionSchema = new mongoose.Schema(
             ),
             default: undefined,
           },
-          // matching: the right answer for each prompt.
-          matches: {
+          // matching: the right item for each left item.
+          correctPairs: {
             type: [
               new mongoose.Schema(
                 {
-                  promptId: mongoose.Schema.Types.ObjectId, // Embedded prompts._id; no ref.
-                  optionId: mongoose.Schema.Types.ObjectId, // Embedded options._id; no ref.
+                  // Embedded matchingLeft._id; no ref.
+                  leftId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    required: true,
+                  },
+                  // Embedded matchingRight._id; no ref.
+                  rightId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    required: true,
+                  },
                 },
                 { _id: false },
               ),
@@ -229,17 +247,23 @@ const questionSchema = new mongoose.Schema(
       ],
       select: false,
     },
-    // Worked solution.
+    // Worked solution given by the teacher.
     explanation: { type: String, trim: true, select: false },
     defaultMarks: Number, // Suggestion. Not used when drawn from a pool.
+    // How the system calculates marks for a question it marks itself. A question
+    // never gets less than 0 marks.
     scoring: {
       type: new mongoose.Schema(
         {
+          // A partly correct answer: none = 0 marks, proportional = part of the
+          // marks. 2 of 3 pairs right, for 3 marks: 0 or 2.
           partialCredit: {
             type: String,
             enum: ["none", "proportional"],
             default: "none",
           },
+          // Marks taken off for each wrong answer; an empty one loses nothing. It
+          // only matters with proportional, because a wrong answer is already 0.
           negativeMarksPerWrong: { type: Number, default: 0 },
         },
         { _id: false },

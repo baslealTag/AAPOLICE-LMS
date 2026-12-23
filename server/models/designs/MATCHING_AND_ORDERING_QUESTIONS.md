@@ -16,7 +16,7 @@ Phase 1 is done: the models have the three types and their fields, and `services
 
 | Type | What the student sees | What the student does |
 | --- | --- | --- |
-| `matching` | Two columns: prompts on the left, answers on the right | Picks one answer for each prompt |
+| `matching` | Two columns: items on the left, answers on the right | Picks one answer for each left item |
 | `ordering` | Lines or paragraphs in mixed order | Moves them into the right order |
 | `ordering_choice` | Numbered lines, then options such as A: 2, 3, 1, 4 | Picks one option |
 
@@ -31,27 +31,27 @@ The right order is 2, 4, 1, 3. As `ordering_choice`, the options could be A: 2, 
 
 A sequence always lists the lines from first to last. So 2, 4, 1, 3 means that line 2 comes first. The screen should say this, because some students read it as “line 1 goes to place 2”.
 
-Matching allows extra answers that belong to no prompt, so the last pair cannot be found by elimination. By default each answer is used once. The teacher can allow reuse, for example when sorting words into noun or verb.
+Matching allows extra answers that fit no left item, so the last pair cannot be found by elimination. By default each answer is used once. The teacher can allow reuse, for example when sorting words into noun or verb.
 
 ## Data model changes
 
-Four existing files changed, and no new model was needed. Every new list defaults to empty.
+Four existing files changed, and no new model was needed. On Dec 23, 2026, the matching fields got clearer names: `prompts` became `matchingLeft`, `answerKey.matches` became `answerKey.correctPairs`, and the right column moved from `options` to its own list, `matchingRight`. Every new list defaults to empty.
 
 | File | Change |
 | --- | --- |
 | `utils/questionTypes.js` | Add the three types, all `automatic`. `matching` and `ordering` support partial credit. New response shapes: `matches` and `line_order`. `ordering_choice` uses the existing `option_ids`. |
-| `QuestionModel` content | Add `lines[]` for ordering and `prompts[]` for the left column of matching. Each entry has an `_id`, a `label` (plain text in the question’s `questionLang`) and optional `filePath`. The right column reuses `options[]`. |
+| `QuestionModel` content | Add `lines[]` for ordering, and `matchingLeft[]` and `matchingRight[]` for the two columns of matching. Each entry has an `_id`, a `label` (plain text in the question’s `questionLang`) and optional `filePath`. |
 | `QuestionModel` options | Add `options[].sequence`, a list of line ids, for `ordering_choice`. The server writes the label “2, 3, 1, 4” from it. |
 | `QuestionModel` settings | Add `configuration.allowOptionReuse`, yes or no, default no. |
-| `QuestionModel` answer key | Add `answerKey.matches[]` (`promptId`, `optionId`) and `answerKey.acceptedOrders[]` (each a full list of `lineIds`). The key stays hidden from normal queries. |
-| `AssessmentAttemptModel` | Add `items[].lineOrder[]`, the starting order this student saw. The right column of matching uses the existing `optionOrder[]`. |
-| `StudentAssessmentResponseModel` | Add `matchValues[]` (`promptId`, `optionId`) and `orderedLineIds[]`. |
+| `QuestionModel` answer key | Add `answerKey.correctPairs[]` (`leftId`, `rightId`) and `answerKey.acceptedOrders[]` (each a full list of `lineIds`). The key stays hidden from normal queries. |
+| `AssessmentAttemptModel` | Add `items[].lineOrder[]`, the starting order this student saw. The existing `optionOrder[]` holds the order of `matchingRight`. |
+| `StudentAssessmentResponseModel` | Add `matchValues[]` (`leftId`, `rightId`) and `orderedLineIds[]`. |
 
 `acceptedOrders` is a list because some paragraphs have more than one sensible order.
 
 **Checks before a question can be published**
 
-- **Matching:** at least 2 prompts, and exactly one answer for each. Without reuse, no answer serves two prompts. Two answers with the same text are refused.
+- **Matching:** at least 2 items on the left, and exactly one answer for each. Without reuse, no answer is used twice. Two answers with the same text are refused.
 - **Ordering:** 3 to 10 lines, with no two the same. Each accepted order contains every line once. With only 2 lines, the mixed order would give the answer away.
 - **Ordering by choice:** the same line rules, at least 2 options, every option a full sequence, no two options the same, and exactly one correct.
 
@@ -59,12 +59,12 @@ Four existing files changed, and no new model was needed. Every new list default
 
 Hiding `answerKey` is not enough for these types, because the ids can reveal the answer. MongoDB ids count upward in the order they are created. I tested `QuestionModel` with four options and got ids ending `1def`, `1df0`, `1df1`, `1df2`. If a teacher types the lines in the right order, a student could sort the ids in the browser and recover it.
 
-**The fix:** when one of these questions is published, the server mixes the parts that could reveal the answer, gives them new ids in the mixed order, and updates the key to match. It mixes the `lines` of `ordering` and the `options` of `matching` and `ordering_choice`. The options of `ordering_choice` need this because the teacher enters the right sequence first: without mixing, the right answer would always be A when shuffling is off. The prompts of `matching` and the numbered lines of `ordering_choice` keep the teacher’s order. The server also builds the student’s copy from a fixed list of allowed fields.
+**The fix:** when one of these questions is published, the server mixes the parts that could reveal the answer, gives them new ids in the mixed order, and updates the key to match. It mixes the `lines` of `ordering` and the `matchingRight` of `matching` and the `options` of `ordering_choice`. The options of `ordering_choice` need this because the teacher enters the right sequence first: without mixing, the right answer would always be A when shuffling is off. The left column of `matching` and the numbered lines of `ordering_choice` keep the teacher’s order. The server also builds the student’s copy from a fixed list of allowed fields.
 
 | Type | What is shuffled for each student | What never moves |
 | --- | --- | --- |
 | `ordering` | The lines, always. The starting order has no correct neighbours, so moving a line and putting it back earns nothing. If several accepted orders make this impossible, use the order with the fewest. | Nothing |
-| `matching` | The answers on the right, always | The prompts |
+| `matching` | The right column, always | The left column |
 | `ordering_choice` | The options, if shuffling is on | The numbered lines, because the options refer to their numbers |
 
 The shuffle happens once, when the attempt starts, and is saved. A reload shows the same paper.
@@ -77,7 +77,7 @@ The system marks all three types, and the teacher chooses full marks only or par
 
 | Type | Partial credit | Unanswered |
 | --- | --- | --- |
-| `matching` | Marks × correct pairs ÷ number of prompts | Each empty prompt earns 0, with no penalty |
+| `matching` | Marks × correct pairs ÷ number of left items | Each empty item earns 0, with no penalty |
 | `ordering` | Marks × correct neighbours ÷ (lines − 1) | 0 if the student never moved a line |
 | `ordering_choice` | None: right or wrong | 0 |
 
@@ -94,17 +94,17 @@ For ordering, count neighbours, not exact places. Suppose the right order is 2, 
 
 - **Ordering:** type or paste the lines in the right order, one box per line or paragraph. A paste can be split at line breaks or at blank lines, so a paragraph can hold several lines.
 - **Ordering by choice:** enter the numbered lines as students will see them, set the right order, then add the wrong sequences. The screen can suggest wrong ones.
-- **Matching:** fill in rows of prompt and answer, then add extra answers below.
+- **Matching:** fill in rows of left item and answer, then add extra answers below.
 - **Preview** shows the student’s view, already mixed.
 
 **Student**
 
 - **Ordering:** each line has Up and Down buttons, and dragging is an extra. The buttons make it work on phones, with a keyboard and with a screen reader.
 - **Until a line is moved:** the question shows “Not answered”, and a note says the starting order is never the right one.
-- **Matching:** each prompt has a picker listing the answers. This avoids drawing lines between columns, which is hard on a phone.
+- **Matching:** each left item has a picker listing the answers. This avoids drawing lines between columns, which is hard on a phone.
 - **Line breaks** are kept wherever question text is shown.
 
-**Saving:** each change sends the whole answer for that question, using the existing `saveSequence`, so a late save cannot overwrite a newer one. The server refuses ids that are not in the question, repeated lines, incomplete orders, and one answer used for two prompts when reuse is off. A half-finished matching answer can be saved.
+**Saving:** each change sends the whole answer for that question, using the existing `saveSequence`, so a late save cannot overwrite a newer one. The server refuses ids that are not in the question, repeated lines, incomplete orders, and one answer used twice when reuse is off. A half-finished matching answer can be saved.
 
 **Results:** the student sees their own order or pairs. The right ones appear next to them only when the exam’s `correctAnswers` setting releases them. Teachers also see which pairs were missed most often.
 

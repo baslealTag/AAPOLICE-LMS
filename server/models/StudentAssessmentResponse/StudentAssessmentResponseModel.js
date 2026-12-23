@@ -47,13 +47,14 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    // matching: the answer picked for each prompt. Unanswered prompts are absent.
+    // matching: the right item picked for each left item. Left items without an
+    // answer are absent.
     matchValues: {
       type: [
         new mongoose.Schema(
           {
-            promptId: mongoose.Schema.Types.ObjectId, // Question prompts._id; no ref.
-            optionId: mongoose.Schema.Types.ObjectId, // Question options._id; no ref.
+            leftId: mongoose.Schema.Types.ObjectId, // Question matchingLeft._id; no ref.
+            rightId: mongoose.Schema.Types.ObjectId, // Question matchingRight._id; no ref.
           },
           { _id: false },
         ),

@@ -37,15 +37,38 @@ const assessmentVersionSchema = new mongoose.Schema(
       default: "online",
     },
     instructions: multilingualOptional,
+    // Optional files that go with the instructions of the whole assessment, such
+    // as a formula sheet. Stores upload paths only, not the files. Files for one
+    // question are in QuestionModel.stemFilePaths.
     instructionFilePaths: {
       type: [{ type: String, trim: true }],
+      default: [],
+    },
+    // Optional parts of the exam, in the order of this list, such as "Part 1: True
+    // or false". Each has its own instructions, and questions never leave their
+    // section. Empty = one list of questions.
+    sections: {
+      type: [
+        new mongoose.Schema({
+          title: multilingual, // Required by controllers.
+          instructions: multilingualOptional,
+          // The question types it accepts. Empty = any type.
+          types: {
+            type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],
+            default: [],
+          },
+        }),
+      ],
       default: [],
     },
     // The automatic _id is the slot id used by attempts and responses.
     items: {
       type: [
         new mongoose.Schema({
-          sequence: Number,
+          sequence: Number, // Order inside its section.
+          // Embedded sections._id; no ref. Required by controllers when the
+          // assessment has sections.
+          sectionId: mongoose.Schema.Types.ObjectId,
           kind: { type: String, enum: ["question", "pool", "task"] },
           // hybrid only: where the student answers this item. Starts as the
           // question's answerMethod; the teacher may change it here.
@@ -72,7 +95,7 @@ const assessmentVersionSchema = new mongoose.Schema(
                   type: String,
                   enum: ["very_easy", "easy", "medium", "hard", "very_hard"],
                 },
-                // Empty = any type.
+                // Empty = any type its section accepts.
                 types: {
                   type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],
                   default: [],

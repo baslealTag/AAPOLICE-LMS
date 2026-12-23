@@ -14,7 +14,7 @@
 // comparison: how the system compares the two. null: it does not.
 //     one_option: the one right option   option_set: every right option
 //     boolean: the same value            blanks: an accepted value in each blank
-//     number: within the tolerance       pairs: the right option for each prompt
+//     number: within the tolerance       pairs: the right item for each left item
 //     neighbours: lines followed by the right next line
 // gradingModes: the values QuestionModel.gradingMode may have for this kind.
 // supportsPartialCredit: whether part of the marks can be given automatically
@@ -62,11 +62,11 @@ const QUESTION_TYPES = {
     gradingModes: ["automatic"],
     supportsPartialCredit: false,
   },
-  // Pick one of options[] for each of prompts[].
+  // Pick one of matchingRight[] for each of matchingLeft[].
   matching: {
     name: { en: "Matching", am: "ማዛመድ" },
     responseShape: "matches",
-    answerKey: "matches",
+    answerKey: "correctPairs",
     comparison: "pairs",
     gradingModes: ["automatic"],
     supportsPartialCredit: true,

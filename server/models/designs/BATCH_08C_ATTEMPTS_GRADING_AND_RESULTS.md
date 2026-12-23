@@ -43,7 +43,7 @@ course results are written only by instructors and the system.
 | studentId / studentCourseRegistrationId | Copied from the assignment                                 |
 | deliveryMode / paper      | online / paper / hybrid; scriptNumber and scanFilePaths for [paper exams](PAPER_ASSESSMENTS.md) |
 | attemptNumber             | 1, 2, ...                                                                        |
-| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks, gradingMode |
+| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option or matchingRight \_ids), marks, gradingMode |
 | effectiveRules            | Singleton: dueAt, timeLimitMinutes, extraMinutes, latePenalty settings, copied from version + overrides |
 | startedAt                 | Server time                                                                      |
 | deadlineAt                | Server-calculated: the earlier of start + time limit and the closing time        |

@@ -32,13 +32,26 @@ One `pool` item is one row. This example is out of 30:
 - A row can also be limited with `tags`, or to questions the teacher picks by hand (`source: "picked"`).
 - One exam can combine both methods, for example a pool and one essay that everyone answers.
 
+### Sections
+
+An exam can have parts, such as "Part 1: True or false", each with its own title, instructions and question types (`sections[]`). The allocation is then set inside each section:
+
+| Section | Accepts | Allocation | Marks |
+| --- | --- | --- | --- |
+| Part 1: True or false | `true_false` | 4 easy × 1, 2 medium × 1 | 6 |
+| Part 2: Choice | `single_choice` | 4 easy × 2, 2 hard × 3 | 14 |
+| Part 3: Essay | `essay` | 1 hard × 10 | 10 |
+| **Total** | | | **30** |
+
+Grouping the questions by type after drawing them would be simpler, but then one student could get 6 true or false questions and another only 1. With sections, every student gets the same number of questions and marks in each part. Sections are optional.
+
 ## Rules, in code now
 
 All of them are in [examBuilder.js](../../services/Assessment/examBuilder.js).
 
 - **The list of a pool is fixed at publishing** (`fixPools`). It uses the newest published version of each question, and leaves out questions that are also fixed items.
 - **No repeats.** Publishing refuses a question that is in two rows. Use tags to separate two rows of the same difficulty.
-- **Sections stay together.** A `description` item starts a section. It never moves, and questions mix only between it and the next one.
+- **Questions stay in their section.** A `description` item inside a section starts a group. It never moves, and questions mix only between it and the next one.
 - **Choices are mixed only when the exam and the question both say yes.** The right column of `matching` is always mixed.
 - **Ordering questions start wrong.** The starting order has no two lines already in the right place next to each other, where that is possible.
 - **Items on paper never move**, and their choices are not mixed.

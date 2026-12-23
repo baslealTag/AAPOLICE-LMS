@@ -51,12 +51,12 @@ const orderingChoice = (sequences, correct = [2], fields = {}) => {
   });
 };
 
-const prompts = entries(["run", "table", "quickly"]);
+const left = entries(["run", "table", "quickly"]);
 const answers = entries(["verb", "noun", "adverb", "adjective"]);
 const pairs = (list) =>
-  list.map(([prompt, answer]) => ({
-    promptId: prompts[prompt - 1]._id,
-    optionId: answers[answer - 1]._id,
+  list.map(([l, r]) => ({
+    leftId: left[l - 1]._id,
+    rightId: answers[r - 1]._id,
   }));
 const matching = (
   key = [
@@ -68,9 +68,9 @@ const matching = (
 ) =>
   question({
     type: "matching",
-    prompts,
-    options: answers,
-    answerKey: { matches: pairs(key) },
+    matchingLeft: left,
+    matchingRight: answers,
+    answerKey: { correctPairs: pairs(key) },
     scoring: { partialCredit: "proportional" },
     ...fields,
   });
@@ -89,7 +89,7 @@ test("the three types save, and complete questions are ready to publish", async 
   }
 });
 
-test("matching checks prompts, answers and reuse", () => {
+test("matching checks both columns and reuse", () => {
   const reused = [
     [1, 1],
     [2, 1],
@@ -100,17 +100,21 @@ test("matching checks prompts, answers and reuse", () => {
   assert.deepEqual(publishErrors(matching(reused, allowed)), []);
   assert.match(publishErrors(matching([[1, 1]])).join(), /exactly one answer/);
   assert.match(
-    publishErrors(matching(undefined, { options: answers.slice(0, 2) })).join(),
-    /not in the list/,
+    publishErrors(
+      matching(undefined, { matchingRight: answers.slice(0, 2) }),
+    ).join(),
+    /not in the right column/,
   );
   const same = [...answers, { _id: newId(), label: "noun" }];
   assert.match(
-    publishErrors(matching(undefined, { options: same })).join(),
-    /answers are the same/,
+    publishErrors(matching(undefined, { matchingRight: same })).join(),
+    /answers on the right are the same/,
   );
   assert.match(
-    publishErrors(matching([[1, 1]], { prompts: prompts.slice(0, 1) })).join(),
-    /at least 2 prompts/,
+    publishErrors(
+      matching([[1, 1]], { matchingLeft: left.slice(0, 1) }),
+    ).join(),
+    /at least 2 items/,
   );
 });
 
@@ -178,7 +182,7 @@ test("matching marks each correct pair", () => {
     scoring: { partialCredit: "proportional", negativeMarksPerWrong: 0.5 },
   };
   assert.equal(mark(twoRight, penalty), 1.5);
-  assert.equal(mark([[1, 1]], penalty), 1); // Empty prompts lose nothing.
+  assert.equal(mark([[1, 1]], penalty), 1); // Empty items lose nothing.
   assert.equal(mark([[1, 2]], penalty), 0); // Never below 0.
 });
 
@@ -238,6 +242,17 @@ test("the attempt and the answer store the new shapes", async () => {
     orderedLineIds: pick(lines, [2, 4, 1, 3]),
   });
   await response.validate();
-  assert.ok(response.matchValues[0].optionId.equals(answers[0]._id));
+  assert.ok(response.matchValues[0].rightId.equals(answers[0]._id));
   assert.equal(response.orderedLineIds.length, 4);
+});
+
+test("half a pair is refused, and the pairs are in the hidden key", async () => {
+  const half = matching(undefined, {
+    answerKey: { correctPairs: [{ leftId: left[0]._id }] },
+  });
+  await assert.rejects(half.validate(), /rightId/);
+  const { schema } = models.QuestionModel;
+  assert.ok(schema.path("answerKey").schema.path("correctPairs"));
+  assert.equal(schema.path("answerKey").options.select, false);
+  assert.equal(schema.path("correctPairs"), undefined);
 });

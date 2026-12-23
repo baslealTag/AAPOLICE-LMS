@@ -7,6 +7,8 @@ const {
   allocationErrors,
   allocationWarnings,
   buildAttemptItems,
+  attemptSections,
+  sectionMarks,
 } = require("../services/Assessment/examBuilder");
 
 const tenantId = new mongoose.Types.ObjectId();
@@ -155,7 +157,12 @@ test("options are mixed only when the exam and the question allow it", () => {
 });
 
 test("a matching question is always mixed, an ordering one starts wrong", () => {
-  const matching = question({ type: "matching" });
+  const column = times(4, (i) => ({ label: `Answer ${i}` }));
+  const matching = question({
+    type: "matching",
+    options: [],
+    matchingRight: column,
+  });
   const lines = times(4, (i) => ({ _id: newId(), label: `Line ${i}` }));
   const right = lines.map(({ _id }) => _id);
   const ordering = question({
@@ -280,4 +287,103 @@ test("questions and pools have the same difficulty levels", () => {
     items.path("pool.difficulty").enumValues,
     models.QuestionModel.schema.path("difficulty").enumValues,
   );
+});
+
+// Part 1: 3 of 9 true or false, Part 2: 2 of 6 choice and an essay.
+const sectionExam = (fields) => {
+  const part1 = {
+    _id: newId(),
+    title: { en: "Part 1" },
+    types: ["true_false"],
+  };
+  const part2 = {
+    _id: newId(),
+    title: { en: "Part 2" },
+    instructions: { en: "Choose the best answer." },
+    types: ["single_choice", "essay"],
+  };
+  const easy = (type) => question({ type, difficulty: "easy" });
+  const trueFalse = times(9, () => easy("true_false"));
+  const choice = times(6, () => easy("single_choice"));
+  const essay = question({ type: "essay", gradingMode: "manual" });
+  const items = [
+    // Listed out of order on purpose: the list of sections decides.
+    { ...row("easy", 2, 5, choice), sectionId: part2._id },
+    {
+      ...fixed(essay, { marks: 14, gradingMode: "manual" }),
+      sectionId: part2._id,
+    },
+    { ...row("easy", 3, 2, trueFalse), sectionId: part1._id },
+  ];
+  const questions = [...trueFalse, ...choice, essay];
+  const version = exam(items, {
+    sections: [part1, part2],
+    shuffleItems: "yes",
+    ...fields,
+  });
+  return { version, questions, items, part1, part2, essay };
+};
+
+test("each section keeps its own questions, order and marks", async () => {
+  const { version, questions, part1, part2 } = sectionExam();
+  await version.validate();
+  assert.deepEqual(allocationErrors(version, questions), []);
+  assert.equal(sectionMarks(version, part1._id), 6);
+  assert.equal(sectionMarks(version, part2._id), 24);
+
+  const type = new Map(questions.map((q) => [String(q._id), q.type]));
+  const essayPlaces = new Set();
+  for (const items of times(100, () => buildAttemptItems(version, questions))) {
+    const types = drawnIds(items).map((id) => type.get(id));
+    assert.deepEqual(
+      types.slice(0, 3),
+      times(3, () => "true_false"),
+    );
+    assert.deepEqual([...types.slice(3)].sort(), [
+      "essay",
+      "single_choice",
+      "single_choice",
+    ]);
+    essayPlaces.add(types.indexOf("essay"));
+    const shown = attemptSections(version, [...items].reverse());
+    assert.deepEqual(
+      shown.map(({ title, marks }) => [title.en, marks]),
+      [
+        ["Part 1", 6],
+        ["Part 2", 24],
+      ],
+    );
+    assert.equal(shown[1].instructions.en, "Choose the best answer.");
+    assert.deepEqual(
+      shown.flatMap((section) => section.items),
+      items,
+    );
+  }
+  assert.equal(essayPlaces.size, 3); // Mixed inside its section.
+});
+
+test("an exam without sections is shown as one list", () => {
+  const { version, questions } = poolExam();
+  const items = buildAttemptItems(version, questions);
+  assert.deepEqual(attemptSections(version, items), [{ marks: 30, items }]);
+});
+
+test("publishing refuses sections that cannot work", () => {
+  const { items, questions, part1, part2 } = sectionExam();
+  const errorsOf = (changed, sections) =>
+    allocationErrors(exam(changed, { sections }), questions).join();
+  const both = [part1, part2];
+  const moved = (index, sectionId) =>
+    items.map((item, i) => (i === index ? { ...item, sectionId } : item));
+
+  assert.equal(errorsOf(items, both), "");
+  assert.match(errorsOf(moved(0, undefined), both), /every item in a section/);
+  assert.match(errorsOf(moved(0, newId()), both), /does not exist/);
+  assert.match(errorsOf(items, []), /does not exist/);
+  assert.match(errorsOf(moved(1, part1._id), both), /Part 1: a question has/);
+  assert.match(errorsOf(moved(0, part1._id), both), /Part 1, easy: a question/);
+  const empty = { _id: newId(), title: { en: "Part 3" } };
+  assert.match(errorsOf(items, [...both, empty]), /Part 3: add at least one/);
+  const untitled = { ...part1, title: undefined };
+  assert.match(errorsOf(items, [untitled, part2]), /section a title/);
 });

@@ -66,6 +66,10 @@ ExaminationModel, and QuizModel collections are not planned initially.
 
 ## Question banks and extensible types
 
+Each teacher has a private question bank for their own questions, and can share
+it later. The steps from writing a question to examining one class are in
+[batch 8B](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md#from-question-to-one-class).
+
 QuestionBankModel groups reusable questions with tenant and permitted teaching
 scope. QuestionModel stores versioned question content and its `type`. Supported initial capabilities include:
 
@@ -78,7 +82,7 @@ scope. QuestionModel stores versioned question content and its `type`. Supported
 | Description / essay | Extended written response and instructor grading/feedback; distinguish an answerable essay from an instruction-only description block |
 | Numerical answer | One number, right within a tolerance; the unit is only shown; automatic scoring |
 | File submission | Uploaded files within the question's limits on type, number and size; instructor marks them |
-| Matching | One answer for each prompt; automatic scoring by correct pairs |
+| Matching | One answer for each item on the left; automatic scoring by correct pairs |
 | Ordering lines or paragraphs | Lines moved into order, or one option such as 2, 4, 1, 3; automatic scoring |
 | Workout / problem solving | Written solution, structured work, or file attachments; instructor review and optional rubric |
 | Other instructor-defined format | Validated configuration for a supported response renderer, initially allowing manual grading; specialized automatic grading needs an approved adapter |
@@ -131,7 +135,8 @@ the submitted content, handle retries safely, and avoid duplicate attempts.
 
 An exam can give everyone the same questions in a different order, or draw
 questions from pools by difficulty. Each student gets the same number of
-questions and marks from each difficulty. See the
+questions and marks from each difficulty. An exam can have sections, each with
+its own instructions, question types and allocation. See the
 [plan](../designs/EXAM_RANDOMIZATION.md).
 
 ### Paper and hybrid assessments

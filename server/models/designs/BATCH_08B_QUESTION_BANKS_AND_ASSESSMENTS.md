@@ -38,6 +38,29 @@ Requirements: [EL-001](../tasks/ELEARNING_AND_ONLINE_ASSESSMENT.md).
 
 One engine for all activity kinds: no AssignmentModel, QuizModel or ExamModel.
 
+## From question to one class
+
+| Step | Who | Model |
+| --- | --- | --- |
+| Open the course and its classes | Department | CourseOfferingModel, StudentClassGroupModel |
+| Enroll the students | Department | StudentCourseRegistrationModel |
+| Give the teacher the course and class | Department | TeachingAssignmentModel |
+| Set the grade plan, such as midterm 30% | Teacher | AssessmentSchemeVersionModel |
+| Write questions in the private bank, or use a shared one | Teacher | QuestionBankModel, QuestionModel |
+| Create the exam and link it to the 30% | Teacher | AssessmentModel |
+| Add sections, questions, marks, date and rules | Teacher | AssessmentVersionModel |
+| Choose the class: `audience.classGroupIds` | Teacher | AssessmentVersionModel |
+| Approve, when needed | Approver | WorkflowInstanceModel, WorkflowTaskModel |
+| Publish | Teacher | AssessmentVersionModel |
+| Give the exam to each student of the class | System | StudentAssessmentAssignmentModel |
+| Start and answer | Student | AssessmentAttemptModel, StudentAssessmentResponseModel |
+| Mark | System and teacher | AssessmentGradingRecordModel |
+| Total of the exam, then the course grade | System | AssessmentResultModel, CourseResultModel |
+
+An empty `classGroupIds` means every student of the course. Two classes with
+the same exam are two entries in the list. Two classes with different exams need
+one AssessmentModel each.
+
 ## Private data rule
 
 Answer keys, accepted blank answers, rubrics and explanations use
@@ -91,9 +114,9 @@ Each document is one revision. familyId groups the revisions of one question.
 | stemFilePaths          | Images or attachments, default []                                          |
 | options                | Embedded with automatic \_id: label (required text), filePath, sequence |
 | blanks                 | Embedded with automatic \_id: label (text)                                 |
-| lines / prompts        | Embedded with automatic \_id: label (required text), filePath             |
+| lines / matchingLeft / matchingRight | Embedded with automatic \_id: label (required text), filePath |
 | configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, unit, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes. Limits are whole numbers; maximums are 1 or more, empty for no limit |
-| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), numericalAnswer (value, tolerance), matches[] (promptId, optionId), acceptedOrders[] (lineIds) |
+| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), numericalAnswer (value, tolerance), correctPairs[] (leftId, rightId), acceptedOrders[] (lineIds) |
 | referenceAnswer        | select:false singleton for the examiner only: text, keyPoints[]           |
 | rubric                 | select:false embedded: \_id, criterion (text), maxMarks, levels[] (label, marks, description) |
 | explanation            | select:false worked solution text                          |
@@ -165,6 +188,7 @@ tenant/schemeComponentId.
 | version / previousVersionId | Revision identity                                                            |
 | deliveryMode       | online / paper / hybrid, default online; see [the paper plan](PAPER_ASSESSMENTS.md)    |
 | instructions / instructionFilePaths | multilingualOptional and uploads                                     |
+| sections           | Embedded with automatic \_id, default []: title, instructions, types (question types it accepts); shown in list order |
 | items              | Embedded with automatic \_id (the slot id), see below                                 |
 | totalMarks / passingMarks | Set by the teacher, items must add up to it / optional                         |
 | shuffleItems / shuffleOptions | yes / no                                                                    |
@@ -179,7 +203,7 @@ tenant/schemeComponentId.
 | status             | draft / pending_approval / published / superseded / withdrawn, default draft          |
 | publishedAt / publishedBy | Date and UserModel                                                             |
 
-items[]: sequence, kind (question / pool / task), answerMethod (system /
+items[]: sequence, sectionId, kind (question / pool / task), answerMethod (system /
 paper, only for a hybrid assessment), questionId (exact
 revision, for question), pool singleton (bankId, tags, difficulty, types,
 drawCount, source bank / picked, questionIds, one per difficulty; see [the plan](EXAM_RANDOMIZATION.md)), taskPrompt (multilingualRequired, for a text/file
@@ -222,8 +246,8 @@ tenant/studentCourseRegistration.
 
 ## Decisions needed before writing schemas
 
-1. Question banks: department-owned with explicit access (proposed) or
-   instructor-private by default?
+1. Question banks: **decided 2026-12-23.** A teacher's own questions go in
+   their private bank, which they can share later. Departments also have banks.
 2. Attempt selection and late-penalty defaults.
 3. Late enrollment and drop rules above.
 4. Which assessments need publication approval (proposed: examinations only)?

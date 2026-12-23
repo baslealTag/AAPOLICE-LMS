@@ -4,7 +4,9 @@ const {
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
 
-// A department-owned collection of reusable questions.
+// A collection of reusable questions inside a department. Each teacher also has
+// a private one for their own questions, with the code private_<userPositionId>,
+// themselves as the only owner and shareWithUnit = no. The server creates it.
 const questionBankSchema = new mongoose.Schema(
   {
     tenantId: {
