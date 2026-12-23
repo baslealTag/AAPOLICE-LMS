@@ -23,6 +23,13 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
     },
+    // paper: the answer is on the answer sheet, so the fields below are empty.
+    // That does not mean "left blank", and automatic marking must skip it.
+    answerSource: {
+      type: String,
+      enum: ["student", "paper"],
+      default: "student",
+    },
     selectedOptionIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     booleanValue: Boolean,
     textValue: { type: String, trim: true },

@@ -17,3 +17,7 @@ There is none. An answer with `gradingMode: "manual"` and no current record is w
 | AssessmentGradingRecord | one answer |
 | AssessmentResult | one attempt |
 | CourseResult | the whole course |
+
+## 4. `gradedBy` and `enteredBy`
+
+For a paper exam, the teacher marks the sheet and a secretary may type the marks. `gradedBy` is the teacher and `enteredBy` is the secretary. Leave `enteredBy` empty when the same person did both.

@@ -21,3 +21,13 @@ An excused student should not get 0. The course calculation must leave the asses
 ## 5. The due-date index covers only personal deadlines
 
 It is on `overrides.dueAt`. Normal deadlines are on the version, so a list ordered by deadline has to combine both.
+
+## 6. `absent`, `excused` and 0
+
+| Case | What it means |
+| --- | --- |
+| `absent` | The student did not come, and nobody has decided yet |
+| `excused` | Staff decided that the assessment does not count for this student |
+| 0 marks | A mark, with an attempt and a grading record |
+
+For a makeup exam, set the status back to `assigned` and put the new date in `overrides`. To give 0, create the attempt and enter 0 as the mark.

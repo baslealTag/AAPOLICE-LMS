@@ -30,7 +30,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `classGroupId` | id of [StudentClassGroupModel](../StudentClassGroup/README.md) |  |  | The class, copied for searching. |
 | `overrides` | object, see below |  |  | Personal rules that replace the version's. |
 | `attemptsUsed` | number |  | `0` | Attempts started. Counted by the system. |
-| `status` | `assigned` \| `excused` \| `revoked` \| `completed` |  | `assigned` | See Lifecycle. |
+| `status` | `assigned` \| `excused` \| `absent` \| `revoked` \| `completed` |  | `assigned` | See Lifecycle. |
 | `current` | `yes` \| `no` |  | `yes` | `no` when replaced by an assignment to a newer version. |
 | `assignedAt` | date |  |  | When it was given. |
 | `assignedBy` | id of [UserModel](../User/README.md) |  |  | Who gave it. May be empty when the system did. |
@@ -58,6 +58,7 @@ Personal rules that replace the version's. Missing when there are none.
 | `assigned` | Must be done |
 | `completed` | Done |
 | `excused` | Does not have to do it |
+| `absent` | Did not come. Staff must still decide what happens |
 | `revoked` | Taken away, for example after dropping the course |
 
 ## Indexes and uniqueness
@@ -99,9 +100,11 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - The registration must be `enrolled` when it is given.
+- An `absent` student has no attempt and no mark. The course grade must wait until staff excuse them, give 0, or set a new date.
 - A student who joins late should get the assessments that are still open.
 
 ## See also
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
+- [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)

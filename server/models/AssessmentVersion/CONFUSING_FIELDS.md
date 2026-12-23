@@ -32,3 +32,15 @@ The real attempts are AssessmentAttempt records.
 ## 6. The access code cannot be read back
 
 Only a hash is stored. If the code is forgotten, set a new one.
+
+## 7. How do I set up a paper exam?
+
+Set `deliveryMode: "paper"`. To enter one mark for the whole paper, add one `task` item. For a mark per section, add one `task` item per section. For a mark per question, add the questions. Every item needs `gradingMode: "manual"`, because the system cannot read the answers.
+
+`timing.availableFrom` is then the time the exam starts. The online timer and `autoSubmitOnExpiry` do nothing.
+
+## 8. `deliveryMode` appears twice
+
+The one on the version is for the whole assessment. The one inside `items[]` is used only when the version says `hybrid`. For example, multiple-choice items are `online` and essay items are `paper`. For `online` and `paper` assessments, leave it empty on the items.
+
+In a `hybrid` assessment, `timeLimitMinutes` covers only the online part. The invigilator collects the answer sheets.

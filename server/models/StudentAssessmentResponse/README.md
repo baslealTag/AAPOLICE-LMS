@@ -25,6 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Question answered. Empty for a task. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
+| `answerSource` | `student` \| `paper` |  | `student` | `paper` = the answer is on the answer sheet, so the answer fields are empty. |
 | `selectedOptionIds[]` | list of: id (no `ref`) |  |  | Chosen items of the question's `options[]`. |
 | `booleanValue` | true/false |  |  | Answer to true/false. |
 | `textValue` | text |  |  | Written answer. |
@@ -93,6 +94,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Accept changes only while the attempt is `in_progress` and before its `deadlineAt`.
+- The student cannot save an answer to an item on paper. In a `hybrid` exam the screen only says "Answer on your answer sheet".
+- Automatic marking must skip `answerSource: "paper"`. Otherwise every answer on paper would get 0.
 - Fill only the field that suits the question's `responseShape`.
 
 ## Known gaps in the current code
@@ -104,3 +107,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)
 - [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)
+- [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)

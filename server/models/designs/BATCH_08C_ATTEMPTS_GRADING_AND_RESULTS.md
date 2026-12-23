@@ -41,6 +41,7 @@ course results are written only by instructors and the system.
 | assignmentId              | StudentAssessmentAssignmentModel                                                 |
 | assessmentId / assessmentVersionId | Activity and exact version                                              |
 | studentId / studentCourseRegistrationId | Copied from the assignment                                 |
+| deliveryMode / paper      | online / paper / hybrid; scriptNumber and scanFilePaths for [paper exams](PAPER_ASSESSMENTS.md) |
 | attemptNumber             | 1, 2, ...                                                                        |
 | items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks |
 | effectiveRules            | Singleton: dueAt, timeLimitMinutes, extraMinutes, latePenalty settings, copied from version + overrides |
@@ -72,6 +73,7 @@ tenant/status/deadlineAt (expiry job).
 | attemptId / slotId   | Attempt and item slot                                                    |
 | questionId           | Exact question revision answered (empty for task items)                  |
 | studentId            | Copied                                                                   |
+| answerSource         | student / paper, default student; paper means the answer is on the sheet |
 | selectedOptionIds    | ObjectId[] of option \_ids, default []                                    |
 | booleanValue         | For true/false                                                           |
 | textValue            | Short answer, essay, workout or task text                                |
@@ -99,6 +101,7 @@ Indexes: unique tenant/attempt/slotId; tenant/questionId (item analysis).
 | method             | automatic / manual                                                             |
 | graderAdapter      | Singleton for automatic: code and version of the adapter used                  |
 | gradedBy / teachingAssignmentId | UserModel and the TeachingAssignment with grade permission (manual) |
+| enteredBy          | UserModel who typed the mark, when not gradedBy                                |
 | rubricScores       | Embedded (no \_id): criterionId, levelLabel, marks                             |
 | awardedMarks / maximumMarks | Marks, never above maximum                                            |
 | feedback           | multilingualOptional text                                                      |

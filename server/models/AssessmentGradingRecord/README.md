@@ -30,6 +30,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `method` | `automatic` \| `manual` |  |  | Marked by the system or a person. |
 | `graderAdapter` | object, see below |  |  | Which program marked it. |
 | `gradedBy` | id of [UserModel](../User/README.md) |  |  | Person who marked it. |
+| `enteredBy` | id of [UserModel](../User/README.md) |  |  | Who typed the mark, when it was not `gradedBy`. Used for paper exams. |
 | `teachingAssignmentId` | id of [TeachingAssignmentModel](../TeachingAssignment/README.md) |  |  | Assignment that allowed them to mark. |
 | `rubricScores[]` | list of objects, see below |  |  | Marks for each criterion, when a marking guide is used. |
 | `awardedMarks` | number |  |  | Marks given. |
@@ -83,6 +84,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `responseId` | [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) |
 | `attemptId` | [AssessmentAttemptModel](../AssessmentAttempt/README.md) |
 | `gradedBy` | [UserModel](../User/README.md) |
+| `enteredBy` | [UserModel](../User/README.md) |
 | `teachingAssignmentId` | [TeachingAssignmentModel](../TeachingAssignment/README.md) |
 
 **Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `rubricScores[].criterionId`.
@@ -100,3 +102,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)
+- [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)

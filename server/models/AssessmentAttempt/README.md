@@ -29,6 +29,8 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | Their course registration. |
 | `attemptNumber` | number |  | `1` | 1, 2, 3 … |
+| `deliveryMode` | `online` \| `paper` \| `hybrid` |  | `online` | Copied from the version. |
+| `paper` | object, see below |  |  | Details of the answer sheet. Only for `paper` and `hybrid`. |
 | `items[]` | list of objects, see below |  |  | The paper this student got, fixed at the start. |
 | `effectiveRules` | object, see below |  |  | Rules for this attempt: the version's plus the student's own. |
 | `startedAt` | date |  |  | Start, by the server's clock. |
@@ -41,6 +43,15 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `clientAudit` | object, see below |  |  | Technical details, for investigating problems. |
 | `voidedReason` | Amharic + English text |  |  | Why it was made invalid. |
 | `voidedBy` | id of [UserModel](../User/README.md) |  |  | Who made it invalid. |
+
+### `paper`
+
+Details of the answer sheet. Missing for online attempts.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `scriptNumber` | text |  |  | Number on the answer sheet, if the university uses one. |
+| `scanFilePaths[]` | list of: text |  |  | Paths of private scans of the whole answer sheet. |
 
 ### `items[]`
 
@@ -134,6 +145,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Use the server's clock. Coming back after losing the connection does not restart the time.
+- A `paper` attempt is created by staff for each student who came, with `status: "submitted"`. Never create one for an absent student.
+- A `hybrid` attempt is started by the student. When it is submitted, add an empty response with `answerSource: "paper"` for each item on paper. If a student did only the paper part, staff create the attempt.
 - Draw random questions once, at the start.
 - Lock the answers in the same transaction as the submission.
 
@@ -142,3 +155,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08c attempts grading and results](../designs/BATCH_08C_ATTEMPTS_GRADING_AND_RESULTS.md)
 - [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)
+- [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)

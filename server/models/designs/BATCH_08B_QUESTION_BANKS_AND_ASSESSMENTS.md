@@ -157,6 +157,7 @@ tenant/schemeComponentId.
 | ------------------ | ------------------------------------------------------------------------------------- |
 | tenantId / assessmentId | Owner and activity                                                               |
 | version / previousVersionId | Revision identity                                                            |
+| deliveryMode       | online / paper / hybrid, default online; see [the paper plan](PAPER_ASSESSMENTS.md)    |
 | instructions / instructionFilePaths | multilingualOptional and uploads                                     |
 | items              | Embedded with automatic \_id (the slot id), see below                                 |
 | totalMarks / passingMarks | System-calculated from items / optional                                       |
@@ -172,7 +173,8 @@ tenant/schemeComponentId.
 | status             | draft / pending_approval / published / superseded / withdrawn, default draft          |
 | publishedAt / publishedBy | Date and UserModel                                                             |
 
-items[]: sequence, kind (question / pool / task), questionId (exact
+items[]: sequence, kind (question / pool / task), deliveryMode (online /
+paper, only for a hybrid assessment), questionId (exact
 revision, for question), pool singleton (bankId, tags, difficulty, drawCount,
 for random selection), taskPrompt (multilingualRequired, for a text/file
 assignment with no bank question), taskResponseShape (text / files /
@@ -196,7 +198,7 @@ tenant/"timing.availableFrom"/status.
 | courseOfferingId / classGroupId | Copied for indexing                                                |
 | overrides                 | Singleton (no \_id): availableFrom, availableUntil, dueAt, extraMinutes, maximumAttempts, reason, approvedBy, approvedAt |
 | attemptsUsed              | System counter                                                           |
-| status                    | assigned / excused / revoked / completed, default assigned               |
+| status                    | assigned / excused / absent / revoked / completed, default assigned               |
 | current                   | yes / no; no when replaced by an assignment to a newer version            |
 | assignedAt / assignedBy   | Date and UserModel (or system on publication)                            |
 | revokedReason             | multilingualOptional                                                     |

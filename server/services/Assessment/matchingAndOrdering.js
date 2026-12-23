@@ -179,6 +179,9 @@ const SCORES = {
 const markAnswer = (question, response, maximumMarks) => {
   const score = SCORES[question.type];
   if (!score) throw new Error(`No marking here for type ${question.type}`);
+  if (response?.answerSource === "paper") {
+    throw new Error("An answer on paper is marked by a person");
+  }
   const key = requireAnswerKey(question);
   const { fraction, wrong } = score(question, key, response || {});
   const { partialCredit, negativeMarksPerWrong } = question.scoring;

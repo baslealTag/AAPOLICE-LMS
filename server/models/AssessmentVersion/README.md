@@ -28,6 +28,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `assessmentId` | id of [AssessmentModel](../Assessment/README.md) |  |  | The assessment. |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [AssessmentVersionModel](../AssessmentVersion/README.md) |  |  | The version it replaces. |
+| `deliveryMode` | `online` \| `paper` \| `hybrid` |  | `online` | `online` = taken on screen. `paper` = written by hand, and staff enter the marks. `hybrid` = some items online and some on paper. |
 | `instructions` | Amharic + English text |  |  | Text shown before starting. |
 | `instructionFilePaths[]` | list of: text |  |  | Files shown with the instructions. |
 | `items[]` | list of objects, see below |  |  | The places on the paper. |
@@ -57,6 +58,7 @@ The places on the paper. Each has an `_id`, called the **slot id**, that attempt
 | --- | --- | --- | --- | --- |
 | `sequence` | number |  |  | Order. |
 | `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
+| `deliveryMode` | `online` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
 | `pool` | object, see below |  |  | Where to draw random questions from, for `pool`. |
 | `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
@@ -188,9 +190,13 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - `totalMarks` must be calculated, counting pool marks times `drawCount`.
 - The bank must contain enough questions for each pool.
+- For `paper` and `hybrid`, run `paperPublishErrors` from [services/Assessment/paperAssessment.js](../../services/Assessment/paperAssessment.js) before publishing. For items on paper it refuses random questions and automatic marking. A full `paper` assessment also refuses mixing and late submission. A `hybrid` one needs both kinds of item.
+- In a `hybrid` assessment, `shuffleItems` mixes only the online items, because the paper is already printed.
+- Students must not open or start a `paper` assessment online.
 - `availableFrom` ≤ `dueAt` ≤ `availableUntil`.
 
 ## See also
 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
+- [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)
