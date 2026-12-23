@@ -1,11 +1,11 @@
 # QuestionBankModel
 
-A collection of reusable questions belonging to a department, with rules about who may use it.
+A collection of reusable questions belonging to a department, with rules about who may use it. Each teacher also has a private one for their own questions.
 
 ## Who uses it and when
 
 - **A department** owns it.
-- **Instructors** with access add questions and use them in assessments.
+- **Instructors** with access add questions and use them in assessments. Their own new questions go in their private bank.
 
 ## Example
 
@@ -14,6 +14,13 @@ A collection of reusable questions belonging to a department, with rules about w
   courseIds: [math201], access: [ { userPositionId: hanaLecturer, role: "owner" } ], shareWithUnit: "yes", status: "active" }
 ```
 Questions point to it with `bankId`.
+
+A teacher's private bank:
+
+```js
+{ code: "private_<id of hanaLecturer>", name: { en: "Hana's questions", am: "የሃና ጥያቄዎች" }, ownerUnitId: mathematicsDept,
+  access: [ { userPositionId: hanaLecturer, role: "owner" } ], shareWithUnit: "no", status: "active" }
+```
 
 ## Fields
 
@@ -79,7 +86,10 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
-- Keep at least one `owner`.
+- Keep at least one `owner`. When a teacher leaves, the department names a new owner for their private bank.
+- Create a teacher's private bank when they write their first question. Use the code `private_<userPositionId>`: the unique index on `code` then prevents a second one.
+- A question written while building an exam also goes in the private bank, unless the teacher chooses another bank they can edit.
+- Only people in `access` can open a private bank. Warn the owner before they set `shareWithUnit: "yes"`, because it shows every question in the bank.
 - Students must never reach a bank; it leads to answer keys.
 
 ## See also

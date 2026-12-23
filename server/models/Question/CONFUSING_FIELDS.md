@@ -73,11 +73,13 @@ MongoDB ids count upward in the order they are created. If a teacher types the l
 
 Both show `lines`. In `ordering` the student moves the lines, and the key is `acceptedOrders`. In `ordering_choice` the lines stay still and the student picks one option, so the key is `correctOptionIds`, as in `single_choice`. Partial marks exist only for `ordering`.
 
-## 13. In a matching question, `options` is the right column
+## 13. `matchingLeft`, `matchingRight` and `correctPairs`
 
-`prompts` is the left column: the things that need an answer. `options` holds the answers to pick from. There can be more options than prompts, so the last pair cannot be found by elimination. The pairs themselves are only in the hidden `answerKey.matches`.
+The student sees the two columns and picks a right item for each left item. The right column can have more items than the left, so the last pair cannot be found by elimination. The pairs are only in the hidden `answerKey.correctPairs`. Never put them beside the columns, because a normal query would send them to the student.
 
-## 14. `filePath` in `options`, `lines` and `prompts`
+A matching question does not use `options`.
+
+## 14. `filePath` in `options`, `lines`, `matchingLeft` and `matchingRight`
 
 It is an optional picture, stored as an upload path. Leave it empty for normal text. `label` is still required, so a picture always has some text with it.
 
@@ -118,3 +120,7 @@ Use `numerical` when the whole answer is one number. Use a blank with `numericTo
 ## 19. `file_submission` or `workout`?
 
 In `file_submission` the answer is only files. In `workout` the student can type the solution, upload it, or both.
+
+## 20. `rubric[].levels` and `difficulty`
+
+`difficulty` says how hard the question is. `levels` say how good a student's answer is, with the marks for each step. See the [essay example](README.md#rubriclevels).

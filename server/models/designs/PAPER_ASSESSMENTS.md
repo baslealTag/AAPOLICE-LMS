@@ -13,7 +13,7 @@ Students write the exam on paper, and staff type the marks into the LMS. The mar
 5. Staff type the marks. An empty box means "not marked yet", never 0.
 6. The teacher checks the list and makes the results final. Students see them on the release date.
 
-**Example.** A final exam has section A (20 marks) and section B (30 marks), so it has two `task` items. Hana gets 16 and 24. Her result is 40 of 50, or 80%. If the exam is worth 50% of the course, it adds 40 points to her course total.
+**Example.** A final exam has section A (20 marks) and section B (30 marks), so it has two `task` items, one in each of its `sections`. Hana gets 16 and 24. Her result is 40 of 50, or 80%. If the exam is worth 50% of the course, it adds 40 points to her course total.
 
 ## Hybrid exams
 

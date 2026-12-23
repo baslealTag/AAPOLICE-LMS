@@ -51,12 +51,12 @@ Answers to gaps.
 
 ### `matchValues[]`
 
-Answers to a matching question. Prompts without an answer are left out.
+Answers to a matching question. Left items without an answer are left out.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `promptId` | id (no `ref`) |  |  | An item in the question's `prompts[]`. |
-| `optionId` | id (no `ref`) |  |  | The answer picked, an item in the question's `options[]`. |
+| `leftId` | id (no `ref`) |  |  | An item in the question's `matchingLeft[]`. |
+| `rightId` | id (no `ref`) |  |  | The answer picked, an item in the question's `matchingRight[]`. |
 
 ## Lifecycle
 
@@ -82,7 +82,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `questionId` | [QuestionModel](../Question/README.md) |
 | `studentId` | [StudentModel](../Student/README.md) |
 
-**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `selectedOptionIds[]`, `blankValues[].blankId`, `matchValues[].promptId`, `matchValues[].optionId`, `orderedLineIds[]`.
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `slotId`, `selectedOptionIds[]`, `blankValues[].blankId`, `matchValues[].leftId`, `matchValues[].rightId`, `orderedLineIds[]`.
 
 **Pointed to by**
 

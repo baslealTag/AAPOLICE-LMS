@@ -24,7 +24,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
+| `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. A teacher's own questions go in their private bank. |
 | `familyId` | id of [QuestionModel](../Question/README.md) |  |  | Groups the versions of one question. Every version stores the first version's `_id`; the first version stores its own. The controller must set it. See [CONFUSING_FIELDS.md](CONFUSING_FIELDS.md). |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
@@ -33,10 +33,11 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `answerMethod` | `system` \| `paper` |  | `system` | Where the student answers: on screen, or by hand on an answer sheet. The teacher's default, which a hybrid assessment can change for each item. |
 | `stem` | text | yes |  | The question text the student reads, without the answer choices. |
 | `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
-| `options[]` | list of objects, see below |  |  | Choices, for choice questions. For `matching`, the answers in the right column. |
+| `options[]` | list of objects, see below |  |  | Choices, for choice questions. |
 | `blanks[]` | list of objects, see below |  |  | Gaps, for fill-in questions. |
 | `lines[]` | list of objects, see below |  |  | Lines or paragraphs to put in order, for `ordering` and `ordering_choice`. |
-| `prompts[]` | list of objects, see below |  |  | Left column, for `matching`. |
+| `matchingLeft[]` | list of objects, see below |  |  | Left column, for `matching`. |
+| `matchingRight[]` | list of objects, see below |  |  | Right column, for `matching`. It can have extra items. |
 | `configuration` | object, see below |  |  | Settings for the question type. |
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
 | `referenceAnswer` | object, see below (hidden from queries by default) |  |  | A model answer for the examiner. **Never** sent to a student. |
@@ -64,7 +65,7 @@ The list and its rules are code, in [utils/questionTypes.js](../../utils/questio
 | `true_false` | system |  | `correctBoolean` | `booleanValue` |
 | `fill_blank` | system or person | `blanks` | `blankAnswers` | `blankValues` |
 | `numerical` | system | the unit, from `configuration.unit` | `numericalAnswer` | `numericValue` |
-| `matching` | system | `prompts` on the left, `options` on the right | `matches` | `matchValues` |
+| `matching` | system | `matchingLeft` and `matchingRight` | `correctPairs` | `matchValues` |
 | `ordering` | system | `lines` | `acceptedOrders` | `orderedLineIds` |
 | `ordering_choice` | system | `lines`, and `options` with a `sequence` | `correctOptionIds` | `selectedOptionIds` |
 | `short_answer` | person |  | none | `textValue` |
@@ -86,7 +87,7 @@ Leave the fields a type does not use empty. For the types that a person marks, `
 | `true_false` | The value is the same | none |
 | `numerical` | The number is within `value` ± `tolerance` | none |
 | `fill_blank` | Every blank has an accepted value | right blanks ÷ all blanks |
-| `matching` | Every prompt has its answer | right pairs ÷ prompts |
+| `matching` | Every left item has its right item | right pairs ÷ left items |
 | `ordering` | The lines are in an accepted order | right neighbours ÷ (lines − 1) |
 
 - No answer earns 0 and is not a wrong answer. `negativeMarksPerWrong` takes marks off for each wrong answer, but not for `ordering`.
@@ -107,9 +108,9 @@ A `matching` question, where the student picks a word type for each word:
 
 ```js
 { type: "matching", questionLang: "en", stem: "Match each word with its type.",
-  prompts: [ { _id: "P1", label: "run" }, { _id: "P2", label: "table" } ],
-  options: [ { _id: "O1", label: "adverb" }, { _id: "O2", label: "noun" }, { _id: "O3", label: "verb" } ],
-  answerKey: { matches: [ { promptId: "P1", optionId: "O3" }, { promptId: "P2", optionId: "O2" } ] },
+  matchingLeft: [ { _id: "L1", label: "run" }, { _id: "L2", label: "table" } ],
+  matchingRight: [ { _id: "R1", label: "adverb" }, { _id: "R2", label: "noun" }, { _id: "R3", label: "verb" } ],
+  answerKey: { correctPairs: [ { leftId: "L1", rightId: "R3" }, { leftId: "L2", rightId: "R2" } ] },
   scoring: { partialCredit: "proportional" }, gradingMode: "automatic" }
 ```
 
@@ -124,7 +125,7 @@ An `ordering_choice` question. For `ordering`, leave out `options` and set `answ
 
 ### `options[]`
 
-Choices, for choice questions, and the answers of a `matching` question. Each has an `_id` that answers and the key store.
+Choices, for choice questions. Each has an `_id` that answers and the key store.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
@@ -149,13 +150,13 @@ Lines or paragraphs to put in order. Each has an `_id`. A label can hold several
 | `label` | text | yes |  | The line or paragraph. |
 | `filePath` | text |  |  | Optional picture. |
 
-### `prompts[]`
+### `matchingLeft[]` and `matchingRight[]`
 
-Left column of a `matching` question. Each has an `_id`.
+The two columns of a `matching` question. Each item has an `_id`. The labels are plain text in the question's `questionLang`.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `label` | text | yes |  | What needs an answer. |
+| `label` | text | yes |  | Text of the item. |
 | `filePath` | text |  |  | Optional picture. |
 
 ### `configuration`
@@ -167,7 +168,7 @@ Settings for the question type. Fill in only those that apply. An empty maximum 
 | `minSelections` | whole number, 0 or more |  |  | Fewest choices a student must pick. |
 | `maxSelections` | whole number, 1 or more |  |  | Most choices allowed. |
 | `shuffleOptions` | `yes` \| `no` |  | `yes` | Whether the choices **may** be mixed. The assessment must also say `yes`. Use `no` for a question with "All of the above". |
-| `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
+| `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one right item may be used several times. |
 | `unit` | text |  |  | For `numerical`: the unit shown beside the answer box, such as "kg". It is not compared. |
 | `maxWords` | whole number, 1 or more |  |  | Longest written answer. |
 | `allowedMimeTypes[]` | list of: text |  |  | File types accepted, such as `application/pdf` or `image/*`. |
@@ -184,7 +185,7 @@ The correct answers. **Hidden** from normal queries.
 | `correctBoolean` | true/false |  |  | Correct answer to true/false. |
 | `blankAnswers[]` | list of objects, see below |  |  | Accepted answers for each gap. |
 | `numericalAnswer` | object, see below |  |  | For `numerical`: the expected number. |
-| `matches[]` | list of objects, see below |  |  | For `matching`: the right answer for each prompt. |
+| `correctPairs[]` | list of objects, see below |  |  | For `matching`: the right item for each left item. |
 | `acceptedOrders[]` | list of objects, see below |  |  | For `ordering`: every order that is right. |
 
 ### `answerKey.blankAnswers[]`
@@ -207,14 +208,14 @@ The expected number.
 | `value` | number |  |  | The right number. |
 | `tolerance` | number, 0 or more |  | `0` | Allowed difference. 0.1 accepts 2.4 to 2.6 for 2.5. |
 
-### `answerKey.matches[]`
+### `answerKey.correctPairs[]`
 
-The right answer for each prompt.
+The right item for each left item.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `promptId` | id (no `ref`) |  |  | An item in `prompts[]`. |
-| `optionId` | id (no `ref`) |  |  | An item in `options[]`. |
+| `leftId` | id (no `ref`) | yes |  | An item in `matchingLeft[]`. |
+| `rightId` | id (no `ref`) | yes |  | An item in `matchingRight[]`. |
 
 ### `answerKey.acceptedOrders[]`
 
@@ -245,13 +246,38 @@ Marking guide for manual marking. **Hidden** from normal queries. Each criterion
 
 ### `rubric[].levels[]`
 
-Levels of quality.
+The steps of quality for one criterion, from best to weakest. Optional: without levels, the examiner types a mark from 0 to `maxMarks`.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `label` | text |  |  | Name, such as Good. |
+| `label` | text |  |  | Name, such as Good. The teacher writes their own. |
 | `marks` | number |  |  | Marks for this level. |
-| `description` | text |  |  | What it looks like. |
+| `description` | text |  |  | What the work looks like at this level. |
+
+An essay with a reference answer and a rubric:
+
+```js
+{ type: "essay", questionLang: "en", stem: "Explain the causes of soil erosion in Ethiopia.",
+  configuration: { maxWords: 300 }, gradingMode: "manual",
+  referenceAnswer: { text: "Soil erosion is mainly caused by...",
+                     keyPoints: ["Deforestation", "Overgrazing", "Heavy rain on steep land"] },
+  rubric: [
+    { _id: "C1", criterion: "Explains the causes", maxMarks: 6,
+      levels: [ { label: "Excellent", marks: 6, description: "Explains 3 or more causes clearly" },
+                { label: "Good", marks: 4, description: "Explains 2 causes" },
+                { label: "Weak", marks: 2, description: "Names causes but does not explain them" },
+                { label: "None", marks: 0, description: "No correct cause" } ] },
+    { _id: "C2", criterion: "Gives examples", maxMarks: 2 },
+    { _id: "C3", criterion: "Clear writing", maxMarks: 2 } ] }
+```
+
+The examiner picks "Good" for the first criterion and types 2 and 1 for the others, so the essay gets 7 of 10. [AssessmentGradingRecordModel](../AssessmentGradingRecord/README.md) stores it:
+
+```js
+{ method: "manual", awardedMarks: 7, maximumMarks: 10,
+  rubricScores: [ { criterionId: "C1", levelLabel: "Good", marks: 4 },
+                  { criterionId: "C2", marks: 2 }, { criterionId: "C3", marks: 1 } ] }
+```
 
 ### `scoring`
 
@@ -260,7 +286,15 @@ How marks are counted.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `partialCredit` | `none` \| `proportional` |  | `none` | `proportional` gives part of the marks for a partly correct answer. |
-| `negativeMarksPerWrong` | number |  | `0` | Marks taken off for each wrong choice. |
+| `negativeMarksPerWrong` | number |  | `0` | Marks taken off for each wrong answer. It only matters with `proportional`, because a question never goes below 0. |
+
+A `matching` question with 3 pairs, worth 3 marks. The student gets 2 right and 1 wrong:
+
+| `partialCredit` | `negativeMarksPerWrong` | Marks |
+| --- | --- | --- |
+| `none` | any | 0 |
+| `proportional` | 0 | 2 |
+| `proportional` | 0.5 | 1.5 |
 
 ### `learningOutcomes[]`
 
@@ -300,7 +334,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `learningOutcomes[].courseVersionId` | [CourseVersionModel](../CourseVersion/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
 
-**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `options[].sequence[]`, `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `answerKey.matches[].promptId`, `answerKey.matches[].optionId`, `answerKey.acceptedOrders[].lineIds[]`, `learningOutcomes[].learningOutcomeId`.
+**Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `options[].sequence[]`, `answerKey.correctOptionIds[]`, `answerKey.blankAnswers[].blankId`, `answerKey.correctPairs[].leftId`, `answerKey.correctPairs[].rightId`, `answerKey.acceptedOrders[].lineIds[]`, `learningOutcomes[].learningOutcomeId`.
 
 **Pointed to by**
 
@@ -319,7 +353,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Every version of a question keeps the `questionLang` of the first one.
 - An answer on paper is always marked by a person, even for a type that the system marks. Set this on the assessment item, not here.
-- `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
+- `gradingMode`, `options`, `blanks`, `lines`, `matchingLeft`, `matchingRight` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `referenceAnswer` to a student, whatever the visibility settings say.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - The person who writes a question must choose its `difficulty`. Without it, no pool finds the question.

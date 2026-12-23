@@ -62,10 +62,24 @@ Paper and hybrid assessments allow one attempt, because each student gets one pr
 
 There is no field that names the method: it follows from the items. One exam can use both.
 
-## 11. `sequence` and sections
+## 11. Sections, groups and `sequence`
 
-An item whose question has type `description` starts a section. It never moves, and questions mix only between it and the next one. This keeps a reading text with its questions.
+| | `sections[]` | A `description` item |
+| --- | --- | --- |
+| Used for | A part of the exam, such as "Part 1: True or false" | A text inside a part, such as a reading passage |
+| Has a title and marks | Yes | No |
+| Questions leave it when mixed | Never | Never: they mix only between it and the next one |
+
+The order of the exam is the order of `sections[]`, then `sequence` inside each section. A `description` item never moves.
 
 ## 12. `pool.questionIds` is filled by the server
 
 With `source: "bank"`, it is empty in a draft and filled at publishing. A question added to the bank later is not in the exam, so students who start late are treated the same. When you copy a version to correct it, `bank` pools are filled again.
+
+## 13. Why the allocation is set in each section
+
+A row such as "5 easy questions" could draw 4 true or false questions for one student and none for another. With the row inside a section that accepts only `true_false`, every student gets the same number of questions and marks in each part. The row does not need its own `types`: it uses the types of its section.
+
+## 14. Showing an attempt with its sections
+
+The attempt does not store the section, because its `slotId` leads to the item and its `sectionId`. Use `attemptSections(version, attempt.items)` from [examBuilder.js](../../services/Assessment/examBuilder.js). When you copy a version to correct it, keep the `_id` of each section, or change `sectionId` in the items too.

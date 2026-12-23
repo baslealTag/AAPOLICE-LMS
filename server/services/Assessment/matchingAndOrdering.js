@@ -5,7 +5,7 @@
 // Both functions need the answer key, which normal queries leave out:
 // QuestionModel.findById(id).select("+answerKey")
 
-const MIN_PROMPTS = 2;
+const MIN_LEFT = 2;
 const MIN_LINES = 3; // With 2 lines, the mixed order would give the answer away.
 const MAX_LINES = 10;
 const MIN_OPTIONS = 2;
@@ -38,28 +38,28 @@ const requireAnswerKey = (question) => {
 
 const matchingErrors = (question, key) => {
   const errors = [];
-  const promptIds = ids(question.prompts.map(({ _id }) => _id));
-  const optionIds = ids(question.options.map(({ _id }) => _id));
-  const keyPrompts = ids(key.matches.map(({ promptId }) => promptId));
-  const keyOptions = ids(key.matches.map(({ optionId }) => optionId));
+  const leftIds = ids(question.matchingLeft.map(({ _id }) => _id));
+  const rightIds = ids(question.matchingRight.map(({ _id }) => _id));
+  const keyLeft = ids(key.correctPairs.map(({ leftId }) => leftId));
+  const keyRight = ids(key.correctPairs.map(({ rightId }) => rightId));
 
-  if (promptIds.length < MIN_PROMPTS) {
-    errors.push(`Add at least ${MIN_PROMPTS} prompts.`);
+  if (leftIds.length < MIN_LEFT) {
+    errors.push(`Add at least ${MIN_LEFT} items on the left.`);
   }
-  if (!isFullOrder(keyPrompts, promptIds)) {
-    errors.push("Give each prompt exactly one answer.");
+  if (!isFullOrder(keyLeft, leftIds)) {
+    errors.push("Give each item on the left exactly one answer.");
   }
-  if (!keyOptions.every((id) => optionIds.includes(id))) {
-    errors.push("A prompt has an answer that is not in the list of answers.");
+  if (!keyRight.every((id) => rightIds.includes(id))) {
+    errors.push("A pair has an answer that is not in the right column.");
   }
   if (
     question.configuration.allowOptionReuse !== "yes" &&
-    hasRepeats(keyOptions)
+    hasRepeats(keyRight)
   ) {
-    errors.push("Two prompts have the same answer, but reuse is not allowed.");
+    errors.push("Two pairs have the same answer, but reuse is not allowed.");
   }
-  if (hasRepeats(looks(question.options))) {
-    errors.push("Two answers are the same.");
+  if (hasRepeats(looks(question.matchingRight))) {
+    errors.push("Two answers on the right are the same.");
   }
   return errors;
 };
@@ -136,15 +136,14 @@ const correctNeighbours = (answer, accepted) =>
 const matchingScore = (question, key, response) => {
   const chosen = new Map(
     (response.matchValues || [])
-      .filter(({ optionId }) => optionId)
-      .map(({ promptId, optionId }) => [String(promptId), String(optionId)]),
+      .filter(({ rightId }) => rightId)
+      .map(({ leftId, rightId }) => [String(leftId), String(rightId)]),
   );
-  const right = key.matches.filter(
-    ({ promptId, optionId }) =>
-      chosen.get(String(promptId)) === String(optionId),
+  const right = key.correctPairs.filter(
+    ({ leftId, rightId }) => chosen.get(String(leftId)) === String(rightId),
   ).length;
   return {
-    fraction: right / question.prompts.length,
+    fraction: right / question.matchingLeft.length,
     wrong: chosen.size - right,
   };
 };

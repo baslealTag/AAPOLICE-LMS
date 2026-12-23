@@ -31,6 +31,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `deliveryMode` | `online` \| `paper` \| `hybrid` |  | `online` | `online` = taken on screen. `paper` = written by hand, and staff enter the marks. `hybrid` = some items online and some on paper. |
 | `instructions` | Amharic + English text |  |  | Text shown before starting. |
 | `instructionFilePaths[]` | list of: text |  |  | Files shown with the instructions. |
+| `sections[]` | list of objects, see below |  |  | Parts of the exam, such as "Part 1: True or false", in the order of the list. Empty means one list of questions. |
 | `items[]` | list of objects, see below |  |  | The places on the paper. |
 | `totalMarks` | number |  |  | Total of the exam, typed by the teacher. Publishing checks that the items add up to it. |
 | `passingMarks` | number |  |  | Marks needed to pass, if any. |
@@ -50,13 +51,31 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `publishedBy` | id of [UserModel](../User/README.md) |  |  | Who published it. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
 
+### `sections[]`
+
+Optional parts of the exam, shown in the order of the list. Each has an `_id` that items store. Its marks are calculated with `sectionMarks`, not typed.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `title` | Amharic + English text |  |  | Such as "Part 1: True or false". Needed to publish. |
+| `instructions` | Amharic + English text |  |  | What to do in this part. |
+| `types[]` | list of: question types |  |  | The types of question it accepts. Empty means any type. |
+
+```js
+sections: [ { _id: "S1", title: { en: "Part 1: True or false", am: "ክፍል 1፦ እውነት ወይም ሐሰት" },
+              instructions: { en: "Say if each sentence is true or false.", am: "እያንዳንዱ ዓረፍተ ነገር እውነት ወይም ሐሰት መሆኑን ይመልሱ።" },
+              types: ["true_false"] } ],
+items: [ { sequence: 1, sectionId: "S1", kind: "pool", pool: { bankId: math201Bank, difficulty: "easy", drawCount: 4 }, marks: 1 } ]
+```
+
 ### `items[]`
 
 The places on the paper. Each has an `_id`, called the **slot id**, that attempts and answers store.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `sequence` | number |  |  | Order. |
+| `sequence` | number |  |  | Order, inside its section. |
+| `sectionId` | id (no `ref`) |  |  | Its section, an item in `sections[]`. Needed when the assessment has sections. |
 | `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
 | `answerMethod` | `system` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. Copied from the question's `answerMethod`; the teacher may change it. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
@@ -76,7 +95,7 @@ One row of the allocation, such as "5 easy questions, 2 marks each". Each studen
 | `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
 | `tags[]` | list of: text (lowercased) |  |  | Only questions with all of these keywords. |
 | `difficulty` | `very_easy` \| `easy` \| `medium` \| `hard` \| `very_hard` |  |  | Only this difficulty. Needed to publish. |
-| `types[]` | list of: question types |  |  | Only these types of question. Empty means any type. |
+| `types[]` | list of: question types |  |  | Only these types of question. Empty means any type its section accepts. |
 | `drawCount` | whole number, 1 or more |  |  | How many questions each student gets. |
 | `source` | `bank` \| `picked` |  | `bank` | `bank` = publishing finds the questions with the filters above. `picked` = the teacher chose `questionIds` by hand. |
 | `questionIds[]` | list of: id of [QuestionModel](../Question/README.md) |  |  | The exact questions to draw from. Fixed when published. |
@@ -192,6 +211,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
+- When there are sections, every item is in one, every section has a title and at least one question, and each question has a type its section accepts. `allocationErrors` checks this.
 - Before publishing, call `fixPools`, then `allocationErrors`, from [services/Assessment/examBuilder.js](../../services/Assessment/examBuilder.js). They fill `questionIds` and refuse a wrong total, too few questions, or a question used twice. `allocationWarnings` tells the teacher about small pools.
 - All students get the same allocation. For two classes with different allocations, create two assessments.
 - Before publishing, run `paperPublishErrors` from [services/Assessment/paperAssessment.js](../../services/Assessment/paperAssessment.js). For items on paper it refuses random questions and automatic marking. Both `paper` and `hybrid` refuse late submission and more than one attempt. A full `paper` assessment also refuses mixing. A `hybrid` one needs both kinds of item and cannot show correct answers `after_submission`, and an `online` one refuses an item set to `paper`.
