@@ -23,6 +23,14 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
     },
+    // How this answer was given: system on screen, paper on an answer sheet. For
+    // paper the fields below are empty. That does not mean "left blank", and
+    // automatic marking must skip it.
+    answerMethod: {
+      type: String,
+      enum: ["system", "paper"],
+      default: "system",
+    },
     selectedOptionIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     booleanValue: Boolean,
     textValue: { type: String, trim: true },
@@ -69,8 +77,9 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
   { timestamps: true, optimisticConcurrency: true },
 );
 
+// questionId is needed because a pool slot can draw several questions.
 studentAssessmentResponseSchema.index(
-  { tenantId: 1, attemptId: 1, slotId: 1 },
+  { tenantId: 1, attemptId: 1, slotId: 1, questionId: 1 },
   { unique: true },
 );
 studentAssessmentResponseSchema.index({ tenantId: 1, questionId: 1 }); // Item analysis.

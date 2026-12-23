@@ -41,8 +41,9 @@ course results are written only by instructors and the system.
 | assignmentId              | StudentAssessmentAssignmentModel                                                 |
 | assessmentId / assessmentVersionId | Activity and exact version                                              |
 | studentId / studentCourseRegistrationId | Copied from the assignment                                 |
+| deliveryMode / paper      | online / paper / hybrid; scriptNumber and scanFilePaths for [paper exams](PAPER_ASSESSMENTS.md) |
 | attemptNumber             | 1, 2, ...                                                                        |
-| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks |
+| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks, gradingMode |
 | effectiveRules            | Singleton: dueAt, timeLimitMinutes, extraMinutes, latePenalty settings, copied from version + overrides |
 | startedAt                 | Server time                                                                      |
 | deadlineAt                | Server-calculated: the earlier of start + time limit and the closing time        |
@@ -72,6 +73,7 @@ tenant/status/deadlineAt (expiry job).
 | attemptId / slotId   | Attempt and item slot                                                    |
 | questionId           | Exact question revision answered (empty for task items)                  |
 | studentId            | Copied                                                                   |
+| answerMethod         | system / paper, default system; paper means the answer is on the sheet   |
 | selectedOptionIds    | ObjectId[] of option \_ids, default []                                    |
 | booleanValue         | For true/false                                                           |
 | textValue            | Short answer, essay, workout or task text                                |
@@ -86,7 +88,7 @@ deadlineAt. Submitting the attempt locks every response in the same
 transaction. As with form answers, only the shape matching the question type
 may be filled (service check).
 
-Indexes: unique tenant/attempt/slotId; tenant/questionId (item analysis).
+Indexes: unique tenant/attempt/slotId/questionId; tenant/questionId (item analysis).
 
 ## AssessmentGradingRecordModel fields
 
@@ -99,6 +101,7 @@ Indexes: unique tenant/attempt/slotId; tenant/questionId (item analysis).
 | method             | automatic / manual                                                             |
 | graderAdapter      | Singleton for automatic: code and version of the adapter used                  |
 | gradedBy / teachingAssignmentId | UserModel and the TeachingAssignment with grade permission (manual) |
+| enteredBy          | UserModel who typed the mark, when not gradedBy                                |
 | rubricScores       | Embedded (no \_id): criterionId, levelLabel, marks                             |
 | awardedMarks / maximumMarks | Marks, never above maximum                                            |
 | feedback           | multilingualOptional text                                                      |
@@ -114,7 +117,7 @@ current = yes; tenant/attempt/current; tenant/gradedBy/gradedAt.
 
 ### Manual grading queue
 
-A response needs manual grading when its item's gradingMode is manual and it
+A response needs manual grading when its attempt item's gradingMode is manual and it
 has no current grading record. The instructor queue is a query on responses of
 submitted attempts without a current record, so no separate queue model.
 

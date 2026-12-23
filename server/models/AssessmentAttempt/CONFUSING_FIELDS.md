@@ -17,3 +17,11 @@ Both are handed in and are marked. The difference only shows who pressed the but
 ## 4. No marks here
 
 Marks for each answer are in AssessmentGradingRecord, and the total in AssessmentResult.
+
+## 5. A paper attempt was never "in progress"
+
+Staff create it after the exam, already `submitted`. `submittedAt` is when the exam ended, and `createdAt` is when staff opened the mark entry. `deadlineAt` and `clientAudit` stay empty, because the student did not use the system.
+
+## 6. A hybrid exam has one attempt, not two
+
+The online answers and the marks typed from the answer sheet belong to the same attempt, so there is one result. `status: "submitted"` means only that the online part was handed in. The result cannot be final until every paper mark is entered.

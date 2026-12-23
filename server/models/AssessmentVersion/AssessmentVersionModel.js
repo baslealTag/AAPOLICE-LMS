@@ -3,6 +3,9 @@ const {
   multilingual,
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
+const { QUESTION_TYPES } = require("../../utils/questionTypes");
+const { QUESTION_DIFFICULTIES } = require("../../utils/questionDifficulties");
+const { wholeNumber } = require("../../utils/wholeNumber");
 
 const releaseRule = {
   type: String,
@@ -27,6 +30,13 @@ const assessmentVersionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "AssessmentVersionModel",
     },
+    // paper: students write by hand and staff enter the marks.
+    // hybrid: some items online, some on paper; see items[].answerMethod.
+    deliveryMode: {
+      type: String,
+      enum: ["online", "paper", "hybrid"],
+      default: "online",
+    },
     instructions: multilingualOptional,
     instructionFilePaths: {
       type: [{ type: String, trim: true }],
@@ -38,10 +48,15 @@ const assessmentVersionSchema = new mongoose.Schema(
         new mongoose.Schema({
           sequence: Number,
           kind: { type: String, enum: ["question", "pool", "task"] },
+          // hybrid only: where the student answers this item. Starts as the
+          // question's answerMethod; the teacher may change it here.
+          answerMethod: { type: String, enum: ["system", "paper"] },
           questionId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "QuestionModel",
           }, // Exact revision.
+          // One row of the allocation, such as "5 easy questions, 2 marks each".
+          // Each student gets drawCount random questions from it.
           pool: {
             type: new mongoose.Schema(
               {
@@ -53,8 +68,30 @@ const assessmentVersionSchema = new mongoose.Schema(
                   type: [{ type: String, trim: true, lowercase: true }],
                   default: [],
                 },
-                difficulty: { type: String, enum: ["easy", "medium", "hard"] },
-                drawCount: Number,
+                difficulty: { type: String, enum: QUESTION_DIFFICULTIES },
+                // Empty = any type.
+                types: {
+                  type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],
+                  default: [],
+                },
+                drawCount: { type: Number, min: 1, validate: wholeNumber },
+                // bank: publishing finds the questions with the filters above.
+                // picked: the teacher chose questionIds by hand.
+                source: {
+                  type: String,
+                  enum: ["bank", "picked"],
+                  default: "bank",
+                },
+                // Exact revisions to draw from, fixed when published.
+                questionIds: {
+                  type: [
+                    {
+                      type: mongoose.Schema.Types.ObjectId,
+                      ref: "QuestionModel",
+                    },
+                  ],
+                  default: [],
+                },
               },
               { _id: false },
             ),
@@ -66,13 +103,14 @@ const assessmentVersionSchema = new mongoose.Schema(
             enum: ["text", "files", "text_and_files"],
           },
           marks: Number, // Per drawn question for a pool.
+          // Empty for a pool: each drawn question uses its own.
           gradingMode: { type: String, enum: ["automatic", "manual"] },
           required: { type: String, enum: ["yes", "no"], default: "yes" },
         }),
       ],
       default: [],
     },
-    totalMarks: Number, // System-calculated from items.
+    totalMarks: Number, // Set by the teacher; the items must add up to it.
     passingMarks: Number,
     shuffleItems: { type: String, enum: ["yes", "no"], default: "no" },
     shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },

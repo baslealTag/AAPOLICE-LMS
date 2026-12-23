@@ -25,4 +25,8 @@ On a slow connection an old save can arrive after a newer one. The server refuse
 
 ## 4. `slotId` has no `ref`
 
-It is an item in `AssessmentVersion.items[]`.
+It is an item in `AssessmentVersion.items[]`. When you save an answer, look it up by `attemptId`, `slotId` **and** `questionId`, because a pool can put several questions in one place.
+
+## 5. An answer on paper
+
+A paper exam, and the paper part of a hybrid exam, has one empty response for each item, so that each mark has something to point to. `answerMethod: "paper"` says that the empty fields do not mean the student left the question blank.

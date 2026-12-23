@@ -82,6 +82,7 @@ Each document is one revision. familyId groups the revisions of one question.
 | familyId / version / previousVersionId | Revision identity                                         |
 | type                   | One of the question types above, required                                  |
 | questionLang           | en / am / or / ti / so / af, required; all texts below are in this language |
+| answerMethod           | system / paper, default system; copied to the items of a hybrid assessment |
 | stem                   | Question text, required                                                    |
 | stemFilePaths          | Images or attachments, default []                                          |
 | options                | Embedded with automatic \_id: label (required text), filePath, sequence |
@@ -94,7 +95,7 @@ Each document is one revision. familyId groups the revisions of one question.
 | defaultMarks           | Number                                                                     |
 | scoring                | Singleton: partialCredit none / proportional, negativeMarksPerWrong (default 0) |
 | gradingMode            | automatic / manual                                                         |
-| difficulty / tags      | easy / medium / hard; trimmed lowercase String[]                           |
+| difficulty / tags      | very_easy / easy / medium / hard / very_hard; trimmed lowercase String[]   |
 | courseIds / learningOutcomeIds | Where it is relevant                                               |
 | status                 | draft / published / retired, default draft                                 |
 | publishedAt            | Date                                                                       |
@@ -157,9 +158,10 @@ tenant/schemeComponentId.
 | ------------------ | ------------------------------------------------------------------------------------- |
 | tenantId / assessmentId | Owner and activity                                                               |
 | version / previousVersionId | Revision identity                                                            |
+| deliveryMode       | online / paper / hybrid, default online; see [the paper plan](PAPER_ASSESSMENTS.md)    |
 | instructions / instructionFilePaths | multilingualOptional and uploads                                     |
 | items              | Embedded with automatic \_id (the slot id), see below                                 |
-| totalMarks / passingMarks | System-calculated from items / optional                                       |
+| totalMarks / passingMarks | Set by the teacher, items must add up to it / optional                         |
 | shuffleItems / shuffleOptions | yes / no                                                                    |
 | timing             | Singleton: availableFrom, availableUntil, dueAt, timeLimitMinutes, autoSubmitOnExpiry |
 | lateSubmission     | Singleton: allowed yes/no, acceptUntil, penaltyPercentPerDay, maxPenaltyPercent       |
@@ -172,9 +174,10 @@ tenant/schemeComponentId.
 | status             | draft / pending_approval / published / superseded / withdrawn, default draft          |
 | publishedAt / publishedBy | Date and UserModel                                                             |
 
-items[]: sequence, kind (question / pool / task), questionId (exact
-revision, for question), pool singleton (bankId, tags, difficulty, drawCount,
-for random selection), taskPrompt (multilingualRequired, for a text/file
+items[]: sequence, kind (question / pool / task), answerMethod (system /
+paper, only for a hybrid assessment), questionId (exact
+revision, for question), pool singleton (bankId, tags, difficulty, types,
+drawCount, source bank / picked, questionIds, one per difficulty; see [the plan](EXAM_RANDOMIZATION.md)), taskPrompt (multilingualRequired, for a text/file
 assignment with no bank question), taskResponseShape (text / files /
 text_and_files), marks (per drawn question for a pool), gradingMode,
 required yes/no.
@@ -196,7 +199,7 @@ tenant/"timing.availableFrom"/status.
 | courseOfferingId / classGroupId | Copied for indexing                                                |
 | overrides                 | Singleton (no \_id): availableFrom, availableUntil, dueAt, extraMinutes, maximumAttempts, reason, approvedBy, approvedAt |
 | attemptsUsed              | System counter                                                           |
-| status                    | assigned / excused / revoked / completed, default assigned               |
+| status                    | assigned / excused / absent / revoked / completed, default assigned               |
 | current                   | yes / no; no when replaced by an assignment to a newer version            |
 | assignedAt / assignedBy   | Date and UserModel (or system on publication)                            |
 | revokedReason             | multilingualOptional                                                     |

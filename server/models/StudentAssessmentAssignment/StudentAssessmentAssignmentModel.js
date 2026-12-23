@@ -57,7 +57,8 @@ const studentAssessmentAssignmentSchema = new mongoose.Schema(
     attemptsUsed: { type: Number, default: 0 }, // System counter.
     status: {
       type: String,
-      enum: ["assigned", "excused", "revoked", "completed"],
+      // absent: did not come. Not 0 and not excused; staff decide what happens.
+      enum: ["assigned", "excused", "absent", "revoked", "completed"],
       default: "assigned",
     },
     // "no" when replaced by an assignment to a newer version.

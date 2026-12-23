@@ -37,6 +37,11 @@ const assessmentGradingRecordSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
     },
+    // Who typed the mark, when it was not gradedBy. Used for paper exams.
+    enteredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserModel",
+    },
     // Manual grading: the assignment with grade permission.
     teachingAssignmentId: {
       type: mongoose.Schema.Types.ObjectId,

@@ -55,6 +55,9 @@ test("calendar events have IDs and yes/no date-range configuration without keys"
   assert.ok(schema.path("_id"));
   assert.deepEqual(schema.path("hasDateRange").enumValues, ["yes", "no"]);
   const term = new models.AcademicTermModel({
+    tenantId: newId(),
+    academicYearId: newId(),
+    code: "ay2026-2027-t1",
     name,
     events: [
       { name, date: "2026-09-21" },

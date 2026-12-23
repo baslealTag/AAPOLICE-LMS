@@ -31,11 +31,19 @@ It is hidden on purpose. Only marking code should ask: `Question.findById(id).se
 
 ## 4. `defaultMarks` is only a suggestion
 
-The marks that count are in `AssessmentVersion.items[].marks`.
+The marks that count are in `AssessmentVersion.items[].marks`. In a pool, they are set for each difficulty, so every student's exam has the same total.
 
 ## 5. Two settings about shuffling
 
-`configuration.shuffleOptions` is for this question; `AssessmentVersion.shuffleOptions` is for a whole assessment. The schema does not say which wins, so the attempt service must follow one fixed rule. The plan for new types recommends: shuffle when either says `yes`. The order used is stored on the attempt.
+Choices are mixed only when both say `yes`:
+
+| `AssessmentVersion.shuffleOptions` | `configuration.shuffleOptions` | Mixed? |
+| --- | --- | --- |
+| `yes` | `yes` (default) | Yes |
+| `yes` | `no` | No, for example with "All of the above" |
+| `no` (default) | any | No |
+
+The right column of a `matching` question and the lines of an `ordering` question are always mixed. The order used is stored on the attempt.
 
 ## 6. Fill-in questions are not always automatic
 
@@ -76,3 +84,20 @@ It is an optional picture, stored as an upload path. Leave it empty for normal t
 ## 15. No limit is empty, not 0
 
 To set no limit, leave `maxSelections`, `maxWords`, `maxFiles` or `maxFileSizeBytes` empty. 0 is refused, because a question that allows 0 words or 0 files cannot be answered. `minSelections` may be 0, which means the student may pick nothing. `numericTolerance: 0` means the number must be exact, and it may have decimals, such as 0.1.
+
+## 16. `answerMethod` and `gradingMode`
+
+| Field | Question it answers | Values |
+| --- | --- | --- |
+| `answerMethod` | Where does the student answer? | `system` = on screen, `paper` = on an answer sheet |
+| `gradingMode` | Who marks the answer? | `automatic` = the system, `manual` = a person |
+
+They are separate because an essay typed on screen is `system` and `manual`. An answer on paper is always marked by a person.
+
+`answerMethod` here is only the default. The same question can be on screen in a quiz and on paper in a final exam, so the assessment decides:
+
+| Assessment's `deliveryMode` | Where the question is answered |
+| --- | --- |
+| `online` | On screen. If an item is set to `paper`, publishing is refused |
+| `paper` | On paper, whatever the question says |
+| `hybrid` | Each item's own `answerMethod`, copied from the question at first |

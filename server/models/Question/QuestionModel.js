@@ -1,11 +1,7 @@
 const mongoose = require("mongoose");
 const { QUESTION_TYPES } = require("../../utils/questionTypes");
-
-// An empty value is allowed: a cleared form field arrives as "" and becomes null.
-const wholeNumber = {
-  validator: (value) => value == null || Number.isInteger(value),
-  message: "{PATH} must be a whole number",
-};
+const { QUESTION_DIFFICULTIES } = require("../../utils/questionDifficulties");
+const { wholeNumber } = require("../../utils/wholeNumber");
 
 // One revision of a question. familyId groups revisions. A published revision
 // is never edited: a change creates version + 1.
@@ -40,6 +36,14 @@ const questionSchema = new mongoose.Schema(
       type: String,
       enum: ["en", "am", "or", "ti", "so", "af"],
       required: true,
+    },
+    // Where the student answers: system on screen, paper on an answer sheet. The
+    // teacher's default; a hybrid assessment copies it and may change it.
+    // Who marks the answer is gradingMode.
+    answerMethod: {
+      type: String,
+      enum: ["system", "paper"],
+      default: "system",
     },
     // The question text the student reads, without the answer choices.
     stem: { type: String, trim: true, required: true },
@@ -95,7 +99,9 @@ const questionSchema = new mongoose.Schema(
           // Leave a maximum empty for "no limit"; 0 is refused.
           minSelections: { type: Number, min: 0, validate: wholeNumber },
           maxSelections: { type: Number, min: 1, validate: wholeNumber },
-          shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },
+          // no: never mix these options, for example with "All of the above".
+          // yes: they are mixed when the assessment turns mixing on.
+          shuffleOptions: { type: String, enum: ["yes", "no"], default: "yes" },
           // matching: whether one answer may be used for several prompts.
           allowOptionReuse: {
             type: String,
@@ -201,7 +207,7 @@ const questionSchema = new mongoose.Schema(
     },
     // Worked solution.
     explanation: { type: String, trim: true, select: false },
-    defaultMarks: Number,
+    defaultMarks: Number, // Suggestion. Not used when drawn from a pool.
     scoring: {
       type: new mongoose.Schema(
         {
@@ -217,7 +223,8 @@ const questionSchema = new mongoose.Schema(
       default: () => ({}),
     },
     gradingMode: { type: String, enum: ["automatic", "manual"] },
-    difficulty: { type: String, enum: ["easy", "medium", "hard"] },
+    // Required by controllers before the question can be drawn from a pool.
+    difficulty: { type: String, enum: QUESTION_DIFFICULTIES },
     tags: {
       type: [{ type: String, trim: true, lowercase: true }],
       default: [],

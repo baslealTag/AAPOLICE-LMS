@@ -1,0 +1,320 @@
+// Builds the exam each student gets: which questions, in which order. Two ways:
+// everyone gets the same questions mixed, or each student gets random questions
+// from pools, by difficulty. Plan: models/designs/EXAM_RANDOMIZATION.md
+//
+// Publishing: await fixPools(version), then allocationErrors must be empty.
+// Starting:   buildAttemptItems, once, saved in the attempt. Never build it
+//             again for the same attempt, and never mix in the browser.
+// Both need the questions from loadQuestions(version). A published version never
+// changes, so when starting, load them once and keep them in memory.
+
+const { randomInt } = require("node:crypto");
+const QuestionModel = require("../../models/Question/QuestionModel");
+const { correctNeighbours } = require("./matchingAndOrdering");
+const { paperItems } = require("./paperAssessment");
+
+const LOW_POOL_RATIO = 3; // Warn when a pool has fewer than 3 times its draw.
+const LINE_SHUFFLE_TRIES = 50;
+const CHOICE_TYPES = ["single_choice", "multiple_choice", "ordering_choice"];
+
+const familyOf = ({ familyId, _id }) => String(familyId || _id);
+// The id of a reference, loaded with populate or not.
+const idOf = (value) => String(value?._id ?? value);
+const isPool = ({ kind }) => kind === "pool";
+const poolItems = (version) => version.items.filter(isPool);
+const byId = (questions) =>
+  new Map(questions.map((question) => [String(question._id), question]));
+
+// Fisher-Yates with a secure random source, so every order is equally likely.
+const shuffle = (list) => {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+// ---- Publishing ----
+
+const poolFilter = (tenantId, { bankId, difficulty, tags, types }) => ({
+  tenantId,
+  bankId,
+  difficulty,
+  status: "published",
+  type: types.length
+    ? { $in: types, $ne: "description" }
+    : { $ne: "description" },
+  ...(tags.length && { tags: { $all: tags } }),
+});
+
+const newestPerFamily = (questions) => {
+  const newest = new Map();
+  for (const question of questions) {
+    const known = newest.get(familyOf(question));
+    if (!known || question.version > known.version) {
+      newest.set(familyOf(question), question);
+    }
+  }
+  return [...newest.values()];
+};
+
+// Fills pool.questionIds of every pool with source "bank", so a question added
+// to the bank later cannot reach only the students who start late. Leaves out
+// questions that every student already gets as a fixed item.
+const fixPools = async (version) => {
+  const { tenantId } = version;
+  const fixedIds = version.items.map(({ questionId }) => questionId?._id);
+  const fixed = await QuestionModel.find({
+    tenantId,
+    _id: { $in: fixedIds.filter(Boolean) },
+  }).select("familyId");
+  const fixedFamilies = new Set(fixed.map(familyOf));
+
+  for (const { pool } of poolItems(version)) {
+    if (pool.source === "picked") continue;
+    if (!pool.bankId || !pool.difficulty) {
+      pool.questionIds = [];
+      continue;
+    }
+    const found = await QuestionModel.find(poolFilter(tenantId, pool)).select(
+      "familyId version",
+    );
+    pool.questionIds = newestPerFamily(found)
+      .filter((question) => !fixedFamilies.has(familyOf(question)))
+      .map(({ _id }) => _id);
+  }
+};
+
+// Every question of the version, with the answer key. Never send these to a
+// student as they are.
+const loadQuestions = (version) => {
+  const ids = version.items.flatMap(({ questionId, pool }) => [
+    ...(questionId ? [questionId._id] : []),
+    ...(pool?.questionIds || []),
+  ]);
+  return QuestionModel.find({
+    tenantId: version.tenantId,
+    _id: { $in: ids },
+  }).select("+answerKey");
+};
+
+const rowName = ({ pool }) =>
+  (pool?.difficulty || "pool")
+    .replace("_", " ")
+    .replace(/^./, (c) => c.toUpperCase());
+
+const poolErrors = (item, questions) => {
+  const { pool } = item;
+  if (!pool?.difficulty) return ["Choose a difficulty for every pool row."];
+  const row = rowName(item);
+  const errors = [];
+  const found = pool.questionIds.map((id) => questions.get(idOf(id)));
+
+  if (pool.source === "bank" && !pool.bankId) {
+    errors.push(`${row}: choose a question bank.`);
+  }
+  if (!pool.drawCount) {
+    errors.push(`${row}: set how many questions each student gets.`);
+  } else if (found.length < pool.drawCount) {
+    errors.push(
+      `${row}: each student gets ${pool.drawCount}, but only ${found.length} can be used.`,
+    );
+  }
+  if (found.some((question) => question?.status !== "published")) {
+    errors.push(`${row}: a question is missing or not published.`);
+  }
+  const known = found.filter(Boolean);
+  if (known.some(({ difficulty }) => difficulty !== pool.difficulty)) {
+    errors.push(`${row}: a question has another difficulty.`);
+  }
+  if (
+    known.some(
+      ({ type }) =>
+        type === "description" ||
+        (pool.types.length && !pool.types.includes(type)),
+    )
+  ) {
+    errors.push(`${row}: a question has a type that is not allowed.`);
+  }
+  if (known.some(({ gradingMode }) => !gradingMode)) {
+    errors.push(`${row}: a question does not say who marks it.`);
+  }
+  return errors;
+};
+
+const isInstructions = (item, questions) =>
+  item.kind === "question" &&
+  questions.get(idOf(item.questionId))?.type === "description";
+
+const itemMarks = ({ kind, pool, marks }) =>
+  (marks || 0) * (kind === "pool" ? pool?.drawCount || 0 : 1);
+
+// Work in hundredths, because 0.1 + 0.2 is not exactly 0.3 in JavaScript.
+const allocatedMarks = (version) =>
+  version.items.reduce(
+    (sum, item) => sum + Math.round(itemMarks(item) * 100),
+    0,
+  ) / 100;
+
+// What the teacher must fix before publishing. An empty list means ready.
+const allocationErrors = (version, questionList) => {
+  const questions = byId(questionList);
+  const errors = [];
+  const used = new Set();
+  let repeated = false;
+  const use = (id) => {
+    const question = questions.get(idOf(id));
+    if (!question) return;
+    if (used.has(familyOf(question))) repeated = true;
+    used.add(familyOf(question));
+  };
+
+  for (const item of version.items) {
+    if (isPool(item)) {
+      errors.push(...poolErrors(item, questions));
+      (item.pool?.questionIds || []).forEach(use);
+    } else if (item.kind === "question") {
+      if (questions.get(idOf(item.questionId))?.status !== "published") {
+        errors.push("A fixed question is missing or not published.");
+      }
+      use(item.questionId);
+    }
+  }
+  const scored = version.items.filter(
+    (item) => !isInstructions(item, questions),
+  );
+  if (!scored.length) errors.push("Add at least one question.");
+  if (!scored.every(({ marks }) => marks > 0)) {
+    errors.push("Give every question and pool row more than 0 marks.");
+  }
+  if (repeated) {
+    errors.push("The same question is used twice. Use it in one place only.");
+  }
+  const sum = allocatedMarks(version);
+  if (!(version.totalMarks > 0)) {
+    errors.push("Set the total marks of the exam.");
+  } else if (sum !== version.totalMarks) {
+    errors.push(`The marks add up to ${sum}, not ${version.totalMarks}.`);
+  }
+  return [...new Set(errors)];
+};
+
+// Things the teacher may accept.
+const allocationWarnings = (version) =>
+  poolItems(version)
+    .filter(
+      ({ pool }) =>
+        pool?.drawCount &&
+        pool.questionIds.length >= pool.drawCount &&
+        pool.questionIds.length < pool.drawCount * LOW_POOL_RATIO,
+    )
+    .map(
+      (item) =>
+        `${rowName(item)}: only ${item.pool.questionIds.length} questions for ${item.pool.drawCount}. Many students will get the same ones.`,
+    );
+
+// ---- Starting ----
+
+const optionOrder = (version, question) => {
+  const ids = question.options.map(({ _id }) => _id);
+  const mix =
+    question.type === "matching" ||
+    (CHOICE_TYPES.includes(question.type) &&
+      version.shuffleOptions === "yes" &&
+      question.configuration.shuffleOptions !== "no");
+  return mix ? shuffle(ids) : ids;
+};
+
+// The starting order of an ordering question. Lines already in the right place
+// next to each other would give marks for doing nothing, so look for an order
+// without any.
+const lineOrder = (question) => {
+  if (question.type !== "ordering") return [];
+  if (!question.answerKey) {
+    throw new Error('Load the question with select("+answerKey")');
+  }
+  const accepted = question.answerKey.acceptedOrders.map(({ lineIds }) =>
+    lineIds.map(String),
+  );
+  const given = (order) =>
+    Math.max(
+      0,
+      ...accepted.map((right) => correctNeighbours(order.map(String), right)),
+    );
+  let best = shuffle(question.lines.map(({ _id }) => _id));
+  for (let i = 0; i < LINE_SHUFFLE_TRIES && given(best) > 0; i += 1) {
+    const next = shuffle(best);
+    if (given(next) < given(best)) best = next;
+  }
+  return best;
+};
+
+// Mixes the entries that may move. The others keep their place, and an
+// instruction starts a new section that nothing leaves or enters.
+const mixInSections = (entries) => {
+  const result = [...entries];
+  let places = [];
+  const mix = () => {
+    const moved = shuffle(places.map((place) => entries[place]));
+    places.forEach((place, i) => {
+      result[place] = moved[i];
+    });
+    places = [];
+  };
+  entries.forEach(({ instructions, fixed }, place) => {
+    if (instructions) mix();
+    else if (!fixed) places.push(place);
+  });
+  mix();
+  return result;
+};
+
+// The items to save in a new attempt.
+const buildAttemptItems = (version, questionList) => {
+  const questions = byId(questionList);
+  const find = (id) => {
+    const question = questions.get(idOf(id));
+    if (!question) throw new Error(`Question ${id} is not loaded`);
+    return question;
+  };
+  const onPaper = new Set(paperItems(version).map(({ _id }) => String(_id)));
+  const slots = [...version.items].sort((a, b) => a.sequence - b.sequence);
+
+  const entries = slots.flatMap((item) => {
+    const drawn = isPool(item)
+      ? shuffle(item.pool.questionIds).slice(0, item.pool.drawCount)
+      : [item.questionId];
+    return drawn.map((id) => {
+      const question = item.kind === "task" ? null : find(id);
+      return {
+        item,
+        question,
+        instructions: question?.type === "description",
+        fixed: onPaper.has(String(item._id)),
+      };
+    });
+  });
+  const ordered =
+    version.shuffleItems === "yes" ? mixInSections(entries) : entries;
+
+  // Items on paper are already printed, so only the others are mixed inside.
+  return ordered.map(({ item, question, fixed }, index) => ({
+    slotId: item._id,
+    questionId: question?._id,
+    sequence: index + 1,
+    optionOrder: question && !fixed ? optionOrder(version, question) : [],
+    lineOrder: question && !fixed ? lineOrder(question) : [],
+    marks: item.marks,
+    gradingMode: isPool(item) ? question.gradingMode : item.gradingMode,
+  }));
+};
+
+module.exports = {
+  fixPools,
+  loadQuestions,
+  allocatedMarks,
+  allocationErrors,
+  allocationWarnings,
+  buildAttemptItems,
+};

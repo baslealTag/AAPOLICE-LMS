@@ -31,6 +31,26 @@ const assessmentAttemptSchema = new mongoose.Schema(
       ref: "StudentCourseRegistrationModel",
     },
     attemptNumber: { type: Number, default: 1 },
+    // Copied from the version. A paper attempt is created by staff after the
+    // exam, already submitted; the student never opens it. A hybrid attempt is
+    // started by the student, and staff add the paper marks to it.
+    deliveryMode: {
+      type: String,
+      enum: ["online", "paper", "hybrid"],
+      default: "online",
+    },
+    // Answer sheet; paper and hybrid attempts only.
+    paper: {
+      type: new mongoose.Schema(
+        {
+          scriptNumber: { type: String, trim: true }, // Printed on the answer sheet.
+          // Private upload paths.
+          scanFilePaths: { type: [{ type: String, trim: true }], default: [] },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     // Pinned at start so a reload or resume shows exactly the same paper.
     items: {
       type: [
@@ -51,6 +71,8 @@ const assessmentAttemptSchema = new mongoose.Schema(
               default: [],
             }, // ordering: starting order this student saw, by lines._id.
             marks: Number,
+            // Copied from the version item, or from the question for a pool.
+            gradingMode: { type: String, enum: ["automatic", "manual"] },
           },
           { _id: false },
         ),

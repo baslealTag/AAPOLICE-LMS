@@ -30,6 +30,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
 | `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `matching` \| `ordering` \| `ordering_choice` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
 | `questionLang` | `en` \| `am` \| `or` \| `ti` \| `so` \| `af` | yes |  | The one language the question is written in: English, Amharic, Afaan Oromo, Tigrinya, Somali or Afar. All its texts are in this language. |
+| `answerMethod` | `system` \| `paper` |  | `system` | Where the student answers: on screen, or by hand on an answer sheet. The teacher's default, which a hybrid assessment can change for each item. |
 | `stem` | text | yes |  | The question text the student reads, without the answer choices. |
 | `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
 | `options[]` | list of objects, see below |  |  | Choices, for choice questions. For `matching`, the answers in the right column. |
@@ -40,10 +41,10 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
 | `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
 | `explanation` | text |  |  | Worked solution. **Hidden** from normal queries. |
-| `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. |
+| `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. Not used when the question comes from a pool. |
 | `scoring` | object, see below |  |  | How marks are counted. |
 | `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or by a person. |
-| `difficulty` | `easy` \| `medium` \| `hard` |  |  | Easy, medium or hard. |
+| `difficulty` | `very_easy` \| `easy` \| `medium` \| `hard` \| `very_hard` |  |  | How hard it is. Needed before the question can be used in a pool. |
 | `tags[]` | list of: text (lowercased) |  |  | Free keywords. Stored in lowercase. |
 | `courseIds[]` | list of: id of [CourseModel](../Course/README.md) |  |  | Courses it suits. |
 | `learningOutcomes[]` | list of objects, see below |  |  | Learning outcomes it tests. |
@@ -147,7 +148,7 @@ Settings for the question type. Fill in only those that apply. An empty maximum 
 | --- | --- | --- | --- | --- |
 | `minSelections` | whole number, 0 or more |  |  | Fewest choices a student must pick. |
 | `maxSelections` | whole number, 1 or more |  |  | Most choices allowed. |
-| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `shuffleOptions` | `yes` \| `no` |  | `yes` | Whether the choices **may** be mixed. The assessment must also say `yes`. Use `no` for a question with "All of the above". |
 | `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
 | `maxWords` | whole number, 1 or more |  |  | Longest written answer. |
 | `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
@@ -270,6 +271,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [QuestionModel](../Question/README.md) | `familyId` |
 | [QuestionModel](../Question/README.md) | `previousVersionId` |
 | [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].questionId` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].pool.questionIds[]` |
 | [AssessmentAttemptModel](../AssessmentAttempt/README.md) | `items[].questionId` |
 | [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) | `questionId` |
 
@@ -278,8 +280,10 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Every version of a question keeps the `questionLang` of the first one.
+- An answer on paper is always marked by a person, even for a type that the system marks. Set this on the assessment item, not here.
 - `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
+- The person who writes a question must choose its `difficulty`. Without it, no pool finds the question.
 - `minSelections` is not above `maxSelections`, and neither is above the number of `options`.
 - Every correct option must exist in `options`.
 - Mongoose checks the allowed numbers on `save()`. An update such as `findByIdAndUpdate` checks them only with `runValidators: true`.
@@ -292,3 +296,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
 - [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)
+- [Plan for exam randomization](../designs/EXAM_RANDOMIZATION.md)
