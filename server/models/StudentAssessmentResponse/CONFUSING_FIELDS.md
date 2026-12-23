@@ -9,6 +9,7 @@ Plain field-by-field descriptions are in [README.md](README.md). This page cover
 | `option_ids` | `selectedOptionIds` |
 | `boolean` | `booleanValue` |
 | `blanks` | `blankValues` |
+| `number` | `numericValue` |
 | `matches` | `matchValues` |
 | `line_order` | `orderedLineIds` |
 | `text` | `textValue` |
@@ -21,7 +22,7 @@ On a slow connection an old save can arrive after a newer one. The server refuse
 
 ## 3. An unanswered question
 
-`booleanValue` empty means not answered; `false` is an answer. Do not treat them the same.
+`booleanValue` empty means not answered; `false` is an answer. In the same way, `numericValue: 0` is an answer. Do not treat them the same.
 
 ## 4. `slotId` has no `ref`
 

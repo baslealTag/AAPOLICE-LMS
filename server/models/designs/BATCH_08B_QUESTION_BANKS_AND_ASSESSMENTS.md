@@ -44,15 +44,19 @@ Answer keys, accepted blank answers, rubrics and explanations use
 `select: false` (the same pattern as UserModel.passwordHash) and live in their
 own singleton fields, so a normal query never sends them to a student. Release
 to students follows the assessment version's visibility settings only.
+referenceAnswer is hidden the same way, but it is for the examiner and is never
+released to a student.
 
 ## Question types
 
 QuestionModel.type is one of single_choice, multiple_choice, true_false,
-fill_blank, matching, ordering, ordering_choice, short_answer, essay, workout
-or description. Each type's name,
-response shape, grading modes and partial-credit support are in
-`utils/questionTypes.js`. "description" is an instruction-only block with
-responseShape none and no marks.
+fill_blank, numerical, matching, ordering, ordering_choice, short_answer,
+essay, file_submission, workout or description. "description" is an
+instruction-only block with no answer and no marks. Each type's name,
+answer key, answer form, comparison and grading modes are in
+`utils/questionTypes.js`, and the marking is in
+`services/Assessment/questionMarking.js`. See the
+[full table](../Question/README.md#question-types).
 
 Fields and rules of matching, ordering and ordering_choice are in
 [their own plan](MATCHING_AND_ORDERING_QUESTIONS.md).
@@ -88,13 +92,14 @@ Each document is one revision. familyId groups the revisions of one question.
 | options                | Embedded with automatic \_id: label (required text), filePath, sequence |
 | blanks                 | Embedded with automatic \_id: label (text)                                 |
 | lines / prompts        | Embedded with automatic \_id: label (required text), filePath             |
-| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes. Limits are whole numbers; maximums are 1 or more, empty for no limit |
-| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), matches[] (promptId, optionId), acceptedOrders[] (lineIds) |
+| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, unit, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes. Limits are whole numbers; maximums are 1 or more, empty for no limit |
+| answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), numericalAnswer (value, tolerance), matches[] (promptId, optionId), acceptedOrders[] (lineIds) |
+| referenceAnswer        | select:false singleton for the examiner only: text, keyPoints[]           |
 | rubric                 | select:false embedded: \_id, criterion (text), maxMarks, levels[] (label, marks, description) |
 | explanation            | select:false worked solution text                          |
 | defaultMarks           | Number                                                                     |
 | scoring                | Singleton: partialCredit none / proportional, negativeMarksPerWrong (default 0) |
-| gradingMode            | automatic / manual                                                         |
+| gradingMode            | automatic / manual, default from the type when it allows only one          |
 | difficulty / tags      | very_easy / easy / medium / hard / very_hard; trimmed lowercase String[]   |
 | courseIds / learningOutcomeIds | Where it is relevant                                               |
 | status                 | draft / published / retired, default draft                                 |

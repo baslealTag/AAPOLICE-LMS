@@ -33,6 +33,7 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
     },
     selectedOptionIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     booleanValue: Boolean,
+    numericValue: Number, // numerical: without the unit.
     textValue: { type: String, trim: true },
     blankValues: {
       type: [

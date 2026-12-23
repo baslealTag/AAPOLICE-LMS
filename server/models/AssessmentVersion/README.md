@@ -64,7 +64,7 @@ The places on the paper. Each has an `_id`, called the **slot id**, that attempt
 | `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
 | `taskResponseShape` | `text` \| `files` \| `text_and_files` |  |  | What to hand in, for `task`. |
 | `marks` | number |  |  | Marks. For a pool, marks for **each** drawn question. |
-| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or a person. Empty for a pool, where each question uses its own. |
+| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or a person. Copied from the question. Publishing refuses a value that does not fit it. Empty for a pool, where each question uses its own. |
 | `required` | `yes` \| `no` |  | `yes` | Whether it must be answered. |
 
 ### `items[].pool`

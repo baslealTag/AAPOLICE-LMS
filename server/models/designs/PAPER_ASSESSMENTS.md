@@ -48,7 +48,7 @@ When staff open mark entry, the system creates one submitted attempt per present
 **In code now**
 
 - `paperPublishErrors` in [paperAssessment.js](../../services/Assessment/paperAssessment.js) refuses random questions, automatic marking and missing marks for items on paper, and a missing exam date. Paper and hybrid exams refuse late submission, because the penalty would also cut the paper marks, and more than one attempt. A full paper exam also refuses mixing. A hybrid exam must have both kinds of item and cannot show correct answers right after submission. An online exam refuses an item set to paper. The publish controller must call it.
-- `markAnswer` in [matchingAndOrdering.js](../../services/Assessment/matchingAndOrdering.js) refuses an answer that is on paper. Any new automatic marker must do the same, otherwise every empty answer would get 0.
+- `markAnswer` in [questionMarking.js](../../services/Assessment/questionMarking.js) refuses an answer that is on paper. Any new automatic marker must do the same, otherwise every empty answer would get 0.
 
 **For the controllers**
 

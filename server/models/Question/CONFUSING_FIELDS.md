@@ -23,7 +23,7 @@ The schema does not fill `familyId`. The controller must set it to the record's 
 
 ## 2. The answer key seems to be missing
 
-It is hidden on purpose. Only marking code should ask: `Question.findById(id).select("+answerKey")`. The same goes for `+rubric` and `+explanation`.
+It is hidden on purpose. Only marking code should ask: `Question.findById(id).select("+answerKey")`. The same goes for `+rubric`, `+explanation` and `+referenceAnswer`.
 
 ## 3. Answers are ids, not letters
 
@@ -101,3 +101,20 @@ They are separate because an essay typed on screen is `system` and `manual`. An 
 | `online` | On screen. If an item is set to `paper`, publishing is refused |
 | `paper` | On paper, whatever the question says |
 | `hybrid` | Each item's own `answerMethod`, copied from the question at first |
+
+## 17. `referenceAnswer`, `answerKey`, `explanation` and `rubric`
+
+| Field | What it is | Can a student see it? |
+| --- | --- | --- |
+| `answerKey` | The right answer, for the system to compare | Only when the assessment releases it |
+| `explanation` | The worked solution, written for students | Only when the assessment releases it |
+| `rubric` | How the marks are divided | Only when the assessment releases it |
+| `referenceAnswer` | A model answer and key points for the examiner | Never |
+
+## 18. `numerical` or a blank with `numericTolerance`?
+
+Use `numerical` when the whole answer is one number. Use a blank with `numericTolerance` when the number is a gap in a sentence.
+
+## 19. `file_submission` or `workout`?
+
+In `file_submission` the answer is only files. In `workout` the student can type the solution, upload it, or both.

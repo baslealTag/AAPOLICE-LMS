@@ -211,8 +211,9 @@ test("publishing refuses an allocation that cannot work", () => {
   const hard = question({ difficulty: "hard" });
   const draft = question({ difficulty: "easy", status: "draft" });
   const essay = question({ difficulty: "easy", type: "essay" });
-  const unmarked = question({ difficulty: "easy", gradingMode: undefined });
-  const all = [...easy, hard, draft, essay, unmarked];
+  const wrongMode = question({ difficulty: "easy", gradingMode: "manual" });
+  const blank = question({ type: "fill_blank", gradingMode: "manual" });
+  const all = [...easy, hard, draft, essay, wrongMode, blank];
   const good = row("easy", 2, 15, easy);
   const cases = [
     [[good], {}, null],
@@ -231,7 +232,20 @@ test("publishing refuses an allocation that cannot work", () => {
       {},
       /type that is not allowed/,
     ],
-    [[row("easy", 2, 15, [...easy, unmarked])], {}, /who marks it/],
+    [[row("easy", 2, 15, [...easy, wrongMode])], {}, /does not fit/],
+    [
+      [fixed(easy[0], { marks: 30, gradingMode: undefined })],
+      {},
+      /does not fit/,
+    ],
+    [
+      [fixed(easy[0], { marks: 30, gradingMode: "manual" })],
+      {},
+      /does not fit/,
+    ],
+    [[fixed(blank, { marks: 30 })], {}, /does not fit/],
+    [[fixed(blank, { marks: 30, gradingMode: "manual" })], {}, null],
+    [[{ kind: "task", marks: 30, gradingMode: "automatic" }], {}, /every task/],
     [[row("easy", 1, 15, easy), row("easy", 1, 15, easy)], {}, /used twice/],
     [[row("easy", 1, 15, easy), fixed(easy[0], { marks: 15 })], {}, /twice/],
   ];

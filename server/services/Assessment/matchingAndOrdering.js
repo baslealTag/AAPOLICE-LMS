@@ -1,5 +1,6 @@
-// Checks and marking for the question types matching, ordering and
-// ordering_choice. Plan: models/designs/MATCHING_AND_ORDERING_QUESTIONS.md
+// Checks and marking rules for the question types matching, ordering and
+// ordering_choice. questionMarking.js uses them, together with the other types.
+// Plan: models/designs/MATCHING_AND_ORDERING_QUESTIONS.md
 //
 // Both functions need the answer key, which normal queries leave out:
 // QuestionModel.findById(id).select("+answerKey")
@@ -174,6 +175,21 @@ const SCORES = {
   ordering_choice: orderingChoiceScore,
 };
 
+// Turns the correct part of an answer into marks, for every question type.
+const marksFor = (
+  { partialCredit, negativeMarksPerWrong },
+  maximumMarks,
+  fraction,
+  wrong,
+) => {
+  const earned =
+    partialCredit === "proportional" || fraction === 1
+      ? maximumMarks * fraction
+      : 0;
+  const marks = Math.max(0, earned - wrong * negativeMarksPerWrong);
+  return Math.round((marks + Number.EPSILON) * 100) / 100;
+};
+
 // Marks for one answer. maximumMarks comes from the attempt item, not from
 // question.defaultMarks. A missing answer earns 0, and marks never go below 0.
 const markAnswer = (question, response, maximumMarks) => {
@@ -184,13 +200,7 @@ const markAnswer = (question, response, maximumMarks) => {
   }
   const key = requireAnswerKey(question);
   const { fraction, wrong } = score(question, key, response || {});
-  const { partialCredit, negativeMarksPerWrong } = question.scoring;
-  const earned =
-    partialCredit === "proportional" || fraction === 1
-      ? maximumMarks * fraction
-      : 0;
-  const marks = Math.max(0, earned - wrong * negativeMarksPerWrong);
-  return Math.round((marks + Number.EPSILON) * 100) / 100;
+  return marksFor(question.scoring, maximumMarks, fraction, wrong);
 };
 
 module.exports = {
@@ -198,4 +208,9 @@ module.exports = {
   publishErrors,
   markAnswer,
   correctNeighbours,
+  marksFor,
+  requireAnswerKey,
+  ids,
+  hasRepeats,
+  looks,
 };
