@@ -76,6 +76,8 @@ scope. QuestionModel stores versioned question content and its `type`. Supported
 | Fill in the blank | Text for identified blanks; automatic matching only when explicitly configured with suitable matching/normalization rules; otherwise manual review |
 | Short answer / written response | Text response, with instructor review where interpretation is required |
 | Description / essay | Extended written response and instructor grading/feedback; distinguish an answerable essay from an instruction-only description block |
+| Numerical answer | One number, right within a tolerance; the unit is only shown; automatic scoring |
+| File submission | Uploaded files within the question's limits on type, number and size; instructor marks them |
 | Matching | One answer for each prompt; automatic scoring by correct pairs |
 | Ordering lines or paragraphs | Lines moved into order, or one option such as 2, 4, 1, 3; automatic scoring |
 | Workout / problem solving | Written solution, structured work, or file attachments; instructor review and optional rubric |
@@ -89,7 +91,8 @@ application code. Instructors must not store arbitrary executable grading code
 in question configuration.
 
 Question keys, matching rules that disclose expected answers, and private rubrics
-must be separated from student-visible payloads. Correct-answer release follows
+must be separated from student-visible payloads. The examiner's reference answer
+is never released to students. Correct-answer release follows
 the configured assessment visibility policy. Editing a published question creates
 a new revision; it cannot change a question already used in a submitted or
 ongoing attempt.

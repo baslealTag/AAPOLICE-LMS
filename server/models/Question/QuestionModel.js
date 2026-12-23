@@ -24,9 +24,8 @@ const questionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "QuestionModel",
     },
-    // single_choice, multiple_choice, true_false, fill_blank, matching,
-    // ordering, ordering_choice, short_answer, essay, workout or description
-    // (instructions only). The rules of each kind are in utils/questionTypes.js.
+    // Such as single_choice, numerical, essay or file_submission. The full list
+    // and the rules of each kind are in utils/questionTypes.js.
     type: { type: String, enum: Object.keys(QUESTION_TYPES), required: true },
     // The one language this question is written in. Every text below (stem,
     // option, blank, line and prompt labels, rubric, explanation) uses it.
@@ -107,6 +106,9 @@ const questionSchema = new mongoose.Schema(
             enum: ["yes", "no"],
             default: "no",
           },
+          // numerical: the unit shown beside the answer box, such as "kg". The
+          // student types only the number, so the unit is never compared.
+          unit: { type: String, trim: true },
           maxWords: { type: Number, min: 1, validate: wholeNumber },
           allowedMimeTypes: {
             type: [{ type: String, trim: true }],
@@ -149,6 +151,17 @@ const questionSchema = new mongoose.Schema(
             ],
             default: [],
           },
+          // numerical: right when the answer is within value ± tolerance.
+          numericalAnswer: {
+            type: new mongoose.Schema(
+              {
+                value: Number,
+                tolerance: { type: Number, min: 0, default: 0 },
+              },
+              { _id: false },
+            ),
+            default: undefined,
+          },
           // matching: the right answer for each prompt.
           matches: {
             type: [
@@ -177,6 +190,18 @@ const questionSchema = new mongoose.Schema(
             ],
             default: [],
           },
+        },
+        { _id: false },
+      ),
+      select: false,
+    },
+    // For the examiner only, to mark written answers and files. Never sent to a
+    // student, even when the assessment releases the correct answers.
+    referenceAnswer: {
+      type: new mongoose.Schema(
+        {
+          text: { type: String, trim: true },
+          keyPoints: { type: [{ type: String, trim: true }], default: [] },
         },
         { _id: false },
       ),
@@ -221,7 +246,16 @@ const questionSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
-    gradingMode: { type: String, enum: ["automatic", "manual"] },
+    // Filled in from the type. Only a type that allows both, such as fill_blank,
+    // needs the teacher to choose.
+    gradingMode: {
+      type: String,
+      enum: ["automatic", "manual"],
+      default() {
+        const modes = QUESTION_TYPES[this.type]?.gradingModes || [];
+        return modes.length === 1 ? modes[0] : undefined;
+      },
+    },
     // Required by controllers before the question can be drawn from a pool.
     // AssessmentVersionModel pool.difficulty has the same list: change both.
     difficulty: {

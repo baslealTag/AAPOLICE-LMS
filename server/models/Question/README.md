@@ -28,7 +28,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `familyId` | id of [QuestionModel](../Question/README.md) |  |  | Groups the versions of one question. Every version stores the first version's `_id`; the first version stores its own. The controller must set it. See [CONFUSING_FIELDS.md](CONFUSING_FIELDS.md). |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
-| `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `matching` \| `ordering` \| `ordering_choice` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
+| `type` | one of the [question types](#question-types) | yes |  | Kind of question. |
 | `questionLang` | `en` \| `am` \| `or` \| `ti` \| `so` \| `af` | yes |  | The one language the question is written in: English, Amharic, Afaan Oromo, Tigrinya, Somali or Afar. All its texts are in this language. |
 | `answerMethod` | `system` \| `paper` |  | `system` | Where the student answers: on screen, or by hand on an answer sheet. The teacher's default, which a hybrid assessment can change for each item. |
 | `stem` | text | yes |  | The question text the student reads, without the answer choices. |
@@ -39,11 +39,12 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `prompts[]` | list of objects, see below |  |  | Left column, for `matching`. |
 | `configuration` | object, see below |  |  | Settings for the question type. |
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
+| `referenceAnswer` | object, see below (hidden from queries by default) |  |  | A model answer for the examiner. **Never** sent to a student. |
 | `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
 | `explanation` | text |  |  | Worked solution. **Hidden** from normal queries. |
 | `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. Not used when the question comes from a pool. |
 | `scoring` | object, see below |  |  | How marks are counted. |
-| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or by a person. |
+| `gradingMode` | `automatic` \| `manual` |  | from the `type` | Marked by the system or by a person. The teacher chooses only when the type allows both. |
 | `difficulty` | `very_easy` \| `easy` \| `medium` \| `hard` \| `very_hard` |  |  | How hard it is. Needed before the question can be used in a pool. |
 | `tags[]` | list of: text (lowercased) |  |  | Free keywords. Stored in lowercase. |
 | `courseIds[]` | list of: id of [CourseModel](../Course/README.md) |  |  | Courses it suits. |
@@ -56,34 +57,51 @@ A blank **Required** cell means the schema accepts the record without the field;
 
 The list and its rules are code, in [utils/questionTypes.js](../../utils/questionTypes.js). There is no separate model for them, because a new kind of question always needs new code to show and mark it.
 
-| `type` | What the student gives | Marked by | Partial marks by the system |
-| --- | --- | --- | --- |
-| `single_choice` | one option | system | no |
-| `multiple_choice` | one or more options | system | yes |
-| `true_false` | true or false | system | no |
-| `fill_blank` | text for each gap | system or person | yes |
-| `matching` | one answer for each prompt | system | yes, by correct pairs |
-| `ordering` | lines or paragraphs moved into order | system | yes, by correct neighbours |
-| `ordering_choice` | one option, such as 2, 4, 1, 3 | system | no |
-| `short_answer` | short text | person | no |
-| `essay` | long text | person | no |
-| `workout` | text and files | person | no |
-| `description` | nothing, it only shows instructions | nobody, it has no marks | no |
+| `type` | Marked by | Student sees, besides `stem` | Right answer, in `answerKey` | Student's answer, in the response |
+| --- | --- | --- | --- | --- |
+| `single_choice` | system | `options` | `correctOptionIds` | `selectedOptionIds` |
+| `multiple_choice` | system | `options` | `correctOptionIds` | `selectedOptionIds` |
+| `true_false` | system |  | `correctBoolean` | `booleanValue` |
+| `fill_blank` | system or person | `blanks` | `blankAnswers` | `blankValues` |
+| `numerical` | system | the unit, from `configuration.unit` | `numericalAnswer` | `numericValue` |
+| `matching` | system | `prompts` on the left, `options` on the right | `matches` | `matchValues` |
+| `ordering` | system | `lines` | `acceptedOrders` | `orderedLineIds` |
+| `ordering_choice` | system | `lines`, and `options` with a `sequence` | `correctOptionIds` | `selectedOptionIds` |
+| `short_answer` | person |  | none | `textValue` |
+| `essay` | person |  | none | `textValue` |
+| `file_submission` | person |  | none | `filePaths` |
+| `workout` | person |  | none | `textValue` and `filePaths` |
+| `description` | nobody, it has no marks |  | none | none |
 
-**Which fields each type uses.** Leave the others empty.
+Leave the fields a type does not use empty. For the types that a person marks, `referenceAnswer` and `rubric` help the examiner.
 
-| `type` | What the student sees, besides `stem` | Right answer, in `answerKey` |
+`file_submission` needs `configuration.allowedMimeTypes`. `maxFiles` and `maxFileSizeBytes` are optional limits. The files the student uploads are in the response, never in the question.
+
+**How the system calculates marks.** The maximum is the marks of the item in the student's attempt.
+
+| Types | Right when | Partial marks, with `partialCredit: "proportional"` |
 | --- | --- | --- |
-| `single_choice`, `multiple_choice` | `options` | `correctOptionIds` |
-| `true_false` | nothing more | `correctBoolean` |
-| `fill_blank` | `blanks` | `blankAnswers`, or empty when a person marks it |
-| `matching` | `prompts` on the left, `options` on the right | `matches` |
-| `ordering` | `lines` | `acceptedOrders` |
-| `ordering_choice` | `lines`, and `options` with a `sequence` | `correctOptionIds` |
-| `short_answer`, `essay`, `workout` | nothing more | none, a person marks it with `rubric` |
-| `description` | nothing more | none |
+| `single_choice`, `ordering_choice` | The one correct option is picked | none |
+| `multiple_choice` | Every correct option is picked and no other | (right picks − wrong picks) ÷ correct options |
+| `true_false` | The value is the same | none |
+| `numerical` | The number is within `value` ± `tolerance` | none |
+| `fill_blank` | Every blank has an accepted value | right blanks ÷ all blanks |
+| `matching` | Every prompt has its answer | right pairs ÷ prompts |
+| `ordering` | The lines are in an accepted order | right neighbours ÷ (lines − 1) |
 
-Checks before publishing and marking for `matching`, `ordering` and `ordering_choice` are in [services/Assessment/matchingAndOrdering.js](../../services/Assessment/matchingAndOrdering.js). No controller uses them yet. For the reasons behind each rule, see the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md).
+- No answer earns 0 and is not a wrong answer. `negativeMarksPerWrong` takes marks off for each wrong answer, but not for `ordering`.
+- Marks never go below 0. They are rounded to 2 decimals.
+- In blanks, extra spaces and line breaks do not matter. Capitals matter only with `caseSensitive: "yes"`.
+
+The checks before publishing, the marking and the upload limits are in [services/Assessment/questionMarking.js](../../services/Assessment/questionMarking.js): `publishErrors`, `markAnswer` and `fileErrors`. No controller uses them yet. For the reasons behind the matching and ordering rules, see the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md).
+
+A `numerical` question that accepts 9.7 to 9.9. The student sees "m/s²" beside the box and types only the number:
+
+```js
+{ type: "numerical", questionLang: "en", stem: "What is the acceleration of a falling object?",
+  configuration: { unit: "m/s²" },
+  answerKey: { numericalAnswer: { value: 9.8, tolerance: 0.1 } }, gradingMode: "automatic" }
+```
 
 A `matching` question, where the student picks a word type for each word:
 
@@ -150,8 +168,9 @@ Settings for the question type. Fill in only those that apply. An empty maximum 
 | `maxSelections` | whole number, 1 or more |  |  | Most choices allowed. |
 | `shuffleOptions` | `yes` \| `no` |  | `yes` | Whether the choices **may** be mixed. The assessment must also say `yes`. Use `no` for a question with "All of the above". |
 | `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
+| `unit` | text |  |  | For `numerical`: the unit shown beside the answer box, such as "kg". It is not compared. |
 | `maxWords` | whole number, 1 or more |  |  | Longest written answer. |
-| `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
+| `allowedMimeTypes[]` | list of: text |  |  | File types accepted, such as `application/pdf` or `image/*`. |
 | `maxFiles` | whole number, 1 or more |  |  | Most files. |
 | `maxFileSizeBytes` | whole number, 1 or more |  |  | Largest file, in bytes. |
 
@@ -164,6 +183,7 @@ The correct answers. **Hidden** from normal queries.
 | `correctOptionIds[]` | list of: id (no `ref`) |  |  | Correct items of `options[]`. |
 | `correctBoolean` | true/false |  |  | Correct answer to true/false. |
 | `blankAnswers[]` | list of objects, see below |  |  | Accepted answers for each gap. |
+| `numericalAnswer` | object, see below |  |  | For `numerical`: the expected number. |
 | `matches[]` | list of objects, see below |  |  | For `matching`: the right answer for each prompt. |
 | `acceptedOrders[]` | list of objects, see below |  |  | For `ordering`: every order that is right. |
 
@@ -177,6 +197,15 @@ Accepted answers for each gap.
 | `acceptedValues[]` | list of: text |  |  | All spellings accepted. |
 | `caseSensitive` | `yes` \| `no` |  | `no` | Whether capitals matter. |
 | `numericTolerance` | number, 0 or more |  |  | Allowed difference for numbers. 0.1 accepts 2.4 to 2.6 for 2.5. |
+
+### `answerKey.numericalAnswer`
+
+The expected number.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `value` | number |  |  | The right number. |
+| `tolerance` | number, 0 or more |  | `0` | Allowed difference. 0.1 accepts 2.4 to 2.6 for 2.5. |
 
 ### `answerKey.matches[]`
 
@@ -194,6 +223,15 @@ One right order. Some paragraphs have more than one.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `lineIds[]` | list of: id (no `ref`) |  |  | Every item of `lines[]` once, from first to last. |
+
+### `referenceAnswer`
+
+A model answer for the examiner, for answers that a person marks. **Hidden** from normal queries.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `text` | text |  |  | The model answer. |
+| `keyPoints[]` | list of: text |  |  | Points a good answer should have. |
 
 ### `rubric[]`
 
@@ -282,13 +320,14 @@ MongoDB will accept records that break these rules, so controllers and services 
 - Every version of a question keeps the `questionLang` of the first one.
 - An answer on paper is always marked by a person, even for a type that the system marks. Set this on the assessment item, not here.
 - `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
+- Never send `referenceAnswer` to a student, whatever the visibility settings say.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - The person who writes a question must choose its `difficulty`. Without it, no pool finds the question.
 - `minSelections` is not above `maxSelections`, and neither is above the number of `options`.
 - Every correct option must exist in `options`.
 - Mongoose checks the allowed numbers on `save()`. An update such as `findByIdAndUpdate` checks them only with `runValidators: true`.
 - `single_choice` needs exactly one correct option.
-- `matching`, `ordering` and `ordering_choice`: publish only when `publishErrors(question)` returns an empty list.
+- Publish a question only when `publishErrors(question)` returns an empty list.
 - New `matching` and `ordering` questions get `scoring.partialCredit: "proportional"`, because the model default is `none`.
 
 ## See also

@@ -6,7 +6,7 @@ Add three question types to the LMS: matching, ordering by arranging the lines, 
 
 ## Where the LMS stands today
 
-Phase 1 is done: the models have the three types and their fields, and `services/Assessment/matchingAndOrdering.js` has the publish checks and the marking, with tests. Before it, `QuestionModel` accepted neither matching nor ordering.
+Phase 1 is done: the models have the three types and their fields, and `services/Assessment/matchingAndOrdering.js` has the publish checks and the marking, with tests. Controllers call them through `services/Assessment/questionMarking.js`, which covers every question type. Before it, `QuestionModel` accepted neither matching nor ordering.
 
 - **The exam feature is models only.** The models for questions, exams, attempts, answers and marks exist. There are no exam controllers, routes or student screens in this folder yet.
 - **Multi-line text already works.** `stem` keeps its line breaks, so a teacher could type numbered lines today and use a normal single choice question. Nothing would check that the sequences are valid.

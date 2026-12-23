@@ -9,6 +9,7 @@
 // changes, so when starting, load them once and keep them in memory.
 
 const { randomInt } = require("node:crypto");
+const { QUESTION_TYPES } = require("../../utils/questionTypes");
 const QuestionModel = require("../../models/Question/QuestionModel");
 const { correctNeighbours } = require("./matchingAndOrdering");
 const { paperItems } = require("./paperAssessment");
@@ -104,6 +105,12 @@ const rowName = ({ pool }) =>
     .replace("_", " ")
     .replace(/^./, (c) => c.toUpperCase());
 
+// Whether a question can be marked this way: its type must allow it, and the
+// system can mark only a question prepared for that.
+const canMark = (question, gradingMode) =>
+  QUESTION_TYPES[question.type].gradingModes.includes(gradingMode) &&
+  (gradingMode === "manual" || question.gradingMode === "automatic");
+
 const poolErrors = (item, questions) => {
   const { pool } = item;
   if (!pool?.difficulty) return ["Choose a difficulty for every pool row."];
@@ -137,8 +144,8 @@ const poolErrors = (item, questions) => {
   ) {
     errors.push(`${row}: a question has a type that is not allowed.`);
   }
-  if (known.some(({ gradingMode }) => !gradingMode)) {
-    errors.push(`${row}: a question does not say who marks it.`);
+  if (known.some((question) => !canMark(question, question.gradingMode))) {
+    errors.push(`${row}: the way a question is marked does not fit it.`);
   }
   return errors;
 };
@@ -162,6 +169,8 @@ const allocationErrors = (version, questionList) => {
   const questions = byId(questionList);
   const errors = [];
   const used = new Set();
+  // paperPublishErrors checks the items on paper.
+  const onPaper = new Set(paperItems(version));
   let repeated = false;
   const use = (id) => {
     const question = questions.get(idOf(id));
@@ -175,10 +184,21 @@ const allocationErrors = (version, questionList) => {
       errors.push(...poolErrors(item, questions));
       (item.pool?.questionIds || []).forEach(use);
     } else if (item.kind === "question") {
-      if (questions.get(idOf(item.questionId))?.status !== "published") {
+      const question = questions.get(idOf(item.questionId));
+      if (question?.status !== "published") {
         errors.push("A fixed question is missing or not published.");
       }
+      if (
+        question &&
+        question.type !== "description" &&
+        !onPaper.has(item) &&
+        !canMark(question, item.gradingMode)
+      ) {
+        errors.push("The way a fixed question is marked does not fit it.");
+      }
       use(item.questionId);
+    } else if (item.gradingMode !== "manual") {
+      errors.push("Set every task to manual marking.");
     }
   }
   const scored = version.items.filter(

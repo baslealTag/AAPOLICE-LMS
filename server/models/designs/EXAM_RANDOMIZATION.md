@@ -42,6 +42,7 @@ All of them are in [examBuilder.js](../../services/Assessment/examBuilder.js).
 - **Choices are mixed only when the exam and the question both say yes.** The right column of `matching` is always mixed.
 - **Ordering questions start wrong.** The starting order has no two lines already in the right place next to each other, where that is possible.
 - **Items on paper never move**, and their choices are not mixed.
+- **Marking must fit.** Publishing refuses an item whose `gradingMode` does not fit its question, such as an essay marked by the system.
 - **Small pools give a warning** below 3 times the number drawn.
 
 ## Load

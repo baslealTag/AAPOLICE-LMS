@@ -28,6 +28,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `answerMethod` | `system` \| `paper` |  | `system` | How this answer was given. `paper` = it is on the answer sheet, so the answer fields are empty. |
 | `selectedOptionIds[]` | list of: id (no `ref`) |  |  | Chosen items of the question's `options[]`. |
 | `booleanValue` | true/false |  |  | Answer to true/false. |
+| `numericValue` | number |  |  | Answer to a `numerical` question, without the unit. |
 | `textValue` | text |  |  | Written answer. |
 | `blankValues[]` | list of objects, see below |  |  | Answers to gaps. |
 | `matchValues[]` | list of objects, see below |  |  | Answers to a `matching` question. |
@@ -96,6 +97,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 - Accept changes only while the attempt is `in_progress` and before its `deadlineAt`.
 - The student cannot save an answer to an item on paper. In a `hybrid` exam the screen only says "Answer on your answer sheet".
 - Automatic marking must skip `answerMethod: "paper"`. Otherwise every answer on paper would get 0.
+- Check uploaded files with `fileErrors` from [services/Assessment/questionMarking.js](../../services/Assessment/questionMarking.js) before saving their paths in `filePaths`.
 - Fill only the field that suits the question's `responseShape`.
 
 ## See also

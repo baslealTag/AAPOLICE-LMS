@@ -76,9 +76,10 @@ tenant/status/deadlineAt (expiry job).
 | answerMethod         | system / paper, default system; paper means the answer is on the sheet   |
 | selectedOptionIds    | ObjectId[] of option \_ids, default []                                    |
 | booleanValue         | For true/false                                                           |
+| numericValue         | For numerical, without the unit                                          |
 | textValue            | Short answer, essay, workout or task text                                |
 | blankValues          | Embedded (no \_id): blankId, value                                       |
-| filePaths            | Trimmed String[], default []; private uploads                            |
+| filePaths            | Trimmed String[], default []; private uploads, also for file_submission  |
 | saveSequence         | Number incremented by every save; a stale save with a lower number is rejected |
 | status               | draft / submitted, default draft                                         |
 | savedAt / submittedAt| Dates                                                                    |
