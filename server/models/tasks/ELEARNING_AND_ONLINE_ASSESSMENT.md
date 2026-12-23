@@ -124,6 +124,13 @@ for each question or task slot. Draft/autosaved responses remain editable only
 while the attempt policy allows it. Final submission/automatic expiry must lock
 the submitted content, handle retries safely, and avoid duplicate attempts.
 
+### Randomization
+
+An exam can give everyone the same questions in a different order, or draw
+questions from pools by difficulty. Each student gets the same number of
+questions and marks from each difficulty. See the
+[plan](../designs/EXAM_RANDOMIZATION.md).
+
 ### Paper and hybrid assessments
 
 An assessment can be online, on paper, or hybrid with some items online and some

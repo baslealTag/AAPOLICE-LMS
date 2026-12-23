@@ -69,7 +69,7 @@ Hiding `answerKey` is not enough for these types, because the ids can reveal the
 
 The shuffle happens once, when the attempt starts, and is saved. A reload shows the same paper.
 
-The code has two shuffle settings, on the question and on the exam, with no rule for which wins. For choice questions, shuffle when either says yes.
+There are two shuffle settings, on the question and on the exam. Choices are mixed only when both say yes, so a question with "All of the above" can refuse. See [the randomization plan](EXAM_RANDOMIZATION.md).
 
 ## Marking and partial credit
 

@@ -537,6 +537,7 @@ To keep the tables short, three fields that most models share are not listed:
 |  | `previousVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
 |  | `items[].questionId` | [QuestionModel](Question/README.md) |
 |  | `items[].pool.bankId` | [QuestionBankModel](QuestionBank/README.md) |
+|  | `items[].pool.questionIds[]` | [QuestionModel](Question/README.md) |
 |  | `audience.classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
 |  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
 |  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
@@ -855,7 +856,7 @@ Useful before you change or delete something.
 | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | ClassSession (`courseTeachingPlanId`); CourseTeachingPlan (`previousVersionId`); CourseLearningMaterial (`courseTeachingPlanId`); Assessment (`courseTeachingPlanId`) |
 | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | CourseLearningMaterial (`familyId`, `previousVersionId`, `copiedFromId`) |
 | [QuestionBankModel](QuestionBank/README.md) | Question (`bankId`); AssessmentVersion (`items[].pool.bankId`) |
-| [QuestionModel](Question/README.md) | Question (`familyId`, `previousVersionId`); AssessmentVersion (`items[].questionId`); AssessmentAttempt (`items[].questionId`); StudentAssessmentResponse (`questionId`) |
+| [QuestionModel](Question/README.md) | Question (`familyId`, `previousVersionId`); AssessmentVersion (`items[].questionId`, `items[].pool.questionIds[]`); AssessmentAttempt (`items[].questionId`); StudentAssessmentResponse (`questionId`) |
 | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | AssessmentSchemeVersion (`previousVersionId`); Assessment (`assessmentSchemeVersionId`); CourseResult (`assessmentSchemeVersionId`) |
 | [AssessmentModel](Assessment/README.md) | AssessmentVersion (`assessmentId`); StudentAssessmentAssignment (`assessmentId`); AssessmentAttempt (`assessmentId`); AssessmentResult (`assessmentId`) |
 | [AssessmentVersionModel](AssessmentVersion/README.md) | Assessment (`currentVersionId`); AssessmentVersion (`previousVersionId`); StudentAssessmentAssignment (`assessmentVersionId`); AssessmentAttempt (`assessmentVersionId`); AssessmentResult (`assessmentVersionId`) |

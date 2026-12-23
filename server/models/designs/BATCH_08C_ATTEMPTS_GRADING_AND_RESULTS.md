@@ -43,7 +43,7 @@ course results are written only by instructors and the system.
 | studentId / studentCourseRegistrationId | Copied from the assignment                                 |
 | deliveryMode / paper      | online / paper / hybrid; scriptNumber and scanFilePaths for [paper exams](PAPER_ASSESSMENTS.md) |
 | attemptNumber             | 1, 2, ...                                                                        |
-| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks |
+| items                     | Embedded (no \_id): slotId, questionId (exact revision drawn), sequence, optionOrder (option \_ids), marks, gradingMode |
 | effectiveRules            | Singleton: dueAt, timeLimitMinutes, extraMinutes, latePenalty settings, copied from version + overrides |
 | startedAt                 | Server time                                                                      |
 | deadlineAt                | Server-calculated: the earlier of start + time limit and the closing time        |
@@ -117,7 +117,7 @@ current = yes; tenant/attempt/current; tenant/gradedBy/gradedAt.
 
 ### Manual grading queue
 
-A response needs manual grading when its item's gradingMode is manual and it
+A response needs manual grading when its attempt item's gradingMode is manual and it
 has no current grading record. The instructor queue is a query on responses of
 submitted attempts without a current record, so no separate queue model.
 

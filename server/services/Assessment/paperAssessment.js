@@ -47,7 +47,9 @@ const hybridErrors = ({ items, visibility }) => {
   if (methods.some((method) => !method)) {
     errors.push("Choose system or paper for every item.");
   } else if (!methods.includes("system") || !methods.includes("paper")) {
-    errors.push("A hybrid assessment needs items on screen and items on paper.");
+    errors.push(
+      "A hybrid assessment needs items on screen and items on paper.",
+    );
   }
   // The student may still be writing on paper after submitting on screen.
   if (visibility.correctAnswers === "after_submission") {

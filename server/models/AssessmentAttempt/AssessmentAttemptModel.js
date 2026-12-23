@@ -71,6 +71,8 @@ const assessmentAttemptSchema = new mongoose.Schema(
               default: [],
             }, // ordering: starting order this student saw, by lines._id.
             marks: Number,
+            // Copied from the version item, or from the question for a pool.
+            gradingMode: { type: String, enum: ["automatic", "manual"] },
           },
           { _id: false },
         ),

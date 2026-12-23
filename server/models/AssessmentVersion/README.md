@@ -12,7 +12,7 @@ The full setup of an assessment: questions, marks, opening times, time limit, at
 ```js
 { assessmentId: quiz1, version: 1, totalMarks: 10,
   items: [ { sequence: 1, kind: "question", questionId: q17v2, marks: 2, gradingMode: "automatic" },
-           { sequence: 2, kind: "pool", pool: { bankId: math201Bank, tags: ["integrals"], drawCount: 4 }, marks: 2 } ],
+           { sequence: 2, kind: "pool", pool: { bankId: math201Bank, difficulty: "easy", tags: ["integrals"], drawCount: 4 }, marks: 2 } ],
   timing: { availableFrom: "2026-09-20T05:00Z", availableUntil: "2026-09-20T15:00Z", timeLimitMinutes: 20 },
   attempts: { maximumAttempts: 1 }, visibility: { marks: "after_grading", correctAnswers: "never" }, status: "published" }
 ```
@@ -32,10 +32,10 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `instructions` | Amharic + English text |  |  | Text shown before starting. |
 | `instructionFilePaths[]` | list of: text |  |  | Files shown with the instructions. |
 | `items[]` | list of objects, see below |  |  | The places on the paper. |
-| `totalMarks` | number |  |  | Total of all items. Calculated by the system. |
+| `totalMarks` | number |  |  | Total of the exam, typed by the teacher. Publishing checks that the items add up to it. |
 | `passingMarks` | number |  |  | Marks needed to pass, if any. |
-| `shuffleItems` | `yes` \| `no` |  | `no` | Whether to mix the order of questions. |
-| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `shuffleItems` | `yes` \| `no` |  | `no` | Whether to mix the order of questions, inside each section. |
+| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. A question can refuse with its own `shuffleOptions: "no"`. |
 | `timing` | object, see below |  |  | When it can be taken, and for how long. |
 | `lateSubmission` | object, see below |  |  | Rules for late work. |
 | `attempts` | object, see below |  |  | How often it may be taken. |
@@ -60,23 +60,26 @@ The places on the paper. Each has an `_id`, called the **slot id**, that attempt
 | `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
 | `answerMethod` | `system` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. Copied from the question's `answerMethod`; the teacher may change it. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
-| `pool` | object, see below |  |  | Where to draw random questions from, for `pool`. |
+| `pool` | object, see below |  |  | One row of the allocation, for `pool`: which questions, and how many. |
 | `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
 | `taskResponseShape` | `text` \| `files` \| `text_and_files` |  |  | What to hand in, for `task`. |
 | `marks` | number |  |  | Marks. For a pool, marks for **each** drawn question. |
-| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or a person. |
+| `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or a person. Empty for a pool, where each question uses its own. |
 | `required` | `yes` \| `no` |  | `yes` | Whether it must be answered. |
 
 ### `items[].pool`
 
-Where to draw random questions from, for `pool`.
+One row of the allocation, such as "5 easy questions, 2 marks each". Each student gets `drawCount` random questions from it.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `bankId` | id of [QuestionBankModel](../QuestionBank/README.md) |  |  | The bank. |
-| `tags[]` | list of: text (lowercased) |  |  | Only questions with these keywords. |
-| `difficulty` | `easy` \| `medium` \| `hard` |  |  | Only this difficulty. |
-| `drawCount` | number |  |  | How many to draw. |
+| `tags[]` | list of: text (lowercased) |  |  | Only questions with all of these keywords. |
+| `difficulty` | `very_easy` \| `easy` \| `medium` \| `hard` \| `very_hard` |  |  | Only this difficulty. Needed to publish. |
+| `types[]` | list of: question types |  |  | Only these types of question. Empty means any type. |
+| `drawCount` | whole number, 1 or more |  |  | How many questions each student gets. |
+| `source` | `bank` \| `picked` |  | `bank` | `bank` = publishing finds the questions with the filters above. `picked` = the teacher chose `questionIds` by hand. |
+| `questionIds[]` | list of: id of [QuestionModel](../Question/README.md) |  |  | The exact questions to draw from. Fixed when published. |
 
 ### `timing`
 
@@ -168,6 +171,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `previousVersionId` | [AssessmentVersionModel](../AssessmentVersion/README.md) |
 | `items[].questionId` | [QuestionModel](../Question/README.md) |
 | `items[].pool.bankId` | [QuestionBankModel](../QuestionBank/README.md) |
+| `items[].pool.questionIds[]` | [QuestionModel](../Question/README.md) |
 | `audience.classGroupIds[]` | [StudentClassGroupModel](../StudentClassGroup/README.md) |
 | `workflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
 | `workflowInstanceId` | [WorkflowInstanceModel](../WorkflowInstance/README.md) |
@@ -188,8 +192,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
-- `totalMarks` must be calculated, counting pool marks times `drawCount`.
-- The bank must contain enough questions for each pool.
+- Before publishing, call `fixPools`, then `allocationErrors`, from [services/Assessment/examBuilder.js](../../services/Assessment/examBuilder.js). They fill `questionIds` and refuse a wrong total, too few questions, or a question used twice. `allocationWarnings` tells the teacher about small pools.
+- All students get the same allocation. For two classes with different allocations, create two assessments.
 - Before publishing, run `paperPublishErrors` from [services/Assessment/paperAssessment.js](../../services/Assessment/paperAssessment.js). For items on paper it refuses random questions and automatic marking. Both `paper` and `hybrid` refuse late submission and more than one attempt. A full `paper` assessment also refuses mixing. A `hybrid` one needs both kinds of item and cannot show correct answers `after_submission`, and an `online` one refuses an item set to `paper`.
 - When a question is added to a `hybrid` assessment, copy its `answerMethod` to the item. If it is `paper`, set the item to manual marking.
 - In a `hybrid` assessment, `shuffleItems` mixes only the online items, because the paper is already printed.
@@ -201,3 +205,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
 - [Plan for paper assessments](../designs/PAPER_ASSESSMENTS.md)
+- [Plan for exam randomization](../designs/EXAM_RANDOMIZATION.md)

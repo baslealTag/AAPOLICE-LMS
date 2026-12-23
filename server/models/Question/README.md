@@ -41,10 +41,10 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `answerKey` | object, see below (hidden from queries by default) |  |  | The correct answers. |
 | `rubric[]` | list of objects, see below (hidden from queries by default) |  |  | Marking guide for manual marking. |
 | `explanation` | text |  |  | Worked solution. **Hidden** from normal queries. |
-| `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. |
+| `defaultMarks` | number |  |  | Suggested marks. The assessment decides the real number. Not used when the question comes from a pool. |
 | `scoring` | object, see below |  |  | How marks are counted. |
 | `gradingMode` | `automatic` \| `manual` |  |  | Marked by the system or by a person. |
-| `difficulty` | `easy` \| `medium` \| `hard` |  |  | Easy, medium or hard. |
+| `difficulty` | `very_easy` \| `easy` \| `medium` \| `hard` \| `very_hard` |  |  | How hard it is. Needed before the question can be used in a pool. |
 | `tags[]` | list of: text (lowercased) |  |  | Free keywords. Stored in lowercase. |
 | `courseIds[]` | list of: id of [CourseModel](../Course/README.md) |  |  | Courses it suits. |
 | `learningOutcomes[]` | list of objects, see below |  |  | Learning outcomes it tests. |
@@ -148,7 +148,7 @@ Settings for the question type. Fill in only those that apply. An empty maximum 
 | --- | --- | --- | --- | --- |
 | `minSelections` | whole number, 0 or more |  |  | Fewest choices a student must pick. |
 | `maxSelections` | whole number, 1 or more |  |  | Most choices allowed. |
-| `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
+| `shuffleOptions` | `yes` \| `no` |  | `yes` | Whether the choices **may** be mixed. The assessment must also say `yes`. Use `no` for a question with "All of the above". |
 | `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
 | `maxWords` | whole number, 1 or more |  |  | Longest written answer. |
 | `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
@@ -271,6 +271,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [QuestionModel](../Question/README.md) | `familyId` |
 | [QuestionModel](../Question/README.md) | `previousVersionId` |
 | [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].questionId` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].pool.questionIds[]` |
 | [AssessmentAttemptModel](../AssessmentAttempt/README.md) | `items[].questionId` |
 | [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) | `questionId` |
 
@@ -282,6 +283,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 - An answer on paper is always marked by a person, even for a type that the system marks. Set this on the assessment item, not here.
 - `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
+- The person who writes a question must choose its `difficulty`. Without it, no pool finds the question.
 - `minSelections` is not above `maxSelections`, and neither is above the number of `options`.
 - Every correct option must exist in `options`.
 - Mongoose checks the allowed numbers on `save()`. An update such as `findByIdAndUpdate` checks them only with `runValidators: true`.
@@ -294,3 +296,4 @@ MongoDB will accept records that break these rules, so controllers and services 
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 08b question banks and assessments](../designs/BATCH_08B_QUESTION_BANKS_AND_ASSESSMENTS.md)
 - [Plan for matching and ordering questions](../designs/MATCHING_AND_ORDERING_QUESTIONS.md)
+- [Plan for exam randomization](../designs/EXAM_RANDOMIZATION.md)

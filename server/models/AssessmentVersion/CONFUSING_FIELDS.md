@@ -50,3 +50,22 @@ In a `hybrid` assessment, `timeLimitMinutes` covers only the online part. The in
 ## 9. A makeup exam is not a second attempt
 
 Paper and hybrid assessments allow one attempt, because each student gets one printed paper. For a makeup exam, change the student's own `overrides` in StudentAssessmentAssignment.
+
+## 10. Two ways to make each exam different
+
+| | Same questions, mixed | Pool by difficulty |
+| --- | --- | --- |
+| Items | `kind: "question"` | `kind: "pool"`, one for each difficulty |
+| Each student gets | The same questions in another order | Different questions, the same number from each difficulty |
+| Setting | `shuffleItems: "yes"` | `pool.drawCount` |
+| Marks | For each question | For each difficulty |
+
+There is no field that names the method: it follows from the items. One exam can use both.
+
+## 11. `sequence` and sections
+
+An item whose question has type `description` starts a section. It never moves, and questions mix only between it and the next one. This keeps a reading text with its questions.
+
+## 12. `pool.questionIds` is filled by the server
+
+With `source: "bank"`, it is empty in a draft and filled at publishing. A question added to the bank later is not in the exam, so students who start late are treated the same. When you copy a version to correct it, `bank` pools are filled again.

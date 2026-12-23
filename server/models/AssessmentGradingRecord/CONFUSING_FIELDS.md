@@ -8,7 +8,7 @@ Add a revision with a `reason`. Otherwise nobody can explain later why a grade c
 
 ## 2. Where is the list of answers to mark?
 
-There is none. An answer with `gradingMode: "manual"` and no current record is waiting. Find them with a query.
+There is none. An answer whose attempt item has `gradingMode: "manual"` and no current record is waiting. Find them with a query.
 
 ## 3. Grading record, result, course result
 

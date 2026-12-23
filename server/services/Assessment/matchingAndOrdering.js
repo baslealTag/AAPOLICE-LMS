@@ -193,4 +193,9 @@ const markAnswer = (question, response, maximumMarks) => {
   return Math.round((marks + Number.EPSILON) * 100) / 100;
 };
 
-module.exports = { MARKING_VERSION, publishErrors, markAnswer };
+module.exports = {
+  MARKING_VERSION,
+  publishErrors,
+  markAnswer,
+  correctNeighbours,
+};

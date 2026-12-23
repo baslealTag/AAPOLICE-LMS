@@ -31,11 +31,19 @@ It is hidden on purpose. Only marking code should ask: `Question.findById(id).se
 
 ## 4. `defaultMarks` is only a suggestion
 
-The marks that count are in `AssessmentVersion.items[].marks`.
+The marks that count are in `AssessmentVersion.items[].marks`. In a pool, they are set for each difficulty, so every student's exam has the same total.
 
 ## 5. Two settings about shuffling
 
-`configuration.shuffleOptions` is for this question; `AssessmentVersion.shuffleOptions` is for a whole assessment. The schema does not say which wins, so the attempt service must follow one fixed rule. The plan for new types recommends: shuffle when either says `yes`. The order used is stored on the attempt.
+Choices are mixed only when both say `yes`:
+
+| `AssessmentVersion.shuffleOptions` | `configuration.shuffleOptions` | Mixed? |
+| --- | --- | --- |
+| `yes` | `yes` (default) | Yes |
+| `yes` | `no` | No, for example with "All of the above" |
+| `no` (default) | any | No |
+
+The right column of a `matching` question and the lines of an `ordering` question are always mixed. The order used is stored on the attempt.
 
 ## 6. Fill-in questions are not always automatic
 
