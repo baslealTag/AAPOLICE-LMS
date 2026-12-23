@@ -4,7 +4,6 @@ const {
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
 const { QUESTION_TYPES } = require("../../utils/questionTypes");
-const { QUESTION_DIFFICULTIES } = require("../../utils/questionDifficulties");
 const { wholeNumber } = require("../../utils/wholeNumber");
 
 const releaseRule = {
@@ -68,7 +67,11 @@ const assessmentVersionSchema = new mongoose.Schema(
                   type: [{ type: String, trim: true, lowercase: true }],
                   default: [],
                 },
-                difficulty: { type: String, enum: QUESTION_DIFFICULTIES },
+                // Same list as QuestionModel.difficulty: change both.
+                difficulty: {
+                  type: String,
+                  enum: ["very_easy", "easy", "medium", "hard", "very_hard"],
+                },
                 // Empty = any type.
                 types: {
                   type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],

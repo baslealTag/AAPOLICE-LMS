@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const { QUESTION_TYPES } = require("../../utils/questionTypes");
-const { QUESTION_DIFFICULTIES } = require("../../utils/questionDifficulties");
 const { wholeNumber } = require("../../utils/wholeNumber");
 
 // One revision of a question. familyId groups revisions. A published revision
@@ -224,7 +223,11 @@ const questionSchema = new mongoose.Schema(
     },
     gradingMode: { type: String, enum: ["automatic", "manual"] },
     // Required by controllers before the question can be drawn from a pool.
-    difficulty: { type: String, enum: QUESTION_DIFFICULTIES },
+    // AssessmentVersionModel pool.difficulty has the same list: change both.
+    difficulty: {
+      type: String,
+      enum: ["very_easy", "easy", "medium", "hard", "very_hard"],
+    },
     tags: {
       type: [{ type: String, trim: true, lowercase: true }],
       default: [],

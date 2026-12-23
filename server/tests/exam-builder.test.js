@@ -259,3 +259,11 @@ test("the teacher is warned about a small pool", () => {
   );
   assert.deepEqual(allocationWarnings(exam([row("easy", 2, 15, easy)])), []);
 });
+
+test("questions and pools have the same difficulty levels", () => {
+  const items = models.AssessmentVersionModel.schema.path("items").schema;
+  assert.deepEqual(
+    items.path("pool.difficulty").enumValues,
+    models.QuestionModel.schema.path("difficulty").enumValues,
+  );
+});
