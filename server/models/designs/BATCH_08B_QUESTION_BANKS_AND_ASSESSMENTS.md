@@ -87,7 +87,7 @@ Each document is one revision. familyId groups the revisions of one question.
 | options                | Embedded with automatic \_id: label (required text), filePath, sequence |
 | blanks                 | Embedded with automatic \_id: label (text)                                 |
 | lines / prompts        | Embedded with automatic \_id: label (required text), filePath             |
-| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes |
+| configuration          | Singleton (no \_id): minSelections, maxSelections, shuffleOptions, allowOptionReuse, maxWords, allowedMimeTypes, maxFiles, maxFileSizeBytes. Limits are whole numbers; maximums are 1 or more, empty for no limit |
 | answerKey              | select:false singleton: correctOptionIds, correctBoolean, blankAnswers[] (blankId, acceptedValues, caseSensitive, numericTolerance), matches[] (promptId, optionId), acceptedOrders[] (lineIds) |
 | rubric                 | select:false embedded: \_id, criterion (text), maxMarks, levels[] (label, marks, description) |
 | explanation            | select:false worked solution text                          |

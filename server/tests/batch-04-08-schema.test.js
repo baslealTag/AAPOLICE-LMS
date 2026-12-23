@@ -241,6 +241,39 @@ test("a question accepts only the listed types", async () => {
   await assert.rejects(question(undefined).validate(), /type/);
 });
 
+test("question limits are whole numbers and may be empty", async () => {
+  const question = (configuration, blank = {}) =>
+    new models.QuestionModel({
+      tenantId: newId(),
+      type: "fill_blank",
+      questionLang: "en",
+      stem: "Example",
+      configuration,
+      answerKey: { blankAnswers: [blank] },
+    });
+  const maximums = ["maxSelections", "maxWords", "maxFiles", "maxFileSizeBytes"];
+  for (const field of ["minSelections", ...maximums]) {
+    for (const value of [1, "3", null, "", undefined]) {
+      await question({ [field]: value }).validate();
+    }
+    for (const value of [-1, 2.5]) {
+      await assert.rejects(
+        question({ [field]: value }).validate(),
+        new RegExp(field),
+      );
+    }
+  }
+  await question({ minSelections: 0 }).validate();
+  for (const field of maximums) {
+    await assert.rejects(question({ [field]: 0 }).validate(), /minimum/);
+  }
+  await question({}, { numericTolerance: 0.1 }).validate();
+  await assert.rejects(
+    question({}, { numericTolerance: -0.1 }).validate(),
+    /numericTolerance/,
+  );
+});
+
 test("a question is written in one listed language", async () => {
   const question = (questionLang, stem = "ምሳሌ") =>
     new models.QuestionModel({
