@@ -1,6 +1,12 @@
 const mongoose = require("mongoose");
 const { QUESTION_TYPES } = require("../../utils/questionTypes");
 
+// An empty value is allowed: a cleared form field arrives as "" and becomes null.
+const wholeNumber = {
+  validator: (value) => value == null || Number.isInteger(value),
+  message: "{PATH} must be a whole number",
+};
+
 // One revision of a question. familyId groups revisions. A published revision
 // is never edited: a change creates version + 1.
 const questionSchema = new mongoose.Schema(
@@ -86,18 +92,23 @@ const questionSchema = new mongoose.Schema(
     configuration: {
       type: new mongoose.Schema(
         {
-          minSelections: Number,
-          maxSelections: Number,
+          // Leave a maximum empty for "no limit"; 0 is refused.
+          minSelections: { type: Number, min: 0, validate: wholeNumber },
+          maxSelections: { type: Number, min: 1, validate: wholeNumber },
           shuffleOptions: { type: String, enum: ["yes", "no"], default: "no" },
           // matching: whether one answer may be used for several prompts.
-          allowOptionReuse: { type: String, enum: ["yes", "no"], default: "no" },
-          maxWords: Number,
+          allowOptionReuse: {
+            type: String,
+            enum: ["yes", "no"],
+            default: "no",
+          },
+          maxWords: { type: Number, min: 1, validate: wholeNumber },
           allowedMimeTypes: {
             type: [{ type: String, trim: true }],
             default: [],
           },
-          maxFiles: Number,
-          maxFileSizeBytes: Number,
+          maxFiles: { type: Number, min: 1, validate: wholeNumber },
+          maxFileSizeBytes: { type: Number, min: 1, validate: wholeNumber },
         },
         { _id: false },
       ),
@@ -126,7 +137,7 @@ const questionSchema = new mongoose.Schema(
                     enum: ["yes", "no"],
                     default: "no",
                   },
-                  numericTolerance: Number,
+                  numericTolerance: { type: Number, min: 0 },
                 },
                 { _id: false },
               ),

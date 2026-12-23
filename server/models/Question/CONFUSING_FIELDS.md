@@ -35,7 +35,7 @@ The marks that count are in `AssessmentVersion.items[].marks`.
 
 ## 5. Two settings about shuffling
 
-`configuration.shuffleOptions` is for this question; `AssessmentVersion.shuffleOptions` is for a whole assessment. The schema does not say which wins, so the attempt service must follow one fixed rule. The order used is stored on the attempt.
+`configuration.shuffleOptions` is for this question; `AssessmentVersion.shuffleOptions` is for a whole assessment. The schema does not say which wins, so the attempt service must follow one fixed rule. The plan for new types recommends: shuffle when either says `yes`. The order used is stored on the attempt.
 
 ## 6. Fill-in questions are not always automatic
 
@@ -60,3 +60,19 @@ Names in other models have Amharic and English together. A question does not: `q
 ## 11. The ids can give the answer away
 
 MongoDB ids count upward in the order they are created. If a teacher types the lines in the right order, a student could sort the ids and find it. When the question is published, the server must mix the parts and give them new ids. See the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md). This is not built yet.
+
+## 12. `ordering` or `ordering_choice`?
+
+Both show `lines`. In `ordering` the student moves the lines, and the key is `acceptedOrders`. In `ordering_choice` the lines stay still and the student picks one option, so the key is `correctOptionIds`, as in `single_choice`. Partial marks exist only for `ordering`.
+
+## 13. In a matching question, `options` is the right column
+
+`prompts` is the left column: the things that need an answer. `options` holds the answers to pick from. There can be more options than prompts, so the last pair cannot be found by elimination. The pairs themselves are only in the hidden `answerKey.matches`.
+
+## 14. `filePath` in `options`, `lines` and `prompts`
+
+It is an optional picture, stored as an upload path. Leave it empty for normal text. `label` is still required, so a picture always has some text with it.
+
+## 15. No limit is empty, not 0
+
+To set no limit, leave `maxSelections`, `maxWords`, `maxFiles` or `maxFileSizeBytes` empty. 0 is refused, because a question that allows 0 words or 0 files cannot be answered. `minSelections` may be 0, which means the student may pick nothing. `numericTolerance: 0` means the number must be exact, and it may have decimals, such as 0.1.

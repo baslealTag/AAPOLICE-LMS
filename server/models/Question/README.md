@@ -69,6 +69,19 @@ The list and its rules are code, in [utils/questionTypes.js](../../utils/questio
 | `workout` | text and files | person | no |
 | `description` | nothing, it only shows instructions | nobody, it has no marks | no |
 
+**Which fields each type uses.** Leave the others empty.
+
+| `type` | What the student sees, besides `stem` | Right answer, in `answerKey` |
+| --- | --- | --- |
+| `single_choice`, `multiple_choice` | `options` | `correctOptionIds` |
+| `true_false` | nothing more | `correctBoolean` |
+| `fill_blank` | `blanks` | `blankAnswers`, or empty when a person marks it |
+| `matching` | `prompts` on the left, `options` on the right | `matches` |
+| `ordering` | `lines` | `acceptedOrders` |
+| `ordering_choice` | `lines`, and `options` with a `sequence` | `correctOptionIds` |
+| `short_answer`, `essay`, `workout` | nothing more | none, a person marks it with `rubric` |
+| `description` | nothing more | none |
+
 Checks before publishing and marking for `matching`, `ordering` and `ordering_choice` are in [services/Assessment/matchingAndOrdering.js](../../services/Assessment/matchingAndOrdering.js). No controller uses them yet. For the reasons behind each rule, see the [plan](../designs/MATCHING_AND_ORDERING_QUESTIONS.md).
 
 A `matching` question, where the student picks a word type for each word:
@@ -128,18 +141,18 @@ Left column of a `matching` question. Each has an `_id`.
 
 ### `configuration`
 
-Settings for the question type. Fill in only those that apply.
+Settings for the question type. Fill in only those that apply. An empty maximum means no limit.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `minSelections` | number |  |  | Fewest choices a student must pick. |
-| `maxSelections` | number |  |  | Most choices allowed. |
+| `minSelections` | whole number, 0 or more |  |  | Fewest choices a student must pick. |
+| `maxSelections` | whole number, 1 or more |  |  | Most choices allowed. |
 | `shuffleOptions` | `yes` \| `no` |  | `no` | Whether to mix the order of choices. |
 | `allowOptionReuse` | `yes` \| `no` |  | `no` | For `matching`: whether one answer may be used for several prompts. |
-| `maxWords` | number |  |  | Longest written answer. |
+| `maxWords` | whole number, 1 or more |  |  | Longest written answer. |
 | `allowedMimeTypes[]` | list of: text |  |  | File types accepted. |
-| `maxFiles` | number |  |  | Most files. |
-| `maxFileSizeBytes` | number |  |  | Largest file, in bytes. |
+| `maxFiles` | whole number, 1 or more |  |  | Most files. |
+| `maxFileSizeBytes` | whole number, 1 or more |  |  | Largest file, in bytes. |
 
 ### `answerKey`
 
@@ -162,7 +175,7 @@ Accepted answers for each gap.
 | `blankId` | id (no `ref`) |  |  | The gap, an item in `blanks[]`. |
 | `acceptedValues[]` | list of: text |  |  | All spellings accepted. |
 | `caseSensitive` | `yes` \| `no` |  | `no` | Whether capitals matter. |
-| `numericTolerance` | number |  |  | Allowed difference for numbers. 0.1 accepts 2.4 to 2.6 for 2.5. |
+| `numericTolerance` | number, 0 or more |  |  | Allowed difference for numbers. 0.1 accepts 2.4 to 2.6 for 2.5. |
 
 ### `answerKey.matches[]`
 
@@ -265,9 +278,11 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Every version of a question keeps the `questionLang` of the first one.
-- `gradingMode`, `options`, `blanks` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
+- `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
+- `minSelections` is not above `maxSelections`, and neither is above the number of `options`.
 - Every correct option must exist in `options`.
+- Mongoose checks the allowed numbers on `save()`. An update such as `findByIdAndUpdate` checks them only with `runValidators: true`.
 - `single_choice` needs exactly one correct option.
 - `matching`, `ordering` and `ordering_choice`: publish only when `publishErrors(question)` returns an empty list.
 - New `matching` and `ordering` questions get `scoring.partialCredit: "proportional"`, because the model default is `none`.
