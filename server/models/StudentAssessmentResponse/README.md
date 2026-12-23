@@ -25,7 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Question answered. Empty for a task. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
-| `answerSource` | `student` \| `paper` |  | `student` | `paper` = the answer is on the answer sheet, so the answer fields are empty. |
+| `answerMethod` | `system` \| `paper` |  | `system` | How this answer was given. `paper` = it is on the answer sheet, so the answer fields are empty. |
 | `selectedOptionIds[]` | list of: id (no `ref`) |  |  | Chosen items of the question's `options[]`. |
 | `booleanValue` | true/false |  |  | Answer to true/false. |
 | `textValue` | text |  |  | Written answer. |
@@ -65,7 +65,7 @@ Answers to a matching question. Prompts without an answer are left out.
 
 | Index | Kind | What it means |
 | --- | --- | --- |
-| `tenantId`, `attemptId`, `slotId` | **Unique** | One answer per place on the paper. |
+| `tenantId`, `attemptId`, `slotId`, `questionId` | **Unique** | One answer per question in each place. A pool can put several questions in one place. |
 | `tenantId`, `questionId` | Lookup | All answers to a question, to study how hard it is. |
 
 The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
@@ -95,12 +95,8 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Accept changes only while the attempt is `in_progress` and before its `deadlineAt`.
 - The student cannot save an answer to an item on paper. In a `hybrid` exam the screen only says "Answer on your answer sheet".
-- Automatic marking must skip `answerSource: "paper"`. Otherwise every answer on paper would get 0.
+- Automatic marking must skip `answerMethod: "paper"`. Otherwise every answer on paper would get 0.
 - Fill only the field that suits the question's `responseShape`.
-
-## Known gaps in the current code
-
-- The unique index allows one answer per slot, but a `pool` item with `drawCount` above 1 puts several questions in one slot. As written, the second question's answer would be refused. Use one pool item per drawn question (`drawCount: 1`), or change the index to include `questionId`.
 
 ## See also
 

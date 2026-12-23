@@ -76,3 +76,20 @@ It is an optional picture, stored as an upload path. Leave it empty for normal t
 ## 15. No limit is empty, not 0
 
 To set no limit, leave `maxSelections`, `maxWords`, `maxFiles` or `maxFileSizeBytes` empty. 0 is refused, because a question that allows 0 words or 0 files cannot be answered. `minSelections` may be 0, which means the student may pick nothing. `numericTolerance: 0` means the number must be exact, and it may have decimals, such as 0.1.
+
+## 16. `answerMethod` and `gradingMode`
+
+| Field | Question it answers | Values |
+| --- | --- | --- |
+| `answerMethod` | Where does the student answer? | `system` = on screen, `paper` = on an answer sheet |
+| `gradingMode` | Who marks the answer? | `automatic` = the system, `manual` = a person |
+
+They are separate because an essay typed on screen is `system` and `manual`. An answer on paper is always marked by a person.
+
+`answerMethod` here is only the default. The same question can be on screen in a quiz and on paper in a final exam, so the assessment decides:
+
+| Assessment's `deliveryMode` | Where the question is answered |
+| --- | --- |
+| `online` | On screen. If an item is set to `paper`, publishing is refused |
+| `paper` | On paper, whatever the question says |
+| `hybrid` | Each item's own `answerMethod`, copied from the question at first |

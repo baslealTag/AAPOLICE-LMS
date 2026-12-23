@@ -146,7 +146,9 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Use the server's clock. Coming back after losing the connection does not restart the time.
 - A `paper` attempt is created by staff for each student who came, with `status: "submitted"`. Never create one for an absent student.
-- A `hybrid` attempt is started by the student. When it is submitted, add an empty response with `answerSource: "paper"` for each item on paper. If a student did only the paper part, staff create the attempt.
+- A `hybrid` attempt is started by the student. When it is submitted, add an empty response with `answerMethod: "paper"` for each item on paper. If a student did only the paper part, staff create the attempt.
+- Create the attempts and marks of a large class student by student, not in one transaction. If it stops halfway, running it again must skip the students already done.
+- Warn when two attempts at the same version have the same `paper.scriptNumber`, because marks may go to the wrong student.
 - Draw random questions once, at the start.
 - Lock the answers in the same transaction as the submission.
 

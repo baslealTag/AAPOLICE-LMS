@@ -82,6 +82,7 @@ Each document is one revision. familyId groups the revisions of one question.
 | familyId / version / previousVersionId | Revision identity                                         |
 | type                   | One of the question types above, required                                  |
 | questionLang           | en / am / or / ti / so / af, required; all texts below are in this language |
+| answerMethod           | system / paper, default system; copied to the items of a hybrid assessment |
 | stem                   | Question text, required                                                    |
 | stemFilePaths          | Images or attachments, default []                                          |
 | options                | Embedded with automatic \_id: label (required text), filePath, sequence |
@@ -173,7 +174,7 @@ tenant/schemeComponentId.
 | status             | draft / pending_approval / published / superseded / withdrawn, default draft          |
 | publishedAt / publishedBy | Date and UserModel                                                             |
 
-items[]: sequence, kind (question / pool / task), deliveryMode (online /
+items[]: sequence, kind (question / pool / task), answerMethod (system /
 paper, only for a hybrid assessment), questionId (exact
 revision, for question), pool singleton (bankId, tags, difficulty, drawCount,
 for random selection), taskPrompt (multilingualRequired, for a text/file

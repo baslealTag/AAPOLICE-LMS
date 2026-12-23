@@ -33,8 +33,8 @@ test("assessments and answers are online unless set to paper", async () => {
   assert.equal(attempt.deliveryMode, "online");
   assert.equal(attempt.paper, undefined);
   assert.equal(
-    make("StudentAssessmentResponseModel").answerSource,
-    "student",
+    make("StudentAssessmentResponseModel").answerMethod,
+    "system",
   );
   await assert.rejects(
     make("AssessmentVersionModel", { deliveryMode: "oral" }).validate(),
@@ -80,6 +80,7 @@ test("paper exams refuse settings that only work online", () => {
     [{ shuffleItems: "yes" }, /mixing/],
     [{ shuffleOptions: "yes" }, /mixing/],
     [{ lateSubmission: { allowed: "yes" } }, /late/],
+    [{ attempts: { maximumAttempts: 2 } }, /one attempt/],
     [{ timing: {} }, /date/],
   ];
   for (const [fields, message] of cases) {
@@ -93,11 +94,11 @@ const hybridExam = (items, fields = {}) =>
   paperExam({ deliveryMode: "hybrid", items, ...fields });
 const onlineItem = {
   kind: "pool",
-  deliveryMode: "online",
+  answerMethod: "system",
   marks: 2,
   gradingMode: "automatic",
 };
-const onPaper = (fields) => section(30, { deliveryMode: "paper", ...fields });
+const onPaper = (fields) => section(30, { answerMethod: "paper", ...fields });
 
 test("a hybrid exam has online items and items on paper", async () => {
   const exam = hybridExam([onlineItem, onPaper()], { shuffleItems: "yes" });
@@ -114,16 +115,77 @@ test("a hybrid exam has online items and items on paper", async () => {
   );
   await make("AssessmentAttemptModel", { deliveryMode: "hybrid" }).validate();
   await assert.rejects(
-    hybridExam([{ ...onlineItem, deliveryMode: "hybrid" }]).validate(),
-    /deliveryMode/,
+    hybridExam([{ ...onlineItem, answerMethod: "hybrid" }]).validate(),
+    /answerMethod/,
   );
+});
+
+test("a hybrid exam refuses settings that would harm its paper part", () => {
+  const cases = [
+    [{ lateSubmission: { allowed: "yes" } }, /late/],
+    [{ attempts: { maximumAttempts: 2 } }, /one attempt/],
+    [{ visibility: { correctAnswers: "after_submission" } }, /correct answers/],
+  ];
+  for (const [fields, message] of cases) {
+    const errors = paperPublishErrors(
+      hybridExam([onlineItem, onPaper()], fields),
+    );
+    assert.equal(errors.length, 1, String(message));
+    assert.match(errors[0], message);
+  }
+});
+
+test("a question that only shows instructions needs no marks", () => {
+  const instructions = {
+    kind: "question",
+    questionId: make("QuestionModel", { type: "description" }),
+  };
+  const paper = paperExam({ items: [instructions, section(20)] });
+  assert.deepEqual(paperPublishErrors(paper), []);
+  assert.equal(paperItems(paper).length, 1);
+  const hybrid = hybridExam([instructions, onlineItem, onPaper()]);
+  assert.deepEqual(paperPublishErrors(hybrid), []);
+  const empty = paperExam({ items: [instructions] });
+  assert.match(paperPublishErrors(empty)[0], /at least one item/);
+});
+
+test("one pool slot can hold an answer for each drawn question", () => {
+  const indexes = models.StudentAssessmentResponseModel.schema.indexes();
+  const [fields] = indexes.find(([, options]) => options.unique);
+  assert.deepEqual(Object.keys(fields), [
+    "tenantId",
+    "attemptId",
+    "slotId",
+    "questionId",
+  ]);
+});
+
+test("a question is answered in the system unless set to paper", async () => {
+  const question = (fields) =>
+    make("QuestionModel", {
+      type: "essay",
+      questionLang: "en",
+      stem: "Example",
+      ...fields,
+    });
+  assert.equal(question().answerMethod, "system");
+  await question({ answerMethod: "paper" }).validate();
+  await assert.rejects(
+    question({ answerMethod: "manual" }).validate(),
+    /answerMethod/,
+  );
+});
+
+test("an online exam refuses an item answered on paper", () => {
+  const exam = make("AssessmentVersionModel", { items: [onPaper()] });
+  assert.match(paperPublishErrors(exam)[0], /Choose hybrid/);
 });
 
 test("a hybrid exam checks its split and only its paper items", () => {
   const cases = [
-    [[], /needs online items and items on paper/],
-    [[onlineItem], /needs online items and items on paper/],
-    [[onPaper()], /needs online items and items on paper/],
+    [[], /needs items on screen/],
+    [[onlineItem], /needs items on screen/],
+    [[onPaper()], /needs items on screen/],
     [[onlineItem, section(30)], /every item/],
     [[onlineItem, onPaper({ kind: "pool" })], /random/],
     [[onlineItem, onPaper({ gradingMode: "automatic" })], /manual/],
@@ -139,7 +201,7 @@ test("a hybrid exam checks its split and only its paper items", () => {
 test("automatic marking refuses an answer that is on paper", () => {
   const question = make("QuestionModel", { type: "ordering", answerKey: {} });
   assert.throws(
-    () => markAnswer(question, { answerSource: "paper" }, 5),
+    () => markAnswer(question, { answerMethod: "paper" }, 5),
     /on paper/,
   );
 });

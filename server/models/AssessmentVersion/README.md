@@ -58,7 +58,7 @@ The places on the paper. Each has an `_id`, called the **slot id**, that attempt
 | --- | --- | --- | --- | --- |
 | `sequence` | number |  |  | Order. |
 | `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
-| `deliveryMode` | `online` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. |
+| `answerMethod` | `system` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. Copied from the question's `answerMethod`; the teacher may change it. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
 | `pool` | object, see below |  |  | Where to draw random questions from, for `pool`. |
 | `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
@@ -190,7 +190,8 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - `totalMarks` must be calculated, counting pool marks times `drawCount`.
 - The bank must contain enough questions for each pool.
-- For `paper` and `hybrid`, run `paperPublishErrors` from [services/Assessment/paperAssessment.js](../../services/Assessment/paperAssessment.js) before publishing. For items on paper it refuses random questions and automatic marking. A full `paper` assessment also refuses mixing and late submission. A `hybrid` one needs both kinds of item.
+- Before publishing, run `paperPublishErrors` from [services/Assessment/paperAssessment.js](../../services/Assessment/paperAssessment.js). For items on paper it refuses random questions and automatic marking. Both `paper` and `hybrid` refuse late submission and more than one attempt. A full `paper` assessment also refuses mixing. A `hybrid` one needs both kinds of item and cannot show correct answers `after_submission`, and an `online` one refuses an item set to `paper`.
+- When a question is added to a `hybrid` assessment, copy its `answerMethod` to the item. If it is `paper`, set the item to manual marking.
 - In a `hybrid` assessment, `shuffleItems` mixes only the online items, because the paper is already printed.
 - Students must not open or start a `paper` assessment online.
 - `availableFrom` ≤ `dueAt` ≤ `availableUntil`.

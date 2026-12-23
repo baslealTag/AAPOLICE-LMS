@@ -41,6 +41,14 @@ const questionSchema = new mongoose.Schema(
       enum: ["en", "am", "or", "ti", "so", "af"],
       required: true,
     },
+    // Where the student answers: system on screen, paper on an answer sheet. The
+    // teacher's default; a hybrid assessment copies it and may change it.
+    // Who marks the answer is gradingMode.
+    answerMethod: {
+      type: String,
+      enum: ["system", "paper"],
+      default: "system",
+    },
     // The question text the student reads, without the answer choices.
     stem: { type: String, trim: true, required: true },
     // Optional pictures or files shown with the question, such as a diagram.

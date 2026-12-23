@@ -120,7 +120,7 @@ Phase 1 is done. Phases 2 to 4 need the general exam controllers and screens, wh
 4. **Student and teacher screens.** The three question views, results and review, tested on a phone and with the keyboard only.
 5. **Later.** Import, and statistics on missed pairs.
 
-**Fix before phase 3:** the response model allows one answer per place on the paper. An exam place that draws several random questions would lose every answer after the first. This affects all question types, and the response README already notes it. Adding `questionId` to that unique index fixes it.
+**Fixed Dec 23, 2026:** the response model allowed only one answer per place on the paper, so an exam place that draws several random questions would have lost every answer after the first. The unique index now includes `questionId`.
 
 ## Decisions
 

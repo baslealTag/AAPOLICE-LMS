@@ -150,6 +150,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Use only assessment results that are `marked`, `final` and `counted: "yes"`.
+- An `absent` assignment is not 0. Wait until staff excuse the student, give 0 or set a new date. Leave out an `excused` one.
 - Set `gradeBandId` or `specialGradeId`, never both.
 - For GPA and transcripts filter on `status: "approved"` **and** `current: "yes"`.
 - To make a new version, set the old one to `current: "no"` first, in the same transaction.

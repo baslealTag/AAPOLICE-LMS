@@ -28,7 +28,7 @@ const assessmentVersionSchema = new mongoose.Schema(
       ref: "AssessmentVersionModel",
     },
     // paper: students write by hand and staff enter the marks.
-    // hybrid: some items online, some on paper; see items[].deliveryMode.
+    // hybrid: some items online, some on paper; see items[].answerMethod.
     deliveryMode: {
       type: String,
       enum: ["online", "paper", "hybrid"],
@@ -45,8 +45,9 @@ const assessmentVersionSchema = new mongoose.Schema(
         new mongoose.Schema({
           sequence: Number,
           kind: { type: String, enum: ["question", "pool", "task"] },
-          // hybrid only: where the student answers this item.
-          deliveryMode: { type: String, enum: ["online", "paper"] },
+          // hybrid only: where the student answers this item. Starts as the
+          // question's answerMethod; the teacher may change it here.
+          answerMethod: { type: String, enum: ["system", "paper"] },
           questionId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "QuestionModel",

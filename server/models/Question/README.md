@@ -30,6 +30,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `previousVersionId` | id of [QuestionModel](../Question/README.md) |  |  | The version before. |
 | `type` | `single_choice` \| `multiple_choice` \| `true_false` \| `fill_blank` \| `matching` \| `ordering` \| `ordering_choice` \| `short_answer` \| `essay` \| `workout` \| `description` | yes |  | Kind of question. See [Question types](#question-types). |
 | `questionLang` | `en` \| `am` \| `or` \| `ti` \| `so` \| `af` | yes |  | The one language the question is written in: English, Amharic, Afaan Oromo, Tigrinya, Somali or Afar. All its texts are in this language. |
+| `answerMethod` | `system` \| `paper` |  | `system` | Where the student answers: on screen, or by hand on an answer sheet. The teacher's default, which a hybrid assessment can change for each item. |
 | `stem` | text | yes |  | The question text the student reads, without the answer choices. |
 | `stemFilePaths[]` | list of: text |  |  | Optional pictures or files shown with the question, such as a diagram. Stores upload paths, not the files. |
 | `options[]` | list of objects, see below |  |  | Choices, for choice questions. For `matching`, the answers in the right column. |
@@ -278,6 +279,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Every version of a question keeps the `questionLang` of the first one.
+- An answer on paper is always marked by a person, even for a type that the system marks. Set this on the assessment item, not here.
 - `gradingMode`, `options`, `blanks`, `lines`, `prompts` and `answerKey` must fit the `type`, following `utils/questionTypes.js`.
 - Never send `answerKey`, `rubric` or `explanation` to a student, unless the assessment's visibility settings release them.
 - `minSelections` is not above `maxSelections`, and neither is above the number of `options`.

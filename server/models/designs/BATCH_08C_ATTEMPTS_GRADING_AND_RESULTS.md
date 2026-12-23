@@ -73,7 +73,7 @@ tenant/status/deadlineAt (expiry job).
 | attemptId / slotId   | Attempt and item slot                                                    |
 | questionId           | Exact question revision answered (empty for task items)                  |
 | studentId            | Copied                                                                   |
-| answerSource         | student / paper, default student; paper means the answer is on the sheet |
+| answerMethod         | system / paper, default system; paper means the answer is on the sheet   |
 | selectedOptionIds    | ObjectId[] of option \_ids, default []                                    |
 | booleanValue         | For true/false                                                           |
 | textValue            | Short answer, essay, workout or task text                                |
@@ -88,7 +88,7 @@ deadlineAt. Submitting the attempt locks every response in the same
 transaction. As with form answers, only the shape matching the question type
 may be filled (service check).
 
-Indexes: unique tenant/attempt/slotId; tenant/questionId (item analysis).
+Indexes: unique tenant/attempt/slotId/questionId; tenant/questionId (item analysis).
 
 ## AssessmentGradingRecordModel fields
 
