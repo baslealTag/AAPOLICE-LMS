@@ -30,7 +30,7 @@ const assessmentVersionSchema = new mongoose.Schema(
       ref: "AssessmentVersionModel",
     },
     // paper: students write by hand and staff enter the marks.
-    // hybrid: some items online, some on paper; see items[].answerMethod.
+    // hybrid: some items online, some on paper; see sections[].items[].answerMethod.
     deliveryMode: {
       type: String,
       enum: ["online", "paper", "hybrid"],
@@ -44,94 +44,105 @@ const assessmentVersionSchema = new mongoose.Schema(
       type: [{ type: String, trim: true }],
       default: [],
     },
-    // Optional parts of the exam, in the order of this list, such as "Part 1: True
-    // or false". Each has its own instructions, and questions never leave their
-    // section. Empty = one list of questions.
+    // The parts of the exam, in the order of this list, such as "Part 1: True or
+    // false". Each section holds its own items, and questions never leave their
+    // section. An exam without parts has one section; its title may stay empty.
     sections: {
       type: [
         new mongoose.Schema({
-          title: multilingual, // Required by controllers.
+          // Required by controllers when there is more than one section.
+          title: multilingual,
           instructions: multilingualOptional,
           // The question types it accepts. Empty = any type.
           types: {
             type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],
             default: [],
           },
-        }),
-      ],
-      default: [],
-    },
-    // The automatic _id is the slot id used by attempts and responses.
-    items: {
-      type: [
-        new mongoose.Schema({
-          sequence: Number, // Order inside its section.
-          // Embedded sections._id; no ref. Required by controllers when the
-          // assessment has sections.
-          sectionId: mongoose.Schema.Types.ObjectId,
-          kind: { type: String, enum: ["question", "pool", "task"] },
-          // hybrid only: where the student answers this item. Starts as the
-          // question's answerMethod; the teacher may change it here.
-          answerMethod: { type: String, enum: ["system", "paper"] },
-          questionId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "QuestionModel",
-          }, // Exact revision.
-          // One row of the allocation, such as "5 easy questions, 2 marks each".
-          // Each student gets drawCount random questions from it.
-          pool: {
-            type: new mongoose.Schema(
-              {
-                bankId: {
+          // The automatic _id of each item is the slot id used by attempts and
+          // responses. It is unique in the whole version, not only the section.
+          items: {
+            type: [
+              new mongoose.Schema({
+                sequence: Number, // Order inside its section.
+                kind: { type: String, enum: ["question", "pool", "task"] },
+                // hybrid only: where the student answers this item. Starts as the
+                // question's answerMethod; the teacher may change it here.
+                answerMethod: { type: String, enum: ["system", "paper"] },
+                questionId: {
                   type: mongoose.Schema.Types.ObjectId,
-                  ref: "QuestionBankModel",
-                },
-                tags: {
-                  type: [{ type: String, trim: true, lowercase: true }],
-                  default: [],
-                },
-                // Same list as QuestionModel.difficulty: change both.
-                difficulty: {
-                  type: String,
-                  enum: ["very_easy", "easy", "medium", "hard", "very_hard"],
-                },
-                // Empty = any type its section accepts.
-                types: {
-                  type: [{ type: String, enum: Object.keys(QUESTION_TYPES) }],
-                  default: [],
-                },
-                drawCount: { type: Number, min: 1, validate: wholeNumber },
-                // bank: publishing finds the questions with the filters above.
-                // picked: the teacher chose questionIds by hand.
-                source: {
-                  type: String,
-                  enum: ["bank", "picked"],
-                  default: "bank",
-                },
-                // Exact revisions to draw from, fixed when published.
-                questionIds: {
-                  type: [
+                  ref: "QuestionModel",
+                }, // Exact revision.
+                // One row of the allocation, such as "5 easy questions, 2 marks each".
+                // Each student gets drawCount random questions from it.
+                pool: {
+                  type: new mongoose.Schema(
                     {
-                      type: mongoose.Schema.Types.ObjectId,
-                      ref: "QuestionModel",
+                      bankId: {
+                        type: mongoose.Schema.Types.ObjectId,
+                        ref: "QuestionBankModel",
+                      },
+                      tags: {
+                        type: [{ type: String, trim: true, lowercase: true }],
+                        default: [],
+                      },
+                      // Same list as QuestionModel.difficulty: change both.
+                      difficulty: {
+                        type: String,
+                        enum: [
+                          "very_easy",
+                          "easy",
+                          "medium",
+                          "hard",
+                          "very_hard",
+                        ],
+                      },
+                      // Empty = any type its section accepts.
+                      types: {
+                        type: [
+                          { type: String, enum: Object.keys(QUESTION_TYPES) },
+                        ],
+                        default: [],
+                      },
+                      drawCount: {
+                        type: Number,
+                        min: 1,
+                        validate: wholeNumber,
+                      },
+                      // bank: publishing finds the questions with the filters above.
+                      // picked: the teacher chose questionIds by hand.
+                      source: {
+                        type: String,
+                        enum: ["bank", "picked"],
+                        default: "bank",
+                      },
+                      // Exact revisions to draw from, fixed when published.
+                      questionIds: {
+                        type: [
+                          {
+                            type: mongoose.Schema.Types.ObjectId,
+                            ref: "QuestionModel",
+                          },
+                        ],
+                        default: [],
+                      },
                     },
-                  ],
-                  default: [],
+                    { _id: false },
+                  ),
+                  default: undefined,
+                }, // Random draw at attempt start.
+                taskPrompt: multilingual, // Required by controllers for task items.
+                taskResponseShape: {
+                  type: String,
+                  enum: ["text", "files", "text_and_files"],
                 },
-              },
-              { _id: false },
-            ),
-            default: undefined,
-          }, // Random draw at attempt start.
-          taskPrompt: multilingual, // Required by controllers for task items.
-          taskResponseShape: {
-            type: String,
-            enum: ["text", "files", "text_and_files"],
+                marks: Number, // Per drawn question for a pool.
+                // Empty for a pool: each drawn question uses its own.
+                gradingMode: { type: String, enum: ["automatic", "manual"] },
+                required: { type: String, enum: ["yes", "no"], default: "yes" },
+              }),
+            ],
+            default: [],
           },
-          marks: Number, // Per drawn question for a pool.
-          // Empty for a pool: each drawn question uses its own.
-          gradingMode: { type: String, enum: ["automatic", "manual"] },
-          required: { type: String, enum: ["yes", "no"], default: "yes" },
         }),
       ],
       default: [],

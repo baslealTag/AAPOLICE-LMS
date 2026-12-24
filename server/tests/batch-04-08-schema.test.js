@@ -293,10 +293,16 @@ test("a question is written in one listed language", async () => {
 test("assessment versions separate availability, due date, time limit and release", async () => {
   const version = new models.AssessmentVersionModel({
     tenantId: newId(),
-    items: [{ kind: "task", taskPrompt: name, marks: 7, gradingMode: "manual" }],
+    sections: [
+      {
+        items: [
+          { kind: "task", taskPrompt: name, marks: 7, gradingMode: "manual" },
+        ],
+      },
+    ],
   });
   await version.validate();
-  assert.ok(version.items[0]._id);
+  assert.ok(version.sections[0].items[0]._id);
   assert.equal(version.attempts.maximumAttempts, 1);
   assert.equal(version.visibility.marks, "after_grading");
   assert.equal(version.visibility.correctAnswers, "never");

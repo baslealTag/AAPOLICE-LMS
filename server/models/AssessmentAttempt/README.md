@@ -59,7 +59,7 @@ The paper this student got, fixed at the start.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
+| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `sections[].items[]`. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question shown. Empty for a task. |
 | `sequence` | number |  |  | Position shown. |
 | `optionOrder[]` | list of: id (no `ref`) |  |  | Order of the choices shown, by option `_id`. For a `matching` question, the order of `matchingRight`. |

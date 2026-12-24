@@ -14,6 +14,7 @@ const { QUESTION_TYPES } = require("../../utils/questionTypes");
 const QuestionModel = require("../../models/Question/QuestionModel");
 const { correctNeighbours } = require("./matchingAndOrdering");
 const { paperItems } = require("./paperAssessment");
+const { versionItems } = require("./versionItems");
 
 const LOW_POOL_RATIO = 3; // Warn when a pool has fewer than 3 times its draw.
 const LINE_SHUFFLE_TRIES = 50;
@@ -23,7 +24,7 @@ const familyOf = ({ familyId, _id }) => String(familyId || _id);
 // The id of a reference, loaded with populate or not.
 const idOf = (value) => String(value?._id ?? value);
 const isPool = ({ kind }) => kind === "pool";
-const poolItems = (version) => version.items.filter(isPool);
+const poolItems = (version) => versionItems(version).filter(isPool);
 const byId = (questions) =>
   new Map(questions.map((question) => [String(question._id), question]));
 
@@ -39,8 +40,9 @@ const shuffle = (list) => {
 
 // ---- Publishing ----
 
-const sectionOf = (version, { sectionId }) =>
-  version.sections.find(({ _id }) => String(_id) === String(sectionId));
+// The section that holds the item.
+const sectionOf = (version, item) =>
+  version.sections.find(({ items }) => items.some((slot) => slot === item));
 
 // The question types a pool may draw, from its own list and its section's.
 // null = any type.
@@ -77,7 +79,9 @@ const newestPerFamily = (questions) => {
 // questions that every student already gets as a fixed item.
 const fixPools = async (version) => {
   const { tenantId } = version;
-  const fixedIds = version.items.map(({ questionId }) => questionId?._id);
+  const fixedIds = versionItems(version).map(
+    ({ questionId }) => questionId?._id,
+  );
   const fixed = await QuestionModel.find({
     tenantId,
     _id: { $in: fixedIds.filter(Boolean) },
@@ -103,7 +107,7 @@ const fixPools = async (version) => {
 // Every question of the version, with the answer key. Never send these to a
 // student as they are.
 const loadQuestions = (version) => {
-  const ids = version.items.flatMap(({ questionId, pool }) => [
+  const ids = versionItems(version).flatMap(({ questionId, pool }) => [
     ...(questionId ? [questionId._id] : []),
     ...(pool?.questionIds || []),
   ]);
@@ -115,12 +119,12 @@ const loadQuestions = (version) => {
 
 const titleOf = ({ title }) => title?.en || title?.am || "";
 
-// Such as "Very easy", or "Part 1, very easy" in a section.
+// Such as "Very easy", or "Part 1, very easy" in a section with a title.
 const rowName = (version, item) => {
   const name = (item.pool?.difficulty || "pool").replace("_", " ");
-  const section = sectionOf(version, item);
-  return section
-    ? `${titleOf(section)}, ${name}`
+  const title = titleOf(sectionOf(version, item) || {});
+  return title
+    ? `${title}, ${name}`
     : name.replace(/^./, (c) => c.toUpperCase());
 };
 
@@ -172,27 +176,23 @@ const isInstructions = (item, questions) =>
   item.kind === "question" &&
   questions.get(idOf(item.questionId))?.type === "description";
 
-// Whether every item is in a section that accepts it. Tasks and instructions
-// have no question type, so they fit any section.
+// Whether every section can work and accepts its items. Tasks and
+// instructions have no question type, so they fit any section. One section
+// may go without a title: it is the exam without parts.
 const sectionErrors = (version, questions) => {
-  const { sections, items } = version;
-  if (items.some((item) => item.sectionId && !sectionOf(version, item))) {
-    return ["An item is in a section that does not exist."];
-  }
-  if (!sections.length) return [];
+  const { sections } = version;
+  if (!sections.length) return ["Add at least one section."];
   const errors = [];
-  if (items.some((item) => !item.sectionId)) {
-    errors.push("Put every item in a section.");
-  }
   for (const section of sections) {
     const title = titleOf(section);
-    if (!title) errors.push("Give every section a title.");
-    const scored = items.filter(
-      (item) =>
-        sectionOf(version, item) === section &&
-        !isInstructions(item, questions),
+    if (!title && sections.length > 1) {
+      errors.push("Give every section a title.");
+    }
+    const name = title || "The exam";
+    const scored = section.items.filter(
+      (item) => !isInstructions(item, questions),
     );
-    if (!scored.length) errors.push(`${title}: add at least one question.`);
+    if (!scored.length) errors.push(`${name}: add at least one question.`);
     const misplaced = scored.some((item) => {
       const type =
         item.questionId && questions.get(idOf(item.questionId))?.type;
@@ -200,7 +200,7 @@ const sectionErrors = (version, questions) => {
     });
     if (misplaced) {
       errors.push(
-        `${title}: a question has a type this section does not accept.`,
+        `${name}: a question has a type this section does not accept.`,
       );
     }
   }
@@ -214,14 +214,13 @@ const itemMarks = ({ kind, pool, marks }) =>
 const marksOf = (items) =>
   items.reduce((sum, item) => sum + Math.round(itemMarks(item) * 100), 0) / 100;
 
-const allocatedMarks = (version) => marksOf(version.items);
+const allocatedMarks = (version) => marksOf(versionItems(version));
 
 // The marks of one section, to show beside its title.
 const sectionMarks = (version, sectionId) =>
   marksOf(
-    version.items.filter(
-      (item) => String(item.sectionId) === String(sectionId),
-    ),
+    version.sections.find(({ _id }) => String(_id) === String(sectionId))
+      ?.items || [],
   );
 
 // What the teacher must fix before publishing. An empty list means ready.
@@ -239,7 +238,7 @@ const allocationErrors = (version, questionList) => {
     used.add(familyOf(question));
   };
 
-  for (const item of version.items) {
+  for (const item of versionItems(version)) {
     if (isPool(item)) {
       errors.push(...poolErrors(version, item, questions));
       (item.pool?.questionIds || []).forEach(use);
@@ -261,10 +260,9 @@ const allocationErrors = (version, questionList) => {
       errors.push("Set every task to manual marking.");
     }
   }
-  const scored = version.items.filter(
+  const scored = versionItems(version).filter(
     (item) => !isInstructions(item, questions),
   );
-  if (!scored.length) errors.push("Add at least one question.");
   if (!scored.every(({ marks }) => marks > 0)) {
     errors.push("Give every question and pool row more than 0 marks.");
   }
@@ -362,13 +360,13 @@ const buildAttemptItems = (version, questionList) => {
     return question;
   };
   const onPaper = new Set(paperItems(version).map(({ _id }) => String(_id)));
-  const place = new Map(version.sections.map(({ _id }, i) => [String(_id), i]));
-  const sectionPlace = ({ sectionId }) => place.get(String(sectionId)) ?? -1;
-  const slots = [...version.items].sort(
-    (a, b) => sectionPlace(a) - sectionPlace(b) || a.sequence - b.sequence,
+  const slots = version.sections.flatMap((section, place) =>
+    [...section.items]
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((item) => ({ item, place })),
   );
 
-  const entries = slots.flatMap((item) => {
+  const entries = slots.flatMap(({ item, place }) => {
     const drawn = isPool(item)
       ? shuffle(item.pool.questionIds).slice(0, item.pool.drawCount)
       : [item.questionId];
@@ -379,7 +377,7 @@ const buildAttemptItems = (version, questionList) => {
         question,
         instructions: question?.type === "description",
         fixed: onPaper.has(String(item._id)),
-        section: sectionPlace(item),
+        section: place,
       };
     });
   });
@@ -399,25 +397,20 @@ const buildAttemptItems = (version, questionList) => {
 };
 
 // The saved items of an attempt under their sections, ready to show: each with
-// its title, instructions and marks. An exam without sections gives one group
-// without a title.
+// its title, instructions and marks. An exam without parts gives one section,
+// whose title may be empty.
 const attemptSections = (version, attemptItems) => {
-  const sectionOfSlot = new Map(
-    version.items.map(({ _id, sectionId }) => [String(_id), String(sectionId)]),
-  );
   const inOrder = [...attemptItems].sort((a, b) => a.sequence - b.sequence);
-  if (!version.sections.length) {
-    return [{ marks: allocatedMarks(version), items: inOrder }];
-  }
-  return version.sections.map(({ _id, title, instructions }) => ({
-    sectionId: _id,
-    title,
-    instructions,
-    marks: sectionMarks(version, _id),
-    items: inOrder.filter(
-      ({ slotId }) => sectionOfSlot.get(String(slotId)) === String(_id),
-    ),
-  }));
+  return version.sections.map(({ _id, title, instructions, items }) => {
+    const slots = new Set(items.map((item) => String(item._id)));
+    return {
+      sectionId: _id,
+      title,
+      instructions,
+      marks: marksOf(items),
+      items: inOrder.filter(({ slotId }) => slots.has(String(slotId))),
+    };
+  });
 };
 
 module.exports = {

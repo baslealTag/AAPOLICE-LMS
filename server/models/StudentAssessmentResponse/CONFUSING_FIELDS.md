@@ -26,7 +26,7 @@ On a slow connection an old save can arrive after a newer one. The server refuse
 
 ## 4. `slotId` has no `ref`
 
-It is an item in `AssessmentVersion.items[]`. When you save an answer, look it up by `attemptId`, `slotId` **and** `questionId`, because a pool can put several questions in one place.
+It is an item in `AssessmentVersion.sections[].items[]`. When you save an answer, look it up by `attemptId`, `slotId` **and** `questionId`, because a pool can put several questions in one place.
 
 ## 5. An answer on paper
 

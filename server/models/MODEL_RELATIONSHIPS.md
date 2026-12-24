@@ -535,9 +535,9 @@ To keep the tables short, three fields that most models share are not listed:
 |  | `teachingAssignmentId` | [TeachingAssignmentModel](TeachingAssignment/README.md) |
 | [AssessmentVersionModel](AssessmentVersion/README.md) | `assessmentId` | [AssessmentModel](Assessment/README.md) |
 |  | `previousVersionId` | [AssessmentVersionModel](AssessmentVersion/README.md) |
-|  | `items[].questionId` | [QuestionModel](Question/README.md) |
-|  | `items[].pool.bankId` | [QuestionBankModel](QuestionBank/README.md) |
-|  | `items[].pool.questionIds[]` | [QuestionModel](Question/README.md) |
+|  | `sections[].items[].questionId` | [QuestionModel](Question/README.md) |
+|  | `sections[].items[].pool.bankId` | [QuestionBankModel](QuestionBank/README.md) |
+|  | `sections[].items[].pool.questionIds[]` | [QuestionModel](Question/README.md) |
 |  | `audience.classGroupIds[]` | [StudentClassGroupModel](StudentClassGroup/README.md) |
 |  | `workflowDefinitionId` | [WorkflowDefinitionModel](WorkflowDefinition/README.md) |
 |  | `workflowInstanceId` | [WorkflowInstanceModel](WorkflowInstance/README.md) |
@@ -855,8 +855,8 @@ Useful before you change or delete something.
 | [ELearningCourseModel](ELearningCourse/README.md) | ELearningCourse (`copiedFromId`); CourseTeachingPlan (`eLearningCourseId`); CourseLearningMaterial (`eLearningCourseId`); Assessment (`eLearningCourseId`) |
 | [CourseTeachingPlanModel](CourseTeachingPlan/README.md) | ClassSession (`courseTeachingPlanId`); CourseTeachingPlan (`previousVersionId`); CourseLearningMaterial (`courseTeachingPlanId`); Assessment (`courseTeachingPlanId`) |
 | [CourseLearningMaterialModel](CourseLearningMaterial/README.md) | CourseLearningMaterial (`familyId`, `previousVersionId`, `copiedFromId`) |
-| [QuestionBankModel](QuestionBank/README.md) | Question (`bankId`); AssessmentVersion (`items[].pool.bankId`) |
-| [QuestionModel](Question/README.md) | Question (`familyId`, `previousVersionId`); AssessmentVersion (`items[].questionId`, `items[].pool.questionIds[]`); AssessmentAttempt (`items[].questionId`); StudentAssessmentResponse (`questionId`) |
+| [QuestionBankModel](QuestionBank/README.md) | Question (`bankId`); AssessmentVersion (`sections[].items[].pool.bankId`) |
+| [QuestionModel](Question/README.md) | Question (`familyId`, `previousVersionId`); AssessmentVersion (`sections[].items[].questionId`, `sections[].items[].pool.questionIds[]`); AssessmentAttempt (`items[].questionId`); StudentAssessmentResponse (`questionId`) |
 | [AssessmentSchemeVersionModel](AssessmentSchemeVersion/README.md) | AssessmentSchemeVersion (`previousVersionId`); Assessment (`assessmentSchemeVersionId`); CourseResult (`assessmentSchemeVersionId`) |
 | [AssessmentModel](Assessment/README.md) | AssessmentVersion (`assessmentId`); StudentAssessmentAssignment (`assessmentId`); AssessmentAttempt (`assessmentId`); AssessmentResult (`assessmentId`) |
 | [AssessmentVersionModel](AssessmentVersion/README.md) | Assessment (`currentVersionId`); AssessmentVersion (`previousVersionId`); StudentAssessmentAssignment (`assessmentVersionId`); AssessmentAttempt (`assessmentVersionId`); AssessmentResult (`assessmentVersionId`) |

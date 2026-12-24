@@ -24,7 +24,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `responseId` | id of [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) |  |  | The answer marked. |
 | `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt, copied for searching. |
-| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
+| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `sections[].items[]`. |
 | `revision` | number |  | `1` | 1 for the first marking, then 2, 3 … |
 | `current` | `yes` \| `no` |  | `yes` | `yes` for the one that counts. |
 | `method` | `automatic` \| `manual` |  |  | Marked by the system or a person. |

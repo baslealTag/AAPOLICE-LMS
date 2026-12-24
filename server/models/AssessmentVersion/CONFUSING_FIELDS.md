@@ -15,7 +15,7 @@ A student who starts a 20-minute quiz 5 minutes before closing gets 5 minutes.
 
 ## 2. The slot id
 
-`items[]._id` is stored as `slotId` in attempts, responses and marks. It names a **place** on the paper. With a pool, one slot stands for several drawn questions, so `questionId` is needed as well.
+`sections[].items[]._id` is stored as `slotId` in attempts, responses and marks. It names a **place** on the paper. With a pool, one slot stands for several drawn questions, so `questionId` is needed as well.
 
 ## 3. `marks` for a pool
 
@@ -39,9 +39,9 @@ Set `deliveryMode: "paper"`. To enter one mark for the whole paper, add one `tas
 
 `timing.availableFrom` is then the time the exam starts. The online timer and `autoSubmitOnExpiry` do nothing.
 
-## 8. `deliveryMode` and `items[].answerMethod`
+## 8. `deliveryMode` and `sections[].items[].answerMethod`
 
-`deliveryMode` is for the whole assessment. `items[].answerMethod` is for one item and is used only when `deliveryMode` is `hybrid`. For example, multiple-choice items are `system` and essay items are `paper`. It starts as the question's own `answerMethod`, and changing it here does not change the question.
+`deliveryMode` is for the whole assessment. `sections[].items[].answerMethod` is for one item and is used only when `deliveryMode` is `hybrid`. For example, multiple-choice items are `system` and essay items are `paper`. It starts as the question's own `answerMethod`, and changing it here does not change the question.
 
 In a `hybrid` assessment, `timeLimitMinutes` covers only the online part. The invigilator collects the answer sheets.
 
@@ -70,7 +70,7 @@ There is no field that names the method: it follows from the items. One exam can
 | Has a title and marks | Yes | No |
 | Questions leave it when mixed | Never | Never: they mix only between it and the next one |
 
-The order of the exam is the order of `sections[]`, then `sequence` inside each section. A `description` item never moves.
+The items live inside their section, as `sections[0].items`, `sections[1].items` and so on. The order of the exam is the order of `sections[]`, then `sequence` inside each section. A `description` item never moves. An exam without parts is one section, whose title may stay empty.
 
 ## 12. `pool.questionIds` is filled by the server
 
@@ -82,4 +82,4 @@ A row such as "5 easy questions" could draw 4 true or false questions for one st
 
 ## 14. Showing an attempt with its sections
 
-The attempt does not store the section, because its `slotId` leads to the item and its `sectionId`. Use `attemptSections(version, attempt.items)` from [examBuilder.js](../../services/Assessment/examBuilder.js). When you copy a version to correct it, keep the `_id` of each section, or change `sectionId` in the items too.
+The attempt does not store the section, because its `slotId` leads to the item, and the item sits inside its section. Use `attemptSections(version, attempt.items)` from [examBuilder.js](../../services/Assessment/examBuilder.js). When you copy a version to correct it, keep the `_id` of each item, or the old attempts lose their slots.
