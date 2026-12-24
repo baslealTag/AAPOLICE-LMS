@@ -22,7 +22,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt. |
-| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `items[]`. |
+| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `sections[].items[]`. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Question answered. Empty for a task. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
 | `answerMethod` | `system` \| `paper` |  | `system` | How this answer was given. `paper` = it is on the answer sheet, so the answer fields are empty. |

@@ -18,10 +18,11 @@ const section = (marks, fields = {}) => ({
   gradingMode: "manual",
   ...fields,
 });
-const paperExam = (fields = {}) =>
+// The items go in one section, as in an exam without parts.
+const paperExam = ({ items = [section(20), section(30)], ...fields } = {}) =>
   make("AssessmentVersionModel", {
     deliveryMode: "paper",
-    items: [section(20), section(30)],
+    sections: [{ items }],
     timing: { availableFrom: new Date("2027-01-20T06:00:00Z") },
     ...fields,
   });
@@ -110,7 +111,9 @@ test("a hybrid exam has online items and items on paper", async () => {
   );
   assert.equal(paperItems(paperExam()).length, 2);
   assert.equal(
-    paperItems(make("AssessmentVersionModel", { items: [section(5)] })).length,
+    paperItems(
+      make("AssessmentVersionModel", { sections: [{ items: [section(5)] }] }),
+    ).length,
     0,
   );
   await make("AssessmentAttemptModel", { deliveryMode: "hybrid" }).validate();
@@ -177,7 +180,9 @@ test("a question is answered in the system unless set to paper", async () => {
 });
 
 test("an online exam refuses an item answered on paper", () => {
-  const exam = make("AssessmentVersionModel", { items: [onPaper()] });
+  const exam = make("AssessmentVersionModel", {
+    sections: [{ items: [onPaper()] }],
+  });
   assert.match(paperPublishErrors(exam)[0], /Choose hybrid/);
 });
 

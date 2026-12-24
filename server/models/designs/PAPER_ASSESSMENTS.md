@@ -32,7 +32,7 @@ Six existing models changed, and no new model was needed. Existing assessments s
 | Model | New field | Use |
 | --- | --- | --- |
 | `AssessmentVersionModel` | `deliveryMode`: `online`, `paper` or `hybrid`, default `online` | Fixed when the version is published. |
-| `AssessmentVersionModel` | `items[].answerMethod`: `system` or `paper` | Only for hybrid: where the student answers this item. |
+| `AssessmentVersionModel` | `sections[].items[].answerMethod`: `system` or `paper` | Only for hybrid: where the student answers this item. |
 | `QuestionModel` | `answerMethod`: `system` or `paper`, default `system` | The teacher's default, copied to the item in a hybrid exam. |
 | `AssessmentAttemptModel` | `deliveryMode` | Copied from the version. |
 | `AssessmentAttemptModel` | `paper.scriptNumber` | Number on the answer sheet, if the university uses one. |

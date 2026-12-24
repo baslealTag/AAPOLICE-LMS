@@ -14,7 +14,7 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "AssessmentAttemptModel",
     },
-    slotId: mongoose.Schema.Types.ObjectId, // AssessmentVersion items._id; no ref.
+    slotId: mongoose.Schema.Types.ObjectId, // AssessmentVersion sections.items._id; no ref.
     questionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "QuestionModel",

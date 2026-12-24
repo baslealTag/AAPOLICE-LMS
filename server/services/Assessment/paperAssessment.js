@@ -1,14 +1,19 @@
 // Checks for assessments that students take fully or partly on paper.
 // Plan: models/designs/PAPER_ASSESSMENTS.md
 //
-// Load the version with .populate("items.questionId"). Without it, a question
-// that only shows instructions looks like a question without marks.
+// Load the version with .populate("sections.items.questionId"). Without it, a
+// question that only shows instructions looks like a question without marks.
+
+const { versionItems } = require("./versionItems");
 
 const isInstructions = ({ questionId }) => questionId?.type === "description";
 
 // The items a student answers on the answer sheet.
-const paperItems = ({ deliveryMode, items }) => {
-  const answered = items.filter((item) => !isInstructions(item));
+const paperItems = (version) => {
+  const { deliveryMode } = version;
+  const answered = versionItems(version).filter(
+    (item) => !isInstructions(item),
+  );
   if (deliveryMode === "paper") return answered;
   if (deliveryMode !== "hybrid") return [];
   return answered.filter(({ answerMethod }) => answerMethod === "paper");
@@ -39,9 +44,9 @@ const fullPaperErrors = (version) => {
   return errors;
 };
 
-const hybridErrors = ({ items, visibility }) => {
+const hybridErrors = (version) => {
   const errors = [];
-  const methods = items
+  const methods = versionItems(version)
     .filter((item) => !isInstructions(item))
     .map(({ answerMethod }) => answerMethod);
   if (methods.some((method) => !method)) {
@@ -52,7 +57,7 @@ const hybridErrors = ({ items, visibility }) => {
     );
   }
   // The student may still be writing on paper after submitting on screen.
-  if (visibility.correctAnswers === "after_submission") {
+  if (version.visibility.correctAnswers === "after_submission") {
     errors.push("Show correct answers only after marking or at a set date.");
   }
   return errors;
@@ -62,7 +67,9 @@ const hybridErrors = ({ items, visibility }) => {
 // ready.
 const paperPublishErrors = (version) => {
   if (version.deliveryMode === "online") {
-    return version.items.some(({ answerMethod }) => answerMethod === "paper")
+    return versionItems(version).some(
+      ({ answerMethod }) => answerMethod === "paper",
+    )
       ? ["An item is answered on paper. Choose hybrid for this assessment."]
       : [];
   }

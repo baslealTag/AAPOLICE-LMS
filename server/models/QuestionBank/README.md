@@ -80,7 +80,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | Model | Field |
 | --- | --- |
 | [QuestionModel](../Question/README.md) | `bankId` |
-| [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].pool.bankId` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `sections[].items[].pool.bankId` |
 
 ## Rules the schema does not enforce
 

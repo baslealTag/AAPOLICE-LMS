@@ -343,7 +343,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [QuestionModel](../Question/README.md) | `familyId` |
 | [QuestionModel](../Question/README.md) | `previousVersionId` |
 | [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].questionId` |
-| [AssessmentVersionModel](../AssessmentVersion/README.md) | `items[].pool.questionIds[]` |
+| [AssessmentVersionModel](../AssessmentVersion/README.md) | `sections[].items[].pool.questionIds[]` |
 | [AssessmentAttemptModel](../AssessmentAttempt/README.md) | `items[].questionId` |
 | [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) | `questionId` |
 

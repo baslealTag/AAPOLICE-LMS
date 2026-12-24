@@ -203,7 +203,7 @@ tenant/schemeComponentId.
 | status             | draft / pending_approval / published / superseded / withdrawn, default draft          |
 | publishedAt / publishedBy | Date and UserModel                                                             |
 
-items[]: sequence, sectionId, kind (question / pool / task), answerMethod (system /
+sections[].items[] (each section holds its own items): sequence, kind (question / pool / task), answerMethod (system /
 paper, only for a hybrid assessment), questionId (exact
 revision, for question), pool singleton (bankId, tags, difficulty, types,
 drawCount, source bank / picked, questionIds, one per difficulty; see [the plan](EXAM_RANDOMIZATION.md)), taskPrompt (multilingualRequired, for a text/file

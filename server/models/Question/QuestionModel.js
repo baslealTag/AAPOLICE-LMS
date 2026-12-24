@@ -144,7 +144,10 @@ const questionSchema = new mongoose.Schema(
             type: [
               new mongoose.Schema(
                 {
-                  blankId: mongoose.Schema.Types.ObjectId, // Embedded blanks._id; no ref.
+                  blankId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    required: true,
+                  }, // Embedded blanks._id; no ref.
                   acceptedValues: {
                     type: [{ type: String, trim: true }],
                     default: [],
