@@ -181,15 +181,27 @@ const assessmentVersionSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
+    // How many times a student may take it, and which try counts. Example, a
+    // weekly quiz: maximumAttempts 3, selection "best", cooldownMinutes 30.
+    // Paper and hybrid assessments allow only 1. A makeup exam is given
+    // through the student's StudentAssessmentAssignment, not by raising
+    // maximumAttempts.
     attempts: {
       type: new mongoose.Schema(
         {
+          // How many times one student may start it. 1 = a normal exam.
           maximumAttempts: { type: Number, default: 1 },
+          // Which attempt gives the student's result when there are several:
+          // best = highest score, latest = the last one even if lower,
+          // first = only the first counts (the rest are practice),
+          // average = the mean of all attempts.
           selection: {
             type: String,
             enum: ["best", "latest", "first", "average"],
             default: "best",
           },
+          // Minutes to wait after submitting before the next attempt can
+          // start, so a student cannot guess their way through. 0 = no wait.
           cooldownMinutes: { type: Number, default: 0 },
         },
         { _id: false },
@@ -237,6 +249,7 @@ const assessmentVersionSchema = new mongoose.Schema(
               },
             ],
             default: [],
+            s,
           },
         },
         { _id: false },
