@@ -28,11 +28,11 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `invoiceNumber` | text |  |  | Number people use. Given by the system. |
-| `personId` | id of [PersonModel](../Person/README.md) |  |  | The person billed. Should always be filled in. |
+| `personId` | id of [PersonModel](../Person/README.md) | yes |  | The person billed. Should always be filled in. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. Empty while the person is only an applicant. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The program. |
 | `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term. |
-| `feeScheduleVersionId` | id of [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) |  |  | Exact price list used. |
+| `feeScheduleVersionId` | id of [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | yes |  | Exact price list used. |
 | `source` | object, see below |  |  | The record being billed. |
 | `idempotencyKey` | text |  |  | Key that stops the same thing from being billed twice. |
 | `currency` | text (uppercased) |  | `ETB` | Currency code. |
@@ -68,7 +68,7 @@ What is charged. Each has an `_id`.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `feeItemId` | id (no `ref`) |  |  | The price, an item in the price list's `items[]`. |
+| `feeItemId` | id (no `ref`) | sometimes |  | The price, an item in the price list's `items[]`. Required, except on a late-fee invoice. |
 | `category` | text (lowercased) |  |  | Kind of fee, copied. |
 | `description` | Amharic + English text |  |  | Text on the invoice. |
 | `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | The course, for tuition charged by course or credit. |
@@ -85,7 +85,7 @@ What reduces the bill.
 | `type` | `scholarship` \| `waiver` \| `sponsorship` \| `cost_sharing` \| `other` |  |  | Kind of discount. |
 | `description` | Amharic + English text |  |  | Text on the invoice. |
 | `sponsorName` | text |  |  | Sponsor, if any. |
-| `amount` | exact decimal |  |  | Amount taken off. |
+| `amount` | exact decimal |  |  | Amount taken off. 0 or more. |
 | `approvedBy` | id of [UserModel](../User/README.md) |  |  | Who allowed it. |
 | `workflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | Its approval. |
 
@@ -96,7 +96,7 @@ Calculated by the system. Never accept these from a browser.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `subtotal` | exact decimal |  | `0` | Sum of the lines. |
-| `discount` | exact decimal |  | `0` | Sum of the discounts. |
+| `discount` | exact decimal |  | `0` | Sum of the discounts. 0 or more. |
 | `total` | exact decimal |  | `0` | `subtotal` − `discount`. |
 | `paid` | exact decimal |  | `0` | Confirmed payments given to this invoice. |
 | `balance` | exact decimal |  | `0` | `total` − `paid`. |

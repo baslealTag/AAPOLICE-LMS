@@ -133,6 +133,105 @@ test("a grade change, even a draft, names its type, sender and grade", async () 
   await new Model({ tenantId: newId(), ...context }).validate();
 });
 
+// The paths a fee schedule is refused for, sorted.
+const feeErrors = (values) =>
+  Object.keys(
+    new models.FeeScheduleVersionModel({
+      tenantId: newId(),
+      code: "evening_bsc",
+      name,
+      ...values,
+    }).validateSync()?.errors || {},
+  ).sort();
+
+test("a price list has a code and complete prices, but may cover everyone", () => {
+  assert.deepEqual(feeErrors({}), []);
+  assert.deepEqual(feeErrors({ code: undefined }), ["code"]);
+  assert.deepEqual(feeErrors({ items: [{ name }] }), [
+    "items.0.amount",
+    "items.0.category",
+    "items.0.chargeBasis",
+  ]);
+  assert.deepEqual(
+    feeErrors({ installmentPlan: [{}], refundRules: [{}] }),
+    [
+      "installmentPlan.0.dueDaysAfterIssue",
+      "installmentPlan.0.percent",
+      "installmentPlan.0.sequence",
+      "refundRules.0.refundPercent",
+      "refundRules.0.withdrawnWithinDays",
+    ],
+  );
+  assert.deepEqual(
+    feeErrors({
+      installmentPlan: [{ sequence: 0, percent: 101, dueDaysAfterIssue: -1 }],
+    }).length,
+    3,
+  );
+});
+
+test("fees may be free but never negative", () => {
+  const item = { name, category: "tuition", chargeBasis: "per_credit" };
+  const fees = (amount, repeatAmount) =>
+    feeErrors({ items: [{ ...item, amount, repeatAmount }] });
+  assert.deepEqual(fees("450.10"), []);
+  assert.deepEqual(fees("0", null), []);
+  assert.deepEqual(fees("-0.01", "-5"), [
+    "items.0.amount",
+    "items.0.repeatAmount",
+  ]);
+  const late = (amount) =>
+    new models.FeeScheduleVersionModel({
+      tenantId: newId(),
+      code: "evening_bsc",
+      name,
+      lateFee: { mode: "fixed", amount },
+    }).validateSync();
+  assert.equal(late("50"), undefined);
+  assert.ok(late("-50").errors["lateFee.amount"]);
+});
+
+test("only later price list versions name the one before", () => {
+  assert.deepEqual(feeErrors({ version: 2 }), ["previousVersionId"]);
+  assert.deepEqual(feeErrors({ version: 2, previousVersionId: newId() }), []);
+  assert.deepEqual(feeErrors({ previousVersionId: newId() }), [
+    "previousVersionId",
+  ]);
+});
+
+test("an invoice line names its fee item, except for a late fee", () => {
+  const errors = (subjectType) =>
+    Object.keys(
+      new models.StudentInvoiceModel({
+        tenantId: newId(),
+        feeScheduleVersionId: newId(),
+        source: subjectType && { subjectType, subjectId: newId() },
+        lines: [{ category: "tuition" }],
+      }).validateSync()?.errors || {},
+    );
+  assert.ok(errors().includes("lines.0.feeItemId"));
+  assert.ok(errors("StudentTermRegistrationModel").includes("lines.0.feeItemId"));
+  assert.ok(!errors("StudentInvoiceModel").includes("lines.0.feeItemId"));
+});
+
+test("an invoice discount is never negative", () => {
+  const errors = (amount) =>
+    Object.keys(
+      new models.StudentInvoiceModel({
+        tenantId: newId(),
+        personId: newId(),
+        feeScheduleVersionId: newId(),
+        discounts: [{ type: "scholarship", amount }],
+        totals: { discount: amount },
+      }).validateSync()?.errors || {},
+    );
+  assert.deepEqual(errors("2000.00"), []);
+  assert.deepEqual(errors("0"), []);
+  const refused = errors("-1");
+  assert.ok(refused.includes("discounts.0.amount"));
+  assert.ok(refused.includes("totals.discount"));
+});
+
 test("holds name blocked services and keep internal notes hidden", () => {
   const { schema } = models.StudentHoldModel;
   assert.equal(schema.path("internalNote").options.select, false);
@@ -212,7 +311,16 @@ test("transcripts extend IssuedDocument and keep every render", async () => {
 test("money is stored exactly as Decimal128", async () => {
   const invoice = new models.StudentInvoiceModel({
     tenantId: newId(),
-    lines: [{ quantity: 3, unitAmount: "450.10", amount: "1350.30" }],
+    personId: newId(),
+    feeScheduleVersionId: newId(),
+    lines: [
+      {
+        feeItemId: newId(),
+        quantity: 3,
+        unitAmount: "450.10",
+        amount: "1350.30",
+      },
+    ],
   });
   await invoice.validate();
   assert.equal(invoice.lines[0].amount.toString(), "1350.30");
@@ -281,6 +389,7 @@ test("fees can be billed before a Student exists and late fees separately", asyn
   const invoice = new models.StudentInvoiceModel({
     tenantId: newId(),
     personId: newId(),
+    feeScheduleVersionId: newId(),
     source: { subjectType: "AdmissionApplicationModel", subjectId: newId() },
   });
   await invoice.validate();

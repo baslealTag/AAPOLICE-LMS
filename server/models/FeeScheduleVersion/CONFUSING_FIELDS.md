@@ -10,6 +10,7 @@ Ordinary numbers make small errors: `0.1 + 0.2` gives `0.30000000000000004`. Dec
 | --- | --- |
 | save as text: `"450.10"` | save as a number: `450.10` |
 | read with `.toString()` | use `+` or `>` on the value directly |
+| check with `notNegative` from `utils/notNegative.js` | use `min: 0` in the schema; Mongoose ignores it for Decimal128 |
 | convert before sending JSON | send it as it is; it becomes `{ "$numberDecimal": "450.10" }` |
 
 ## 2. `chargeBasis` decides the quantity

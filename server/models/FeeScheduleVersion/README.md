@@ -25,12 +25,12 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `code` | text (lowercased) |  |  | Short name of the price list, the same for all its versions. Stored in lowercase. |
+| `code` | text (lowercased) | yes |  | Short name of the price list, the same for all its versions. Stored in lowercase. |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `name` | Amharic + English text | yes |  | Name. |
 | `description` | Amharic + English text |  |  | Notes. |
-| `organizationUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Unit it belongs to. |
-| `academicYearId` | id of [AcademicYearModel](../AcademicYear/README.md) |  |  | Year it is for. |
+| `organizationUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Unit it belongs to. Empty means the whole institution. |
+| `academicYearId` | id of [AcademicYearModel](../AcademicYear/README.md) |  |  | Year it is for. Empty means every year, such as document fees. |
 | `programIds[]` | list of: id of [ProgramModel](../Program/README.md) |  |  | Only these programs. Empty means all. |
 | `academicLevelIds[]` | list of: id of [AcademicLevelModel](../AcademicLevel/README.md) |  |  | Only these levels. Empty means all. |
 | `studyModeIds[]` | list of: id of [StudyModeModel](../StudyMode/README.md) |  |  | Only these study modes. Empty means all. |
@@ -45,7 +45,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `validUntil` | date |  |  | Not used for new invoices from this time. |
 | `approvalWorkflowDefinitionId` | id of [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |  |  | Approval route used. |
 | `approvalWorkflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | The running approval. |
-| `previousVersionId` | id of [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) |  |  | The version before. |
+| `previousVersionId` | id of [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | sometimes |  | The version before. Required when `version` is above 1, and refused on version 1. |
 | `status` | `draft` \| `pending_approval` \| `published` \| `retired` \| `rejected` |  | `draft` | See Lifecycle. |
 | `publishedAt` | date |  |  | When it was published. |
 | `sourceSystem` | text |  |  | Name of the outside system or spreadsheet source the record was imported from. Empty for records created in the app. |
@@ -60,10 +60,10 @@ The prices. Each has an `_id` that invoice lines store.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `name` | Amharic + English text | yes |  | Name on the invoice. |
-| `category` | `tuition` \| `registration` \| `laboratory` \| `examination` \| `housing` \| `meal` \| `document` \| `graduation` \| `penalty` \| `deposit` \| `other` |  |  | Kind of fee. |
-| `chargeBasis` | `per_credit` \| `per_course` \| `per_term` \| `per_year` \| `per_month` \| `per_request` \| `one_time` |  |  | What one `amount` pays for. |
-| `amount` | exact decimal |  |  | Price of one unit. |
-| `repeatAmount` | exact decimal |  |  | Price for a repeated course. Empty means the same as `amount`. |
+| `category` | `tuition` \| `registration` \| `laboratory` \| `examination` \| `housing` \| `meal` \| `document` \| `graduation` \| `penalty` \| `deposit` \| `other` | yes |  | Kind of fee. |
+| `chargeBasis` | `per_credit` \| `per_course` \| `per_term` \| `per_year` \| `per_month` \| `per_request` \| `one_time` | yes |  | What one `amount` pays for. |
+| `amount` | exact decimal | yes |  | Price of one unit. 0 or more; 0 means free. |
+| `repeatAmount` | exact decimal |  |  | Price for a repeated course. Empty means the same as `amount`. 0 or more. |
 | `documentType` | text (lowercased) |  |  | Only for document fees: which document. |
 | `roomType` | `single` \| `double` \| `shared` \| `apartment` \| `other` |  |  | Only for housing fees: which kind of room. Empty means any. |
 | `mandatory` | `yes` \| `no` |  | `yes` | Whether everybody pays it. |
@@ -75,9 +75,9 @@ How the bill can be split. Empty means pay all at once.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `sequence` | number |  |  | 1st, 2nd … part. |
-| `percent` | number |  |  | Share of the total. All together must make 100. |
-| `dueDaysAfterIssue` | number |  |  | Days after the invoice date. |
+| `sequence` | number | yes |  | 1st, 2nd … part. 1 or more. |
+| `percent` | number | yes |  | Share of the total, 0 to 100. All together must make 100. |
+| `dueDaysAfterIssue` | number | yes |  | Days after the invoice date. 0 or more. |
 
 ### `lateFee`
 
@@ -86,9 +86,9 @@ Fee for paying late.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `mode` | `none` \| `fixed` \| `percent` |  | `none` | No fee, a fixed amount, or a percentage. |
-| `amount` | exact decimal |  |  | Amount, for `fixed`. |
-| `percent` | number |  |  | Percentage of the overdue amount, for `percent`. |
-| `graceDays` | number |  | `0` | Extra days before the fee is charged. |
+| `amount` | exact decimal |  |  | Amount, for `fixed`. 0 or more. |
+| `percent` | number |  |  | Percentage of the overdue amount, for `percent`. 0 or more. |
+| `graceDays` | number |  | `0` | Extra days before the fee is charged. 0 or more. |
 
 ### `refundRules[]`
 
@@ -96,8 +96,8 @@ How much is paid back after a withdrawal.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `withdrawnWithinDays` | number |  |  | Withdrawal within this many days from the term start. |
-| `refundPercent` | number |  |  | Percentage paid back. |
+| `withdrawnWithinDays` | number | yes |  | Withdrawal within this many days from the term start. 0 or more. |
+| `refundPercent` | number | yes |  | Percentage paid back. 0 to 100. |
 
 ## Lifecycle
 
@@ -151,6 +151,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Installment percentages must add up to 100. The schema does not check.
+- `previousVersionId` must be the version just before, with the same `code`.
 - If several published lists fit one student, the service must choose by a fixed rule. The schema does not define one.
 
 ## See also

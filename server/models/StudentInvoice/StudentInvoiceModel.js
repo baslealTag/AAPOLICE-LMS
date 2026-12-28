@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { multilingualOptional } = require("../../utils/Language/multilingual");
+const { notNegative } = require("../../utils/notNegative");
 
 // One bill to one student. Lines and amounts are fixed once issued; a wrong
 // invoice is voided and replaced. Overdue is derived from dueAt, not a status.
@@ -18,6 +19,7 @@ const studentInvoiceSchema = new mongoose.Schema(
     personId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "PersonModel",
+      required: true,
     },
     // Empty until initial registration creates the Student.
     studentId: {
@@ -36,6 +38,7 @@ const studentInvoiceSchema = new mongoose.Schema(
     feeScheduleVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "FeeScheduleVersionModel",
+      required: true,
     },
     // Record being billed.
     source: {
@@ -66,10 +69,25 @@ const studentInvoiceSchema = new mongoose.Schema(
     // The invoice that replaces a voided one needs a new key.
     idempotencyKey: { type: String, trim: true },
     currency: { type: String, trim: true, uppercase: true, default: "ETB" },
+    // The charges on the bill, one entry per row. Example, 18 credits:
+    //   Tuition:      quantity 18 x unitAmount 450.00 = amount 8100.00
+    //   Registration: quantity  1 x unitAmount 200.00 = amount  200.00
+    // The amounts add up to totals.subtotal (8300.00). Prices are copied from
+    // the fee schedule, so an issued bill stays the same when prices change.
+    // feeItemId is empty for a late fee, which comes from the schedule's lateFee
+    // rule. Reductions go in discounts, not here.
     lines: {
       type: [
         new mongoose.Schema({
-          feeItemId: mongoose.Schema.Types.ObjectId, // FeeScheduleVersion items._id; no ref.
+          // FeeScheduleVersion items._id; no ref. Required, except on a late-fee
+          // invoice, whose source is the overdue invoice.
+          feeItemId: {
+            type: mongoose.Schema.Types.ObjectId,
+            required: function () {
+              const invoice = this.ownerDocument?.();
+              return invoice?.source?.subjectType !== "StudentInvoiceModel";
+            },
+          },
           category: { type: String, trim: true, lowercase: true }, // Copied from the fee item.
           description: multilingualOptional,
           // Set for tuition charged per course or per credit.
@@ -100,7 +118,11 @@ const studentInvoiceSchema = new mongoose.Schema(
           },
           description: multilingualOptional,
           sponsorName: { type: String, trim: true },
-          amount: mongoose.Schema.Types.Decimal128,
+          // min does not work on Decimal128, so notNegative checks it.
+          amount: {
+            type: mongoose.Schema.Types.Decimal128,
+            validate: notNegative,
+          },
           approvedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "UserModel",
@@ -118,7 +140,11 @@ const studentInvoiceSchema = new mongoose.Schema(
       type: new mongoose.Schema(
         {
           subtotal: { type: mongoose.Schema.Types.Decimal128, default: 0 }, // Sum of lines.
-          discount: { type: mongoose.Schema.Types.Decimal128, default: 0 },
+          discount: {
+            type: mongoose.Schema.Types.Decimal128,
+            default: 0,
+            validate: notNegative,
+          },
           total: { type: mongoose.Schema.Types.Decimal128, default: 0 }, // subtotal - discount
           paid: { type: mongoose.Schema.Types.Decimal128, default: 0 }, // Confirmed allocations only.
           balance: { type: mongoose.Schema.Types.Decimal128, default: 0 }, // total - paid
