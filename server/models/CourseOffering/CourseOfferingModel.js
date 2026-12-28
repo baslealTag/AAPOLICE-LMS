@@ -16,6 +16,7 @@ const courseOfferingSchema = new mongoose.Schema(
     academicTermId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
+      required: true,
     },
     courseId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -29,6 +30,7 @@ const courseOfferingSchema = new mongoose.Schema(
     offeringUnitId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationUnitModel",
+      required: true,
     },
     campusId: {
       type: mongoose.Schema.Types.ObjectId,

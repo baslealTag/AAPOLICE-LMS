@@ -82,6 +82,14 @@ test("grade approval allows one live sheet and one open change per grade", () =>
         options.partialFilterExpression.submissionType === "regular",
     ),
   );
+  // Regular and supplementary sheets each count their attempts from 1.
+  assert.ok(
+    hasIndex(
+      models.GradeReportSubmissionModel,
+      { tenantId: 1, courseOfferingId: 1, submissionType: 1, attemptNumber: 1 },
+      (options) => options.unique,
+    ),
+  );
   assert.ok(
     hasIndex(
       models.GradeChangeRequestModel,
@@ -94,6 +102,35 @@ test("grade approval allows one live sheet and one open change per grade", () =>
     models.CourseResultModel.schema.path("gradeChangeRequestId").options.ref,
     "GradeChangeRequestModel",
   );
+});
+
+test("a grade sheet, even a draft, needs its section, term, unit and instructor", async () => {
+  const Model = models.GradeReportSubmissionModel;
+  const context = {
+    courseOfferingId: newId(),
+    academicTermId: newId(),
+    offeringUnitId: newId(),
+    teachingAssignmentId: newId(),
+  };
+  const { errors } = new Model({ tenantId: newId() }).validateSync();
+  assert.deepEqual(Object.keys(errors).sort(), Object.keys(context).sort());
+  await new Model({ tenantId: newId(), ...context }).validate();
+});
+
+test("a grade change, even a draft, names its type, sender and grade", async () => {
+  const Model = models.GradeChangeRequestModel;
+  const context = {
+    requestType: "student_appeal",
+    requestedBy: newId(),
+    courseResultId: newId(),
+    studentCourseRegistrationId: newId(),
+    studentId: newId(),
+    courseOfferingId: newId(),
+    academicTermId: newId(),
+  };
+  const { errors } = new Model({ tenantId: newId() }).validateSync();
+  assert.deepEqual(Object.keys(errors).sort(), Object.keys(context).sort());
+  await new Model({ tenantId: newId(), ...context }).validate();
 });
 
 test("holds name blocked services and keep internal notes hidden", () => {

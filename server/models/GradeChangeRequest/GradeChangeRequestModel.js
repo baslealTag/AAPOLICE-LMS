@@ -21,31 +21,39 @@ const gradeChangeRequestSchema = new mongoose.Schema(
         "instructor_correction",
         "incomplete_completion",
       ],
+      required: true,
     },
-    // Exact approved version being questioned.
+    // Exact approved version being questioned. The four ids after it are copied
+    // from it.
     courseResultId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CourseResultModel",
+      required: true,
     },
     studentCourseRegistrationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentCourseRegistrationModel",
+      required: true,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
+      required: true,
     },
     courseOfferingId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CourseOfferingModel",
+      required: true,
     },
     academicTermId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
+      required: true,
     },
     requestedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
+      required: true,
     },
     reasonCategory: {
       type: String,

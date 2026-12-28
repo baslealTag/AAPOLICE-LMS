@@ -11,7 +11,8 @@ One course section's grade sheet, sent by the instructor for approval. When it i
 ## Example
 
 ```js
-{ courseOfferingId: math201A, submissionType: "regular", attemptNumber: 2, previousSubmissionId: attempt1,
+{ courseOfferingId: math201A, academicTermId: s1_2026, offeringUnitId: mathematicsDept, teachingAssignmentId: drAbebeMath201A,
+  submissionType: "regular", attemptNumber: 2, previousSubmissionId: attempt1,
   entries: [ { courseResultId: abebeResultV1, studentId: abebeStudent, resultVersion: 1, roundedScore: 86, gradeLabel: "A-", gradePoint: 3.75 } /* 59 more */ ],
   summary: { enrolledCount: 60, gradedCount: 60, passedCount: 55, failedCount: 5, averageScore: 71.4 },
   status: "applied", current: "yes" }
@@ -25,12 +26,12 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) |  |  | The section. |
-| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term, copied from the offering. |
-| `offeringUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Unit whose head approves, copied from the offering. |
-| `teachingAssignmentId` | id of [TeachingAssignmentModel](../TeachingAssignment/README.md) |  |  | The assignment that lets the instructor send grades. |
+| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) | yes |  | The section. |
+| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | The term, copied from the offering. |
+| `offeringUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) | yes |  | Unit whose head approves, copied from the offering. |
+| `teachingAssignmentId` | id of [TeachingAssignmentModel](../TeachingAssignment/README.md) | yes |  | The assignment that lets the instructor send grades. |
 | `submissionType` | `regular` \| `supplementary` |  | `regular` | `regular` = the main sheet, `supplementary` = students left out of an approved sheet. |
-| `attemptNumber` | number |  | `1` | 1, 2, 3 … for all sheets of the section, both types together. |
+| `attemptNumber` | number |  | `1` | 1, 2, 3 … for the sheets of the section, counted separately for each `submissionType`. |
 | `previousSubmissionId` | id of [GradeReportSubmissionModel](../GradeReportSubmission/README.md) |  |  | The rejected sheet this one corrects. |
 | `entries[]` | list of objects, see below |  |  | Copy of every grade on the sheet when it was sent. |
 | `summary` | object, see below |  |  | Numbers for the approver. |
@@ -114,7 +115,7 @@ A closed sheet is never reopened. A correction is a new sheet.
 | Index | Kind | What it means |
 | --- | --- | --- |
 | `tenantId`, `courseOfferingId`, `submissionType` | **Unique**, only when `current` is `yes` and `submissionType` is `regular` and `courseOfferingId` is set | Only one live regular sheet per section. Any number of supplementary ones. |
-| `tenantId`, `courseOfferingId`, `attemptNumber` | **Unique**, only when `courseOfferingId` is set | Attempt numbers do not repeat. |
+| `tenantId`, `courseOfferingId`, `submissionType`, `attemptNumber` | **Unique**, only when `courseOfferingId` is set | Attempt numbers do not repeat within one type of sheet. |
 | `tenantId`, `academicTermId`, `offeringUnitId`, `status` | Lookup | A department's sheets in a term. |
 | `tenantId`, `entries.courseResultId` | Lookup | The sheet a grade was on. |
 | `tenantId`, `workflowInstanceId` | **Unique**, only when `workflowInstanceId` is set | One approval belongs to one sheet. |
