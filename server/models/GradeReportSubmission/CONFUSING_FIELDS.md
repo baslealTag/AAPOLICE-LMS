@@ -15,9 +15,9 @@ Grades are official only when the sheet is `applied`. Between the two, the syste
 - The student had **no** approved grade: `supplementary` sheet.
 - The student already has one, even an I: GradeChangeRequest.
 
-## 4. `attemptNumber` counts everything
+## 4. `attemptNumber` is counted for each type
 
-A supplementary sheet after regular attempt 2 is number 3.
+The first supplementary sheet is number 1, even after regular attempt 2. Say the type with the number: "supplementary 1".
 
 ## 5. Official and visible are different
 

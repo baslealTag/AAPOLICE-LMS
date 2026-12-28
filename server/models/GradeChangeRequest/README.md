@@ -27,11 +27,11 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `requestNumber` | text |  |  | Number people use. Given by the system. |
 | `requestType` | `student_appeal` \| `instructor_correction` \| `incomplete_completion` |  |  | Who asks and why: appeal, correction, or completing an I. |
-| `courseResultId` | id of [CourseResultModel](../CourseResult/README.md) |  |  | The exact approved grade version in question. |
-| `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | The course registration. |
-| `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
-| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) |  |  | The section, copied for searching. |
-| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term, copied for searching. |
+| `courseResultId` | id of [CourseResultModel](../CourseResult/README.md) | yes |  | The exact approved grade version in question. |
+| `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) | yes |  | The course registration. |
+| `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student. |
+| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) | yes |  | The section, copied for searching. |
+| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | The term, copied for searching. |
 | `requestedBy` | id of [UserModel](../User/README.md) |  |  | Who sent it. |
 | `reasonCategory` | `calculation_error` \| `data_entry_error` \| `missing_assessment` \| `marking_dispute` \| `incomplete_work_submitted` \| `other` |  |  | Kind of reason. |
 | `reason` | Amharic + English text |  |  | Explanation. |
@@ -161,6 +161,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - A student may appeal only their own grade, and only before `filingDeadlineAt`.
+- Copy `studentCourseRegistrationId`, `studentId`, `courseOfferingId` and `academicTermId` from the CourseResult, never from the request body.
 - An instructor may not approve their own correction.
 - After applying: recalculate standing for that term and all later ones, and replace the documents in `affectedDocumentIds`.
 

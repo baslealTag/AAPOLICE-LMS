@@ -13,20 +13,24 @@ const gradeReportSubmissionSchema = new mongoose.Schema(
     courseOfferingId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CourseOfferingModel",
+      required: true,
     },
     academicTermId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
+      required: true,
     },
     // Unit whose head approves the sheet, copied from the offering.
     offeringUnitId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationUnitModel",
+      required: true,
     },
     // Instructor's assignment that carries the right to submit grades.
     teachingAssignmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "TeachingAssignmentModel",
+      required: true,
     },
     // supplementary = students left out of the approved regular sheet.
     submissionType: {
@@ -34,7 +38,7 @@ const gradeReportSubmissionSchema = new mongoose.Schema(
       enum: ["regular", "supplementary"],
       default: "regular",
     },
-    attemptNumber: { type: Number, default: 1 },
+    attemptNumber: { type: Number, default: 1 }, // Counted separately for each submissionType.
     previousSubmissionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "GradeReportSubmissionModel",
@@ -169,7 +173,7 @@ gradeReportSubmissionSchema.index(
   },
 );
 gradeReportSubmissionSchema.index(
-  { tenantId: 1, courseOfferingId: 1, attemptNumber: 1 },
+  { tenantId: 1, courseOfferingId: 1, submissionType: 1, attemptNumber: 1 },
   {
     unique: true,
     partialFilterExpression: { courseOfferingId: { $type: "objectId" } },

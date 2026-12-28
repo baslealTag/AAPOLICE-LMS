@@ -125,6 +125,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Raise `enrolledCount` only if it is below `capacity`, in the same transaction as the course registration.
 - `courseVersionId` must belong to `courseId`.
+- `academicTermId` and `offeringUnitId` must be set before grades are sent. The grade sheet copies both and cannot be saved without them.
 - When cancelling, deal with the students already registered.
 
 ## See also
