@@ -117,9 +117,11 @@ test("a grade sheet, even a draft, needs its section, term, unit and instructor"
   await new Model({ tenantId: newId(), ...context }).validate();
 });
 
-test("a grade change, even a draft, names the grade it questions", async () => {
+test("a grade change, even a draft, names its type, sender and grade", async () => {
   const Model = models.GradeChangeRequestModel;
   const context = {
+    requestType: "student_appeal",
+    requestedBy: newId(),
     courseResultId: newId(),
     studentCourseRegistrationId: newId(),
     studentId: newId(),

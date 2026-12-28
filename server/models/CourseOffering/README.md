@@ -24,10 +24,10 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `code` | text (lowercased) |  |  | Short name, unique in the term. |
-| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term. |
+| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | The term. |
 | `courseId` | id of [CourseModel](../Course/README.md) |  |  | The course. Copied from the version for easy searching. |
 | `courseVersionId` | id of [CourseVersionModel](../CourseVersion/README.md) |  |  | Exact content taught. |
-| `offeringUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Department that teaches it. |
+| `offeringUnitId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) | yes |  | Department that teaches it. |
 | `campusId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Campus. |
 | `studyModeId` | id of [StudyModeModel](../StudyMode/README.md) |  |  | Study mode, such as regular or evening. |
 | `sectionLabel` | text |  |  | Section, such as A. |
@@ -125,7 +125,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Raise `enrolledCount` only if it is below `capacity`, in the same transaction as the course registration.
 - `courseVersionId` must belong to `courseId`.
-- `academicTermId` and `offeringUnitId` must be set before grades are sent. The grade sheet copies both and cannot be saved without them.
 - When cancelling, deal with the students already registered.
 
 ## See also

@@ -353,6 +353,13 @@ const refused = (Model, values) =>
     new Model({ tenantId: newId(), ...values }).validateSync()?.errors || {},
   ).sort();
 
+test("a course offering needs its term and the unit that teaches it", () => {
+  assert.deepEqual(refused(models.CourseOfferingModel, {}), [
+    "academicTermId",
+    "offeringUnitId",
+  ]);
+});
+
 test("only a question item needs a question", () => {
   const paths = (item) =>
     refused(models.AssessmentVersionModel, { sections: [{ items: [item] }] });

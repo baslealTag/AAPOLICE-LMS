@@ -26,13 +26,13 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `requestNumber` | text |  |  | Number people use. Given by the system. |
-| `requestType` | `student_appeal` \| `instructor_correction` \| `incomplete_completion` |  |  | Who asks and why: appeal, correction, or completing an I. |
+| `requestType` | `student_appeal` \| `instructor_correction` \| `incomplete_completion` | yes |  | Who asks and why: appeal, correction, or completing an I. |
 | `courseResultId` | id of [CourseResultModel](../CourseResult/README.md) | yes |  | The exact approved grade version in question. |
 | `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) | yes |  | The course registration. |
 | `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student. |
 | `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) | yes |  | The section, copied for searching. |
 | `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | The term, copied for searching. |
-| `requestedBy` | id of [UserModel](../User/README.md) |  |  | Who sent it. |
+| `requestedBy` | id of [UserModel](../User/README.md) | yes |  | Who sent it. |
 | `reasonCategory` | `calculation_error` \| `data_entry_error` \| `missing_assessment` \| `marking_dispute` \| `incomplete_work_submitted` \| `other` |  |  | Kind of reason. |
 | `reason` | Amharic + English text |  |  | Explanation. |
 | `disputedAssessmentResultIds[]` | list of: id of [AssessmentResultModel](../AssessmentResult/README.md) |  |  | The assessments in question. Empty means the whole grade. |

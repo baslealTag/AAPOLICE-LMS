@@ -21,6 +21,7 @@ const gradeChangeRequestSchema = new mongoose.Schema(
         "instructor_correction",
         "incomplete_completion",
       ],
+      required: true,
     },
     // Exact approved version being questioned. The four ids after it are copied
     // from it.
@@ -52,6 +53,7 @@ const gradeChangeRequestSchema = new mongoose.Schema(
     requestedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
+      required: true,
     },
     reasonCategory: {
       type: String,
