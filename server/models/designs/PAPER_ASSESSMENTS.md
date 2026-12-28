@@ -39,7 +39,7 @@ Six existing models changed, and no new model was needed. Existing assessments s
 | `AssessmentAttemptModel` | `paper.scanFilePaths[]` | Private scans of the whole answer sheet. Optional. |
 | `StudentAssessmentAssignmentModel` | status `absent` | The student did not come. It is neither 0 nor `excused`. |
 | `AssessmentGradingRecordModel` | `enteredBy` | Who typed the mark, when it was not the person who marked the paper. |
-| `StudentAssessmentResponseModel` | `answerMethod`: `system` or `paper`, default `system` | Shows that an empty answer means "on paper", not "left blank". |
+| `StudentAssessmentResponseModel` | `answerMethod`: `system` or `paper`, required, no default | Shows that an empty answer means "on paper", not "left blank". |
 
 When staff open mark entry, the system creates one submitted attempt per present student, with one empty response for each item. Each mark is then a normal manual grading record.
 

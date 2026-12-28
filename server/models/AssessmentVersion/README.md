@@ -83,7 +83,7 @@ The places on the paper. Each has an `_id`, called the **slot id**, that attempt
 | `sequence` | number |  |  | Order, inside its section. |
 | `kind` | `question` \| `pool` \| `task` |  |  | `question` = one fixed question, `pool` = random questions from a bank, `task` = written or file work without a bank question. |
 | `answerMethod` | `system` \| `paper` |  |  | Only for a `hybrid` assessment: where the student answers this item. Copied from the question's `answerMethod`; the teacher may change it. |
-| `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Exact question version, for `question`. |
+| `questionId` | id of [QuestionModel](../Question/README.md) | sometimes |  | Exact question version, for `question`. Required when `kind` is `question`. |
 | `pool` | object, see below |  |  | One row of the allocation, for `pool`: which questions, and how many. |
 | `taskPrompt` | Amharic + English text |  |  | What to do, for `task`. |
 | `taskResponseShape` | `text` \| `files` \| `text_and_files` |  |  | What to hand in, for `task`. |

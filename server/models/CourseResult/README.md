@@ -27,23 +27,23 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | The course registration this grade is for. |
-| `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
-| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) |  |  | The section, copied for searching. |
-| `courseVersionId` | id of [CourseVersionModel](../CourseVersion/README.md) |  |  | The course content, copied. |
-| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term, copied for searching. |
-| `assessmentSchemeVersionId` | id of [AssessmentSchemeVersionModel](../AssessmentSchemeVersion/README.md) |  |  | Grade breakdown used. |
-| `academicPolicyVersionId` | id of [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) |  |  | Academic rules used. |
-| `gradingScaleVersionId` | id of [GradingScaleVersionModel](../GradingScaleVersion/README.md) |  |  | Grading scale used. |
+| `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) | yes |  | The course registration this grade is for. |
+| `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student, copied for searching. |
+| `courseOfferingId` | id of [CourseOfferingModel](../CourseOffering/README.md) | yes |  | The section, copied for searching. |
+| `courseVersionId` | id of [CourseVersionModel](../CourseVersion/README.md) | yes |  | The course content, copied. |
+| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | The term, copied for searching. |
+| `assessmentSchemeVersionId` | id of [AssessmentSchemeVersionModel](../AssessmentSchemeVersion/README.md) | sometimes |  | Grade breakdown used. Required once `status` is past `draft`, except for a special grade or an imported grade. |
+| `academicPolicyVersionId` | id of [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) | sometimes |  | Academic rules used. Required once `status` is past `draft`. |
+| `gradingScaleVersionId` | id of [GradingScaleVersionModel](../GradingScaleVersion/README.md) | sometimes |  | Grading scale used. Required once `status` is past `draft`. |
 | `componentScores[]` | list of objects, see below |  |  | Score for each part of the course grade. |
-| `totalScore` | number |  |  | Sum of the weighted scores. |
+| `totalScore` | number |  |  | Sum of the weighted scores. Out of the grading scale's `maximumScore`. |
 | `roundedScore` | number |  |  | The total after rounding. The grade is chosen from this. |
 | `gradeBandId` | id (no `ref`) |  |  | Grade band, an item in the scale's `bands[]`. |
 | `specialGradeId` | id (no `ref`) |  |  | Special grade such as I or W, an item in the scale's `specialGrades[]`. Used instead of a band. |
 | `gradeLabel` | text |  |  | Letter shown, copied. |
 | `gradePoint` | number |  |  | Points for GPA, copied. |
-| `isPassing` | `yes` \| `no` |  |  | Whether it is a pass, copied. |
-| `countsTowardGpa` | `yes` \| `no` |  |  | Whether it enters the GPA, copied. |
+| `isPassing` | `yes` \| `no` | sometimes |  | Whether it is a pass, copied. Required once `status` is past `draft`. |
+| `countsTowardGpa` | `yes` \| `no` | sometimes |  | Whether it enters the GPA, copied. Required once `status` is past `draft`. |
 | `creditApplications[]` | list of objects, see below |  |  | Programs it counts for, copied from the course registration. |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `previousResultId` | id of [CourseResultModel](../CourseResult/README.md) |  |  | The version it replaces. |
@@ -51,7 +51,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `status` | `draft` \| `calculated` \| `submitted` \| `approved` \| `superseded` |  | `draft` | See Lifecycle. |
 | `approvedAt` | date |  |  | When it became official. |
 | `approvedBy` | id of [UserModel](../User/README.md) |  |  | Who approved it. |
-| `changeReason` | text |  |  | Why this version was made. |
+| `changeReason` | text | sometimes |  | Why this version was made. Required when `version` is above 1. |
 | `gradeChangeRequestId` | id of [GradeChangeRequestModel](../GradeChangeRequest/README.md) |  |  | The approved request that created this version. Empty on version 1. |
 | `sourceSystem` | text |  |  | Name of the outside system or spreadsheet source the record was imported from. Empty for records created in the app. |
 | `externalId` | text |  |  | The id this record has in `sourceSystem`. Lets a repeated import find the same record instead of creating a duplicate. |
@@ -153,6 +153,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 - An `absent` assignment is not 0. Wait until staff excuse the student, give 0 or set a new date. Leave out an `excused` one.
 - Set `gradeBandId` or `specialGradeId`, never both.
 - For GPA and transcripts filter on `status: "approved"` **and** `current: "yes"`.
+- `updateMany` skips the required checks. Before approving a whole grade sheet that way, check that every result has its outcome and rule versions.
 - To make a new version, set the old one to `current: "no"` first, in the same transaction.
 
 ## See also

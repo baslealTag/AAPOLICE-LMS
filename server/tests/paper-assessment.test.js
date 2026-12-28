@@ -33,10 +33,16 @@ test("assessments and answers are online unless set to paper", async () => {
   assert.equal(version.deliveryMode, "online");
   assert.equal(attempt.deliveryMode, "online");
   assert.equal(attempt.paper, undefined);
-  assert.equal(
-    make("StudentAssessmentResponseModel").answerMethod,
-    "system",
+  // An answer never guesses: a paper answer saved as "system" would get 0.
+  const answer = { attemptId: newId(), slotId: newId() };
+  await assert.rejects(
+    make("StudentAssessmentResponseModel", answer).validate(),
+    /answerMethod/,
   );
+  await make("StudentAssessmentResponseModel", {
+    ...answer,
+    answerMethod: "paper",
+  }).validate();
   await assert.rejects(
     make("AssessmentVersionModel", { deliveryMode: "oral" }).validate(),
     /deliveryMode/,
@@ -54,7 +60,13 @@ test("a paper attempt keeps its script number, scans and typist", async () => {
   assert.deepEqual([...attempt.paper.scanFilePaths], ["scans/0042.pdf"]);
 
   const enteredBy = newId();
-  const record = make("AssessmentGradingRecordModel", { enteredBy });
+  const record = make("AssessmentGradingRecordModel", {
+    responseId: newId(),
+    attemptId: newId(),
+    slotId: newId(),
+    method: "manual",
+    enteredBy,
+  });
   await record.validate();
   assert.equal(String(record.enteredBy), String(enteredBy));
 

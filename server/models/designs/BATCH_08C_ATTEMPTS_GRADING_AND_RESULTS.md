@@ -73,7 +73,7 @@ tenant/status/deadlineAt (expiry job).
 | attemptId / slotId   | Attempt and item slot                                                    |
 | questionId           | Exact question revision answered (empty for task items)                  |
 | studentId            | Copied                                                                   |
-| answerMethod         | system / paper, default system; paper means the answer is on the sheet   |
+| answerMethod         | system / paper, required, no default; paper means the answer is on the sheet |
 | selectedOptionIds    | ObjectId[] of option \_ids, default []                                    |
 | booleanValue         | For true/false                                                           |
 | numericValue         | For numerical, without the unit                                          |
@@ -128,17 +128,17 @@ submitted attempts without a current record, so no separate queue model.
 | ---------------------- | ----------------------------------------------------------------------------- |
 | tenantId / attemptId   | Owner and attempt (unique)                                                    |
 | assignmentId / assessmentId / assessmentVersionId / studentId / studentCourseRegistrationId | Copied |
-| contribution           | marked / non_marked, copied from the assessment                               |
+| contribution           | marked / non_marked, required, copied from the assessment                     |
 | rawMarks               | Sum of current grading records                                                |
 | latePenaltyMarks       | From effectiveRules and minutesLate                                           |
-| awardedMarks / maximumMarks / percentage | After penalty                                               |
+| awardedMarks / maximumMarks / percentage | After penalty; percentage has 2 decimals                                               |
 | pendingManualItems     | Number of slots still waiting for manual grading                              |
 | status                 | provisional / final / voided, default provisional                             |
 | counted                | yes / no; whether this attempt is the one counted by the selection rule       |
 | finalizedAt / finalizedBy | When every required item was graded and the total locked                   |
 | overallFeedback        | multilingualOptional                                                          |
 | release                | Singleton: marksReleasedAt, feedbackReleasedAt, correctAnswersReleasedAt     |
-| history                | Embedded (no \_id): awardedMarks, status, changedAt, reason                   |
+| history                | Embedded (no \_id): rawMarks, latePenaltyMarks, awardedMarks, resultStatus, changedAt, reason |
 
 Automatic marks give a provisional subtotal straight away. While
 pendingManualItems is above 0, the result cannot be final, and pending items
@@ -167,6 +167,10 @@ tenant/studentCourseRegistration/contribution/counted.
 | status                 | draft / calculated / submitted / approved / superseded, default draft                 |
 | approvedAt / approvedBy | Set by the batch 9 grade report workflow                                             |
 | changeReason / gradeChangeRequestId | For versions after an approved grade change (batch 9)                    |
+
+The five course-attempt references are always required. After draft, the policy,
+scale, isPassing and countsTowardGpa are required too, and so is the scheme
+unless the grade is special or imported. changeReason is required from version 2.
 
 Only marked, counted, final assessment results contribute. A special grade
 (I, W) is set by an authorized academic decision, not band matching. An

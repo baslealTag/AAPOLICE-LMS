@@ -238,6 +238,9 @@ test("the attempt and the answer store the new shapes", async () => {
   assert.equal(attempt.items[0].lineOrder.length, 4);
   const response = new models.StudentAssessmentResponseModel({
     tenantId: newId(),
+    attemptId: newId(),
+    slotId: newId(),
+    answerMethod: "system",
     matchValues: pairs([[1, 1]]),
     orderedLineIds: pick(lines, [2, 4, 1, 3]),
   });
