@@ -22,12 +22,12 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `responseId` | id of [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) |  |  | The answer marked. |
-| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt, copied for searching. |
-| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `sections[].items[]`. |
+| `responseId` | id of [StudentAssessmentResponseModel](../StudentAssessmentResponse/README.md) | yes |  | The answer marked. |
+| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) | yes |  | The attempt, copied for searching. |
+| `slotId` | id (no `ref`) | yes |  | Place on the paper, an item in the version's `sections[].items[]`. |
 | `revision` | number |  | `1` | 1 for the first marking, then 2, 3 … |
 | `current` | `yes` \| `no` |  | `yes` | `yes` for the one that counts. |
-| `method` | `automatic` \| `manual` |  |  | Marked by the system or a person. |
+| `method` | `automatic` \| `manual` | yes |  | Marked by the system or a person. |
 | `graderAdapter` | object, see below |  |  | Which program marked it. |
 | `gradedBy` | id of [UserModel](../User/README.md) |  |  | Person who marked it. |
 | `enteredBy` | id of [UserModel](../User/README.md) |  |  | Who typed the mark, when it was not `gradedBy`. Used for paper exams. |
@@ -96,6 +96,8 @@ No other model points to this one.
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - `awardedMarks` must be between 0 and `maximumMarks`, unless negative marking applies.
+- `attemptId` and `slotId` must be the same as in the response.
+- A mark always needs a response. To give 0 for a question the student never opened, first create an empty response for it.
 - Manual markers need `grade: "yes"` in their TeachingAssignment.
 
 ## See also

@@ -14,15 +14,18 @@ const assessmentGradingRecordSchema = new mongoose.Schema(
     responseId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentAssessmentResponseModel",
+      required: true,
     },
+    // attemptId and slotId are copied from the response (service check).
     attemptId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AssessmentAttemptModel",
+      required: true,
     },
-    slotId: mongoose.Schema.Types.ObjectId,
+    slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
     revision: { type: Number, default: 1 },
     current: { type: String, enum: ["yes", "no"], default: "yes" },
-    method: { type: String, enum: ["automatic", "manual"] },
+    method: { type: String, enum: ["automatic", "manual"], required: true },
     graderAdapter: {
       type: new mongoose.Schema(
         {

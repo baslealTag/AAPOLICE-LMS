@@ -22,18 +22,18 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt. |
+| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) | yes |  | The attempt. |
 | `assignmentId` | id of [StudentAssessmentAssignmentModel](../StudentAssessmentAssignment/README.md) |  |  | The student's assignment. |
 | `assessmentId` | id of [AssessmentModel](../Assessment/README.md) |  |  | The assessment. |
 | `assessmentVersionId` | id of [AssessmentVersionModel](../AssessmentVersion/README.md) |  |  | The version taken. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | Their course registration. |
-| `contribution` | `marked` \| `non_marked` |  |  | Copied from the assessment: does it count for the grade? |
+| `contribution` | `marked` \| `non_marked` | yes |  | Copied from the assessment: does it count for the grade? |
 | `rawMarks` | number |  | `0` | Sum of the current marks. |
 | `latePenaltyMarks` | number |  | `0` | Marks taken off for lateness. |
 | `awardedMarks` | number |  | `0` | Marks after the penalty. |
-| `maximumMarks` | number |  |  | Most possible. |
-| `percentage` | number |  |  | `awardedMarks` as a percentage of `maximumMarks`. |
+| `maximumMarks` | number | yes |  | Most possible. The sum of the attempt items' marks. |
+| `percentage` | number |  |  | `awardedMarks` as a percentage of `maximumMarks`. Rounded to 2 decimals, for display. |
 | `pendingManualItems` | number |  | `0` | Answers still waiting to be marked by a person. |
 | `status` | `provisional` \| `final` \| `voided` |  | `provisional` | See Lifecycle. |
 | `counted` | `yes` \| `no` |  | `no` | Whether **this attempt** is the one used, when there are several. |
@@ -59,6 +59,8 @@ Earlier totals.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
+| `rawMarks` | number |  |  | Marks before the penalty at that time. |
+| `latePenaltyMarks` | number |  |  | Penalty at that time. |
 | `awardedMarks` | number |  |  | Total at that time. |
 | `resultStatus` | `provisional` \| `final` \| `voided` |  |  | Status at that time. |
 | `changedAt` | date |  |  | When it changed. |
@@ -109,6 +111,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - It cannot be `final` while `pendingManualItems` is above 0.
+- To give an absent student 0, staff first create a submitted attempt. A result cannot exist without one.
+- Calculate the course grade and minimum percentages from the marks, not from the rounded `percentage`.
 - For the course grade, use only results that are `marked`, `final` and `counted: "yes"`.
 - After a new attempt or mark, update `counted` on **all** attempts of the assignment.
 

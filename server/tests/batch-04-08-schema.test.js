@@ -249,7 +249,7 @@ test("question limits are whole numbers and may be empty", async () => {
       questionLang: "en",
       stem: "Example",
       configuration,
-      answerKey: { blankAnswers: [blank] },
+      answerKey: { blankAnswers: [{ blankId: newId(), ...blank }] },
     });
   const maximums = ["maxSelections", "maxWords", "maxFiles", "maxFileSizeBytes"];
   for (const field of ["minSelections", ...maximums]) {
@@ -344,6 +344,113 @@ test("attempts, grading and results preserve history", () => {
   assert.deepEqual(
     models.AssessmentResultModel.schema.path("status").enumValues,
     ["provisional", "final", "voided"],
+  );
+});
+
+// The paths a record is refused for, sorted.
+const refused = (Model, values) =>
+  Object.keys(
+    new Model({ tenantId: newId(), ...values }).validateSync()?.errors || {},
+  ).sort();
+
+test("only a question item needs a question", () => {
+  const paths = (item) =>
+    refused(models.AssessmentVersionModel, { sections: [{ items: [item] }] });
+  assert.deepEqual(paths({ kind: "question" }), [
+    "sections.0.items.0.questionId",
+  ]);
+  assert.deepEqual(paths({ kind: "question", questionId: newId() }), []);
+  assert.deepEqual(paths({ kind: "pool", pool: { drawCount: 2 } }), []);
+  assert.deepEqual(paths({ kind: "task", taskPrompt: name }), []);
+});
+
+test("answers, marks and results always say what they belong to", () => {
+  assert.deepEqual(refused(models.StudentAssessmentResponseModel, {}), [
+    "answerMethod",
+    "attemptId",
+    "slotId",
+  ]);
+  assert.deepEqual(refused(models.AssessmentGradingRecordModel, {}), [
+    "attemptId",
+    "method",
+    "responseId",
+    "slotId",
+  ]);
+  assert.deepEqual(refused(models.AssessmentResultModel, {}), [
+    "attemptId",
+    "contribution",
+    "maximumMarks",
+  ]);
+});
+
+test("a result rounds its percentage and keeps the penalty in its history", async () => {
+  const result = new models.AssessmentResultModel({
+    tenantId: newId(),
+    attemptId: newId(),
+    contribution: "marked",
+    maximumMarks: 3,
+    percentage: (2 / 3) * 100,
+    history: [
+      { rawMarks: 2, latePenaltyMarks: 1, awardedMarks: 1, reason: "Waived" },
+    ],
+  });
+  await result.validate();
+  assert.equal(result.percentage, 66.67);
+  assert.equal(result.history[0].latePenaltyMarks, 1);
+  result.percentage = undefined;
+  await result.validate();
+});
+
+test("a course result needs its outcome and rules once it is graded", () => {
+  const Model = models.CourseResultModel;
+  const context = {
+    studentCourseRegistrationId: newId(),
+    studentId: newId(),
+    courseOfferingId: newId(),
+    courseVersionId: newId(),
+    academicTermId: newId(),
+  };
+  const graded = {
+    ...context,
+    status: "calculated",
+    academicPolicyVersionId: newId(),
+    gradingScaleVersionId: newId(),
+    isPassing: "no",
+    countsTowardGpa: "no",
+  };
+  assert.deepEqual(refused(Model, {}), Object.keys(context).sort());
+  assert.deepEqual(refused(Model, context), []);
+  for (const status of ["calculated", "submitted", "approved", "superseded"]) {
+    assert.deepEqual(refused(Model, { ...context, status }), [
+      "academicPolicyVersionId",
+      "assessmentSchemeVersionId",
+      "countsTowardGpa",
+      "gradingScaleVersionId",
+      "isPassing",
+    ]);
+  }
+  // Calculated here: the scheme too. A special or imported grade has none.
+  assert.deepEqual(refused(Model, graded), ["assessmentSchemeVersionId"]);
+  assert.deepEqual(refused(Model, { ...graded, specialGradeId: newId() }), []);
+  assert.deepEqual(refused(Model, { ...graded, importBatchId: newId() }), []);
+  assert.deepEqual(refused(Model, { ...graded, sourceSystem: "sis" }), []);
+
+  // A saved draft is checked again when its status changes.
+  const saved = Model.hydrate({ _id: newId(), tenantId: newId(), ...context });
+  saved.status = "draft";
+  assert.equal(saved.validateSync(), undefined);
+  saved.status = "calculated";
+  assert.ok(saved.validateSync().errors.isPassing);
+});
+
+test("a corrected course result says why it changed", () => {
+  const errors = (values) => refused(models.CourseResultModel, values);
+  assert.ok(!errors({}).includes("changeReason"));
+  assert.ok(errors({ version: 2 }).includes("changeReason"));
+  assert.ok(
+    !errors({ version: 2, changeReason: "Total added wrongly" }).includes(
+      "changeReason",
+    ),
   );
 });
 

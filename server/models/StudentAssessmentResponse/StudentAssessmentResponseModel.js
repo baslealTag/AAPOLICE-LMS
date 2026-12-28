@@ -13,8 +13,10 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
     attemptId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AssessmentAttemptModel",
+      required: true,
     },
-    slotId: mongoose.Schema.Types.ObjectId, // AssessmentVersion sections.items._id; no ref.
+    // AssessmentVersion sections.items._id; no ref.
+    slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
     questionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "QuestionModel",
@@ -25,11 +27,13 @@ const studentAssessmentResponseSchema = new mongoose.Schema(
     },
     // How this answer was given: system on screen, paper on an answer sheet. For
     // paper the fields below are empty. That does not mean "left blank", and
-    // automatic marking must skip it.
+    // automatic marking must skip it. No default: the service sets it from the
+    // attempt's deliveryMode, or from the version item when that is hybrid. A
+    // forgotten "paper" would otherwise be saved as "system" and marked 0.
     answerMethod: {
       type: String,
       enum: ["system", "paper"],
-      default: "system",
+      required: true,
     },
     selectedOptionIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     booleanValue: Boolean,

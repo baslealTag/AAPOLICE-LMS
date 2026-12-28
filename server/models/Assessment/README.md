@@ -84,6 +84,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - The author's assignment needs `manageAssessments: "yes"`.
 - `currentVersionId` must be a version of this assessment.
+- Refuse to publish while `contribution` is empty. Every AssessmentResult copies it and cannot be saved without it.
 - Results of `non_marked` activities must never enter a CourseResult.
 
 ## See also

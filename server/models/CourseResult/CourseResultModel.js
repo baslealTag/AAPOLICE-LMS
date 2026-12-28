@@ -1,5 +1,20 @@
 const mongoose = require("mongoose");
 
+// From "calculated" on, a result must say which rules and outcome it has.
+const isGraded = function () {
+  return this.status !== "draft";
+};
+// A special grade (I, W) is a decision and an imported grade was calculated
+// elsewhere, so neither needs an assessment scheme.
+const isCalculatedHere = function () {
+  return (
+    this.status !== "draft" &&
+    !this.specialGradeId &&
+    !this.sourceSystem &&
+    !this.importBatchId
+  );
+};
+
 // The student's versioned course grade. Only marked, counted, final assessment
 // results contribute. An approved result is never edited: a correction creates
 // a new version and the old one becomes superseded. Transcripts and GPA read
@@ -14,34 +29,42 @@ const courseResultSchema = new mongoose.Schema(
     studentCourseRegistrationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentCourseRegistrationModel",
+      required: true,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
+      required: true,
     },
     courseOfferingId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CourseOfferingModel",
+      required: true,
     },
     courseVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CourseVersionModel",
+      required: true,
     },
     academicTermId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
+      required: true,
     },
     assessmentSchemeVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AssessmentSchemeVersionModel",
+      required: isCalculatedHere,
     },
     academicPolicyVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicPolicyVersionModel",
+      required: isGraded,
     },
     gradingScaleVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "GradingScaleVersionModel",
+      required: isGraded,
     },
     componentScores: {
       type: [
@@ -67,15 +90,15 @@ const courseResultSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    totalScore: Number,
+    totalScore: Number, // Out of the grading scale's maximumScore.
     roundedScore: Number, // Rounded once, before band lookup.
     gradeBandId: mongoose.Schema.Types.ObjectId, // GradingScaleVersion bands._id; no ref.
     specialGradeId: mongoose.Schema.Types.ObjectId, // GradingScaleVersion specialGrades._id (I, W); no ref.
     // Copied from the band so history stays readable.
     gradeLabel: { type: String, trim: true },
     gradePoint: Number,
-    isPassing: { type: String, enum: ["yes", "no"] },
-    countsTowardGpa: { type: String, enum: ["yes", "no"] },
+    isPassing: { type: String, enum: ["yes", "no"], required: isGraded },
+    countsTowardGpa: { type: String, enum: ["yes", "no"], required: isGraded },
     creditApplications: {
       type: [
         new mongoose.Schema(
@@ -112,7 +135,14 @@ const courseResultSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
     },
-    changeReason: { type: String, trim: true },
+    // Version 2 and later exist only because an approved grade was corrected.
+    changeReason: {
+      type: String,
+      trim: true,
+      required: function () {
+        return this.version > 1;
+      },
+    },
     // Set on versions created by an approved grade change.
     gradeChangeRequestId: {
       type: mongoose.Schema.Types.ObjectId,

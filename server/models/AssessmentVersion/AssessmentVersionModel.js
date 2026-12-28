@@ -71,6 +71,10 @@ const assessmentVersionSchema = new mongoose.Schema(
                 questionId: {
                   type: mongoose.Schema.Types.ObjectId,
                   ref: "QuestionModel",
+                  // Pools and tasks have no question of their own.
+                  required: function () {
+                    return this.kind === "question";
+                  },
                 }, // Exact revision.
                 // One row of the allocation, such as "5 easy questions, 2 marks each".
                 // Each student gets drawCount random questions from it.
@@ -249,7 +253,6 @@ const assessmentVersionSchema = new mongoose.Schema(
               },
             ],
             default: [],
-            s,
           },
         },
         { _id: false },

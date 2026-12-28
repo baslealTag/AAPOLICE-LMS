@@ -11,7 +11,7 @@ A student's answer to one question in one attempt.
 
 ```js
 { attemptId: abebeAttempt1, slotId: slot1, questionId: q17v2, studentId: abebeStudent,
-  selectedOptionIds: ["B2"], saveSequence: 4, status: "submitted" }
+  answerMethod: "system", selectedOptionIds: ["B2"], saveSequence: 4, status: "submitted" }
 ```
 
 ## Fields
@@ -21,11 +21,11 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) |  |  | The attempt. |
-| `slotId` | id (no `ref`) |  |  | Place on the paper, an item in the version's `sections[].items[]`. |
+| `attemptId` | id of [AssessmentAttemptModel](../AssessmentAttempt/README.md) | yes |  | The attempt. |
+| `slotId` | id (no `ref`) | yes |  | Place on the paper, an item in the version's `sections[].items[]`. |
 | `questionId` | id of [QuestionModel](../Question/README.md) |  |  | Question answered. Empty for a task. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student, copied for searching. |
-| `answerMethod` | `system` \| `paper` |  | `system` | How this answer was given. `paper` = it is on the answer sheet, so the answer fields are empty. |
+| `answerMethod` | `system` \| `paper` | yes |  | How this answer was given. `paper` = it is on the answer sheet, so the answer fields are empty. No default: the service sets it. |
 | `selectedOptionIds[]` | list of: id (no `ref`) |  |  | Chosen items of the question's `options[]`. |
 | `booleanValue` | true/false |  |  | Answer to true/false. |
 | `numericValue` | number |  |  | Answer to a `numerical` question, without the unit. |
@@ -98,6 +98,8 @@ MongoDB will accept records that break these rules, so controllers and services 
 - The student cannot save an answer to an item on paper. In a `hybrid` exam the screen only says "Answer on your answer sheet".
 - Automatic marking must skip `answerMethod: "paper"`. Otherwise every answer on paper would get 0.
 - Check uploaded files with `fileErrors` from [services/Assessment/questionMarking.js](../../services/Assessment/questionMarking.js) before saving their paths in `filePaths`.
+- Set `answerMethod` from the attempt's `deliveryMode`: `online` gives `system` and `paper` gives `paper`. For `hybrid`, copy it from the version item.
+- An update with `upsert` skips the required checks. When autosave creates an answer that way, put `attemptId`, `slotId` and `answerMethod` in `$setOnInsert`.
 - Fill only the field that suits the question's `responseShape`.
 
 ## See also
