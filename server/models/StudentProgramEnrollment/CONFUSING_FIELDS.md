@@ -25,3 +25,7 @@ A graduate has both. Someone who withdrew has only `endDate`.
 ## 5. Previous enrollment, previous placement
 
 `previousEnrollmentId` links **admissions** (left in 2020, readmitted in 2024). Moving from a common year to a major does not use it.
+
+## 6. Why does `financialPolicyCode` hold a code and not an id?
+
+The family is chosen once, but its rules may get a new version each year. Every invoice, cost and decision saves the exact version it used.

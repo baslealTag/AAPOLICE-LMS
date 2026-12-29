@@ -31,6 +31,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `sourceSystem` | text |  |  | Name of the outside system or spreadsheet source the record was imported from. Empty for records created in the app. |
 | `externalId` | text |  |  | The id this record has in `sourceSystem`. Lets a repeated import find the same record instead of creating a duplicate. |
 | `importBatchId` | id of [ImportBatchModel](../ImportBatch/README.md) |  |  | The Excel import run that created the record. Empty when it was created in the app. |
+| `financialRevision` | number |  | `0` | Counter raised by every financial posting, so two postings for one student cannot run at the same time. Never edit it. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
 
 ## Lifecycle
@@ -90,6 +91,12 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [HousingApplicationModel](../HousingApplication/README.md) | `preferredRoommateIds[]` |
 | [HousingAllocationModel](../HousingAllocation/README.md) | `studentId` |
 | [StudentServiceRequestModel](../StudentServiceRequest/README.md) | `studentId` |
+| [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) | `studentId` |
+| [StudentServiceChoiceModel](../StudentServiceChoice/README.md) | `studentId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `studentId` |
+| [StudentAllowancePaymentModel](../StudentAllowancePayment/README.md) | `studentId` |
+| [CertificateDecisionModel](../CertificateDecision/README.md) | `studentId` |
+| [StudentSponsorshipModel](../StudentSponsorship/README.md) | `studentId` |
 
 ## Rules the schema does not enforce
 
@@ -100,4 +107,5 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)

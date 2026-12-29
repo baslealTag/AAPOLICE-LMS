@@ -65,6 +65,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAdvisingAssignmentModel](../StudentAdvisingAssignment/README.md) | `cohortId` |
 | [TranscriptFormatVersionModel](../TranscriptFormatVersion/README.md) | `cohortIds[]` |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `cohortIds[]` |
+| [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) | `cohortIds[]` |
 
 ## Rules the schema does not enforce
 

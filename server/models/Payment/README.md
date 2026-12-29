@@ -25,18 +25,20 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `paymentNumber` | text |  |  | Our receipt number. Given by the system. |
 | `direction` | `incoming` \| `refund` |  | `incoming` | `incoming` = money received, `refund` = money paid back. |
-| `personId` | id of [PersonModel](../Person/README.md) |  |  | Person it is for. Empty only when a sponsor pays for several students at once. |
+| `personId` | id of [PersonModel](../Person/README.md) | sometimes |  | Person it is for. Required, except when `payerType` is `sponsor` or `government`. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. Empty for an applicant or such a sponsor payment. |
 | `payerType` | `student` \| `family` \| `sponsor` \| `government` \| `other` |  | `student` | Who paid. |
 | `payerName` | text |  |  | Name of the payer. |
+| `sponsorId` | id of [SponsorModel](../Sponsor/README.md) |  |  | A registered sponsor. The payment then has no `studentId`. |
 | `method` | `bank_transfer` \| `bank_deposit` \| `mobile_money` \| `card` \| `cash` \| `cheque` \| `other` |  |  | Way of paying. |
 | `provider` | text (lowercased) |  |  | Bank or service, such as `cbe` or `telebirr`. Stored in lowercase. |
 | `providerReference` | text |  |  | Transaction number **from the provider**. |
 | `currency` | text (uppercased) |  | `ETB` | Currency code. |
 | `amount` | exact decimal |  |  | Amount. Always positive, refunds too. |
 | `paidAt` | date |  |  | When the payer paid. |
+| `costSharingAccountId` | id of [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |  |  | Set when the whole payment repays a cost-sharing debt. It then has no `allocations`. |
 | `allocations[]` | list of objects, see below |  |  | How the money is divided between invoices. |
-| `unallocatedAmount` | exact decimal |  | `0` | Money not given to an invoice yet: the student's credit. Calculated by the system. |
+| `unallocatedAmount` | exact decimal |  | `0` | Money not given to an invoice yet: credit of the student, or of the sponsor when there is no `studentId`. Calculated by the system. |
 | `evidencePaths[]` | list of: text |  |  | Paths of private files, such as the bank slip. |
 | `verification` | object, see below |  |  | The check with the bank or provider. |
 | `refundOfPaymentId` | id of [PaymentModel](../Payment/README.md) |  |  | For a refund: the payment being returned. |
@@ -63,6 +65,7 @@ How the money is divided between invoices.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `invoiceId` | id of [StudentInvoiceModel](../StudentInvoice/README.md) |  |  | The invoice. |
+| `costSharingAccountId` | id of [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |  |  | Instead of an invoice, in a sponsor's payment: the debt it repays. |
 | `amount` | exact decimal |  |  | Part given to it. |
 | `allocatedAt` | date |  |  | When. |
 | `allocatedBy` | id of [UserModel](../User/README.md) |  |  | Who. |
@@ -106,6 +109,7 @@ For a refund: the account to pay into, at the bank in `provider`. **Hidden** fro
 | `tenantId`, `idempotencyKey` | **Unique**, only when `idempotencyKey` is set | The same payment is saved once. |
 | `tenantId`, `studentId`, `status`, `paidAt` | Lookup | A student's payments, newest first. |
 | `tenantId`, `personId`, `status` | Lookup | A person's payments, applicants included. |
+| `tenantId`, `sponsorId`, `status` | Lookup | A sponsor's payments. |
 | `tenantId`, `allocations.invoiceId` | Lookup | Payments of an invoice. |
 | `tenantId`, `status`, `createdAt` | Lookup | Payments waiting to be checked. |
 | `tenantId`, `refundOfPaymentId` | Lookup | Refunds of a payment. |
@@ -132,6 +136,9 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `reversedBy` | [UserModel](../User/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `costSharingAccountId` | [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |
+| `sponsorId` | [SponsorModel](../Sponsor/README.md) |
+| `allocations[].costSharingAccountId` | [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |
 
 **Pointed to by**
 
@@ -151,5 +158,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 12 fees and payments](../designs/BATCH_12_FEES_AND_PAYMENTS.md)

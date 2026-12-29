@@ -105,6 +105,16 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [HousingAllocationModel](../HousingAllocation/README.md) | `allocatedBy`, `checkIn.recordedBy`, `checkOut.recordedBy`, `endedBy` |
 | [StudentServiceRequestModel](../StudentServiceRequest/README.md) | `messages[].sentBy`, `resolution.resolvedBy` |
 | [TenantConnectionModel](../TenantConnection/README.md) | `requestedBy`, `approvedByTarget` |
+| [StudentTermRegistrationModel](../StudentTermRegistration/README.md) | `financialCheck.waivedBy` |
+| [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) | `publishedBy` |
+| [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) | `agreement.decidedBy` |
+| [StudentServiceChoiceModel](../StudentServiceChoice/README.md) | `decidedBy` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `postedBy` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `reversedBy` |
+| [StudentAllowancePaymentModel](../StudentAllowancePayment/README.md) | `approvedBy` |
+| [CertificateDecisionModel](../CertificateDecision/README.md) | `decidedBy` |
+| [StudentSponsorshipModel](../StudentSponsorship/README.md) | `decidedBy` |
+| [StudentSponsorshipModel](../StudentSponsorship/README.md) | `endedBy` |
 
 ## Rules the schema does not enforce
 

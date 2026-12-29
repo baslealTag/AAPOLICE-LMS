@@ -2,11 +2,15 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const productRoutes = require("./routes/productRoutes");
+const financeRoutes = require("./routes/financeRoutes");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/products", productRoutes);
+// The sign-in middleware must run before this line and set req.user from a
+// verified session. Until then every finance request is answered with 401.
+app.use("/api/finance", financeRoutes);
 app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
     return res.status(400).json({ message: "Request body must be valid JSON." });

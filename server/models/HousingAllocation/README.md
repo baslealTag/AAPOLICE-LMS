@@ -123,6 +123,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | Model | Field |
 | --- | --- |
 | [HousingAllocationModel](../HousingAllocation/README.md) | `previousAllocationId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `source.subjectId` |
 
 ## Rules the schema does not enforce
 

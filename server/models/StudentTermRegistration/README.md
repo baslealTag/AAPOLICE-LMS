@@ -39,6 +39,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `reviewAssignment` | object, see below |  |  | Whether the request has been given to a reviewing team yet. |
 | `workflowDefinitionId` | id of [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |  |  | Approval route used, if any. |
 | `workflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | The running approval. |
+| `financialCheck` | object, see below |  |  | Last answer of the financial check. It is checked again when confirming. |
 | `registeredCredits` | number |  | `0` | Total credits of the student's courses in this program. Calculated by the system. |
 | `currentSlipDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | The latest registration slip. |
 | `finalization` | object, see below |  |  | Technical record of enrolling the student, so a retry never enrolls twice. |
@@ -89,6 +90,21 @@ Technical record of enrolling the student, so a retry never enrolls twice.
 | `lastError` | text |  |  | Last error. |
 | `finalizedAt` | date |  |  | When it succeeded. |
 | `finalizedBy` | id of [UserModel](../User/README.md) |  |  | Who or what ran it. |
+
+### `financialCheck`
+
+Last answer of the financial check. It is checked again when confirming.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `checkedAt` | date |  |  | When. |
+| `outcome` | `not_checked` \| `eligible` \| `blocked` \| `waived` |  | `not_checked` | The answer. |
+| `financialPolicyVersionId` | id of [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) |  |  | Exact policy version used. |
+| `priorBalance` | exact decimal |  |  | Unpaid balance of earlier terms. |
+| `currentTermDue` | exact decimal |  |  | Still to pay of this term before it can be confirmed. |
+| `reasons[]` | list of: text |  |  | Codes such as `prior_balance`. |
+| `waivedBy` | id of [UserModel](../User/README.md) |  |  | Who let the student through. |
+| `waiverReason` | text |  |  | Why. |
 
 ## Lifecycle
 
@@ -185,6 +201,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `previousRegistrationId` | [StudentTermRegistrationModel](../StudentTermRegistration/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `financialCheck.financialPolicyVersionId` | [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) |
+| `financialCheck.waivedBy` | [UserModel](../User/README.md) |
 
 **Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `campaignWindowId`.
 
@@ -197,6 +215,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [CourseSelectionRequestModel](../CourseSelectionRequest/README.md) | `termRegistrationId` |
 | [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) | `creditApplications[].termRegistrationId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `termRegistrationId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `source.subjectId` |
 
 ## Rules the schema does not enforce
 
@@ -208,5 +227,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 06 term registration and add drop](../designs/BATCH_06_TERM_REGISTRATION_AND_ADD_DROP.md)

@@ -10,6 +10,7 @@ Ordinary numbers make small errors: `0.1 + 0.2` gives `0.30000000000000004`. Dec
 | --- | --- |
 | save as text: `"450.10"` | save as a number: `450.10` |
 | read with `.toString()` | use `+` or `>` on the value directly |
+| check with `notNegative` from `utils/notNegative.js` | use `min: 0` in the schema; Mongoose ignores it for Decimal128 |
 | convert before sending JSON | send it as it is; it becomes `{ "$numberDecimal": "450.10" }` |
 
 ## 2. `chargeBasis` decides the quantity
@@ -27,3 +28,7 @@ An empty `programIds` means every program, not none.
 ## 5. `refundable` does not mean "will be refunded"
 
 It only lets `refundRules` apply.
+
+## 6. `meal` and `meal_allowance`
+
+`meal` is what a month in the cafeteria costs. `meal_allowance` is the cash paid to a student who does not eat there. The two prices can differ.

@@ -26,6 +26,9 @@ const studentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "ImportBatchModel",
     },
+    // System counter raised by every financial posting, so two postings for one
+    // student cannot run at the same time.
+    financialRevision: { type: Number, default: 0 },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",

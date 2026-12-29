@@ -172,6 +172,11 @@ const graduationApplicationSchema = new mongoose.Schema(
           awardTitle: multilingualOptional, // Copied from Program.awardTitle.
           distinction: multilingualOptional, // Copied from the policy graduationRules.distinctions.
           finalCgpa: Number,
+          // Given while a debt remains; the final one below replaces it.
+          temporaryCertificateDocumentId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "IssuedDocumentModel",
+          },
           certificateDocumentId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "IssuedDocumentModel",

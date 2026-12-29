@@ -62,6 +62,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentClassGroupModel](../StudentClassGroup/README.md) | `studyModeId` |
 | [CourseOfferingModel](../CourseOffering/README.md) | `studyModeId` |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `studyModeIds[]` |
+| [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) | `studyModeIds[]` |
 
 ## Rules the schema does not enforce
 

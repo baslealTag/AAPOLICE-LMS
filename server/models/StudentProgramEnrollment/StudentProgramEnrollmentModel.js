@@ -26,6 +26,9 @@ const studentProgramEnrollmentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicPolicyVersionModel",
     },
+    // FinancialPolicyVersion family code chosen for this student. Empty = the
+    // policy is found by scope. Each decision keeps the exact version it used.
+    financialPolicyCode: { type: String, trim: true, lowercase: true },
     // Version in force for the first decision at admission; later decisions
     // resolve their own stage-specific version when the choice is made.
     pathwayVersionId: {

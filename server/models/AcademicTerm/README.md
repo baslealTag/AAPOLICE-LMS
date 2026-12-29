@@ -106,6 +106,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAccountTransactionModel](../StudentAccountTransaction/README.md) | `academicTermId` |
 | [HousingApplicationModel](../HousingApplication/README.md) | `academicTermId` |
 | [HousingAllocationModel](../HousingAllocation/README.md) | `academicTermId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `academicTermId` |
+| [StudentSponsorshipModel](../StudentSponsorship/README.md) | `academicTermIds[]` |
 
 ## Rules the schema does not enforce
 

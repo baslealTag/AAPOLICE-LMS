@@ -30,3 +30,11 @@ Paid on Friday, entered on Monday, confirmed on Tuesday. Use `paidAt` to judge l
 ## 7. Money is `Decimal128`
 
 See [FeeScheduleVersion](../FeeScheduleVersion/CONFUSING_FIELDS.md) for how to read and save it.
+
+## 8. `costSharingAccountId` or `allocations`?
+
+A payment does one or the other. Money for invoices uses `allocations`. Repaying a cost-sharing debt sets `costSharingAccountId`, and `allocations` stays empty.
+
+## 9. Whose money is `unallocatedAmount`?
+
+With a `studentId` it is the student's credit and pays the next invoice by itself. Without one it belongs to the sponsor, and finance must say which students it is for.

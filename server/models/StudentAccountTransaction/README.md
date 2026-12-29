@@ -26,15 +26,19 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. Always filled in. |
+| `costSharingAccountId` | id of [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |  | `null` | `null` = the ordinary account (invoices). Set = that cost-sharing debt. |
+| `sponsorId` | id of [SponsorModel](../Sponsor/README.md) |  | `null` | Set = what this sponsor owes for the student, not what the student owes. |
+| `serviceCostId` | id of [StudentServiceCostModel](../StudentServiceCost/README.md) |  |  | The service cost behind a cost-sharing charge. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The program. |
 | `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term. |
 | `currency` | text (uppercased) |  | `ETB` | Currency code. |
 | `sequence` | number |  |  | 1, 2, 3 … for each student and currency. |
-| `entryType` | `opening_balance` \| `charge` \| `discount` \| `penalty` \| `payment` \| `refund` \| `adjustment` \| `reversal` |  |  | Why the balance changed. |
+| `entryType` | `opening_balance` \| `charge` \| `discount` \| `waiver` \| `penalty` \| `payment` \| `refund` \| `adjustment` \| `reversal` |  |  | Why the balance changed. |
 | `direction` | `debit` \| `credit` |  |  | `debit` = owes more, `credit` = owes less. |
 | `amount` | exact decimal |  |  | Amount. Always positive. |
-| `balanceAfter` | exact decimal |  |  | Balance after this line. Positive = the student owes; negative = the student has credit. |
+| `balanceAfter` | exact decimal |  |  | Balance of **this account** after this line. The ordinary account and each cost-sharing account have their own. Positive = the student owes; negative = the student has credit. |
 | `description` | Amharic + English text |  |  | Text on the statement. |
+| `reason` | text |  |  | Staff explanation of a waiver, adjustment or reversal. |
 | `invoiceId` | id of [StudentInvoiceModel](../StudentInvoice/README.md) |  |  | The invoice behind it. |
 | `paymentId` | id of [PaymentModel](../Payment/README.md) |  |  | The payment behind it. |
 | `reversesTransactionId` | id of [StudentAccountTransactionModel](../StudentAccountTransaction/README.md) |  |  | For a reversal: the line it cancels. |
@@ -62,6 +66,8 @@ None. A line is final. A mistake is corrected with a `reversal` line in the oppo
 | `tenantId`, `paymentId` | Lookup | Lines of a payment. |
 | `tenantId`, `academicTermId`, `entryType` | Lookup | Charges or payments of a term. |
 | `tenantId`, `postedAt` | Lookup | Newest lines of the university. |
+| `tenantId`, `costSharingAccountId`, `sequence` | Lookup | Statement of one cost-sharing debt, newest first. |
+| `tenantId`, `sponsorId`, `postedAt` | Lookup | Newest lines of a sponsor. |
 | `tenantId`, `sourceSystem`, `externalId` | **Unique**, only when `sourceSystem` is set and `externalId` is set | Within one tenant, no two records may have the same `sourceSystem` + `externalId`. |
 
 The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
@@ -83,6 +89,9 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `postedBy` | [UserModel](../User/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `costSharingAccountId` | [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) |
+| `serviceCostId` | [StudentServiceCostModel](../StudentServiceCost/README.md) |
+| `sponsorId` | [SponsorModel](../Sponsor/README.md) |
 
 **Pointed to by**
 
@@ -100,5 +109,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 12 fees and payments](../designs/BATCH_12_FEES_AND_PAYMENTS.md)

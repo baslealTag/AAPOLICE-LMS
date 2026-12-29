@@ -3,6 +3,7 @@ const {
   multilingualRequired,
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
+const { notNegative } = require("../../utils/notNegative");
 
 // Versioned price list. A published version is never edited; invoices keep
 // the exact version they were priced from. Money is Decimal128, not Number.
@@ -14,10 +15,12 @@ const feeScheduleVersionSchema = new mongoose.Schema(
       required: true,
     },
     // Stable family code; each revision has its own document ID and version.
-    code: { type: String, trim: true, lowercase: true },
+    code: { type: String, trim: true, lowercase: true, required: true },
     version: { type: Number, default: 1 },
     name: multilingualRequired,
     description: multilingualOptional,
+    // Empty unit = the whole institution. Empty year = every year, such as
+    // document fees; validFrom and validUntil still apply.
     organizationUnitId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "OrganizationUnitModel",
@@ -66,12 +69,14 @@ const feeScheduleVersionSchema = new mongoose.Schema(
               "examination",
               "housing",
               "meal",
+              "meal_allowance", // Monthly cash paid instead of meals.
               "document",
               "graduation",
               "penalty",
               "deposit",
               "other",
             ],
+            required: true,
           },
           // What one unit of the amount buys.
           chargeBasis: {
@@ -85,10 +90,19 @@ const feeScheduleVersionSchema = new mongoose.Schema(
               "per_request",
               "one_time",
             ],
+            required: true,
           },
-          amount: mongoose.Schema.Types.Decimal128,
+          // 0 = free.
+          amount: {
+            type: mongoose.Schema.Types.Decimal128,
+            required: true,
+            validate: notNegative,
+          },
           // Price for a repeated course; empty = same as amount.
-          repeatAmount: mongoose.Schema.Types.Decimal128,
+          repeatAmount: {
+            type: mongoose.Schema.Types.Decimal128,
+            validate: notNegative,
+          },
           // For document fees: the IssuedDocument.documentType it prices.
           documentType: { type: String, trim: true, lowercase: true },
           // For housing fees: the HousingRoom.roomType it prices; empty = any room.
@@ -107,9 +121,9 @@ const feeScheduleVersionSchema = new mongoose.Schema(
       type: [
         new mongoose.Schema(
           {
-            sequence: Number,
-            percent: Number,
-            dueDaysAfterIssue: Number,
+            sequence: { type: Number, required: true, min: 1 },
+            percent: { type: Number, required: true, min: 0, max: 100 },
+            dueDaysAfterIssue: { type: Number, required: true, min: 0 },
           },
           { _id: false },
         ),
@@ -124,9 +138,13 @@ const feeScheduleVersionSchema = new mongoose.Schema(
             enum: ["none", "fixed", "percent"],
             default: "none",
           },
-          amount: mongoose.Schema.Types.Decimal128, // fixed mode
-          percent: Number, // percent mode, of the overdue amount
-          graceDays: { type: Number, default: 0 },
+          // fixed mode
+          amount: {
+            type: mongoose.Schema.Types.Decimal128,
+            validate: notNegative,
+          },
+          percent: { type: Number, min: 0 }, // percent mode, of the overdue amount
+          graceDays: { type: Number, default: 0, min: 0 },
         },
         { _id: false },
       ),
@@ -137,8 +155,9 @@ const feeScheduleVersionSchema = new mongoose.Schema(
       type: [
         new mongoose.Schema(
           {
-            withdrawnWithinDays: Number, // Counted from the term start.
-            refundPercent: Number,
+            // Counted from the term start.
+            withdrawnWithinDays: { type: Number, required: true, min: 0 },
+            refundPercent: { type: Number, required: true, min: 0, max: 100 },
           },
           { _id: false },
         ),
@@ -156,9 +175,19 @@ const feeScheduleVersionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "WorkflowInstanceModel",
     },
+    // Version 1 has none; every later version names the one before it.
     previousVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "FeeScheduleVersionModel",
+      required: function () {
+        return this.version > 1;
+      },
+      validate: {
+        validator: function (value) {
+          return value == null || !(this.version <= 1);
+        },
+        message: "Version 1 cannot have a previous version",
+      },
     },
     status: {
       type: String,
