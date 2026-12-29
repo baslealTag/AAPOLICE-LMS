@@ -61,7 +61,7 @@ must confirm the values before publishing; `legalBasis` records the source.
 
 ## How the policy is found
 
-1. `StudentProgramEnrollment.financialPolicyCode`, when it is set.
+1. The last approved entry of `StudentProgramEnrollment.financialPolicyChanges` that has started, otherwise `financialPolicyCode`, when one is set.
 2. Otherwise the published, `automatic` policy whose scope fits. The most specific one wins.
 3. In a family, the newest version that is valid on that day.
 
@@ -80,6 +80,24 @@ guess. A term keeps the policy and price list it was first charged with.
 Only confirmed payments count. Staff with `waive_registration_payment` can let a
 student through with a reason, only when the policy has `waiverAllowed: "yes"`.
 A waiver never replaces a missing agreement or an office's hold.
+
+### Changing the fee program
+
+A student can move from cost sharing to normal payment, or back, but only with
+a new term. `changeRules.allowedAt` in the student's present policy decides:
+`new_term`, `new_year` (first term of an academic year) or `not_allowed`.
+
+1. `POST /enrollments/:id/policy-changes` names the first term, the new policy and the reason.
+2. `POST /enrollments/:id/policy-changes/:changeId/decision` approves or rejects it. Every check runs again.
+3. The student may register for that term before it starts. It is billed under the new policy.
+
+The change is refused when the student is already charged or registered in that
+term or a later one. Until then an approved change can still be cancelled.
+
+- **Earlier terms** keep their policy, also when add/drop comes later.
+- **The old cost-sharing debt** follows `changeRules.openDebt` of the policy being left. `keep_as_debt`: it is repaid after study. `pay_first`: no term under the new policy is confirmed until the debt is paid. The rule is copied to the change when it is approved. Either way, the old policy still decides about certificates and transcripts.
+- **Meal cash** chosen under the old policy stops when the new one has none.
+- **Moving into cost sharing** also needs an approved agreement before the term is confirmed.
 
 ### Meals, dormitory and meal cash
 
@@ -184,3 +202,4 @@ government's part and Hana owes 7500.00.
 1. Is the meal cash also a debt that the graduate repays? `mealAllowanceRecoverable` must be answered before such a policy is published. Addis Ababa University says students bear 100% of food cost and counts cash as a benefit, which points to `yes`.
 2. Does the debt carry interest or a service charge after graduation? Not built, because no official rate was found.
 3. May a graduate receive the final certificate while repaying by salary? Then use `costSharingDebt: "ignore"`. Check it against [Regulation 154/2008](https://justice.gov.et/en/law/higher-education-cost-sharing-council-of-ministers-regulation-council-of-ministers-regulation-no-154-2008/), whose text is a scan that could not be read here.
+4. May a student change the fee program with every new term, or only with a new year? The default is `new_term`. Must the old debt be paid first? `openDebt` decides; the default is `keep_as_debt`.

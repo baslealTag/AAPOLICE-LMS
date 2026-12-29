@@ -217,6 +217,29 @@ const financialPolicyVersionSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
+    // When a student under this policy may move to another one. A change never
+    // starts inside a term.
+    changeRules: {
+      type: new mongoose.Schema(
+        {
+          allowedAt: {
+            type: String,
+            enum: ["not_allowed", "new_term", "new_year"],
+            default: "new_term",
+          },
+          // The cost-sharing debt of a student who leaves for normal payment.
+          // keep_as_debt = repaid after study. pay_first = the new program's
+          // terms cannot be confirmed while any of it is open.
+          openDebt: {
+            type: String,
+            enum: ["keep_as_debt", "pay_first"],
+            default: "keep_as_debt",
+          },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     // Regulation or senate decision behind the rules; needed to publish.
     legalBasis: { type: String, trim: true },
     validFrom: Date,

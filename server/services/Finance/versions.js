@@ -127,6 +127,7 @@ const KINDS = {
       "debtRules",
       "repaymentRules",
       "certificateRules",
+      "changeRules",
       "legalBasis",
       "validFrom",
       "validUntil",
@@ -356,9 +357,25 @@ const publishedAt = (ctx, date) => ({
   $or: [{ validUntil: null }, { validUntil: { $gt: date } }],
 });
 
-const findPolicy = async (ctx, { enrollment, academicYearId, date, session }) => {
+// The policy family named for a student on a day: the last approved change that
+// has started, otherwise the one the enrollment began with.
+const codeOn = (enrollment, date) => {
+  const started = (enrollment.financialPolicyChanges || [])
+    .filter((change) => change.status === "approved" && change.effectiveFrom <= date)
+    .sort((a, b) => b.effectiveFrom - a.effectiveFrom);
+  return started[0]?.toPolicyCode || enrollment.financialPolicyCode;
+};
+
+// `date` chooses the version. `onDate` chooses the student's family; for a term
+// it is the first day of the term, which may still be ahead. `code` asks for
+// one family.
+const findPolicy = async (
+  ctx,
+  { enrollment, academicYearId, date, onDate = date, code, session },
+) => {
   const filter = publishedAt(ctx, date);
-  if (enrollment.financialPolicyCode) filter.code = enrollment.financialPolicyCode;
+  const wanted = code || codeOn(enrollment, onDate);
+  if (wanted) filter.code = wanted;
   else filter.assignmentMode = "automatic";
   const versions = await models.FinancialPolicyVersionModel.find(filter).session(
     session || null,
@@ -383,6 +400,7 @@ const findFeeSchedule = async (
 module.exports = {
   policies: versionsOf("policy"),
   feeSchedules: versionsOf("fee"),
+  publishedAt,
   findPolicy,
   findFeeSchedule,
 };

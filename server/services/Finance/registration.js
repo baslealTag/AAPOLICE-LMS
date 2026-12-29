@@ -12,13 +12,15 @@ const {
 } = require("./core");
 const { findPolicy } = require("./versions");
 const { countedDebts } = require("./invoices");
+const { debtPolicyOf } = require("./costSharing");
+const { usesCostSharing } = require("./costs");
 const termCharges = require("./termCharges");
 
 const { StudentInvoiceModel } = models;
 
 const MESSAGES = {
   prior_balance: "The student has an unpaid balance from an earlier term.",
-  cost_sharing_unpaid: "The policy requires the cost-sharing balance to be paid during study.",
+  cost_sharing_unpaid: "The cost-sharing debt must be paid before this term.",
   sponsorship_not_approved: "The student has no approved cost-sharing agreement.",
   active_hold: "An active hold blocks term registration.",
   not_invoiced: "The term has no invoice yet.",
@@ -102,6 +104,7 @@ const checkPast = async (ctx, session, registration) => {
     enrollment,
     academicYearId: term.academicYearId,
     date: new Date(),
+    onDate: term.startDate,
     session,
   });
   const rules = policy.registrationRules;
@@ -124,9 +127,19 @@ const checkPast = async (ctx, session, registration) => {
   ) {
     reasons.push("sponsorship_not_approved");
   }
+  const debtPolicy = await debtPolicyOf(ctx, session, account, policy);
+  // A student who left cost sharing may have to clear that debt first.
+  const payFirst =
+    !usesCostSharing(policy) &&
+    enrollment.financialPolicyChanges.some(
+      (change) =>
+        change.status === "approved" &&
+        change.effectiveFrom <= term.startDate &&
+        change.openDebt === "pay_first",
+    );
   if (
-    policy.repaymentRules.requiredDuringStudy === "yes" &&
     account &&
+    (payFirst || debtPolicy.repaymentRules.requiredDuringStudy === "yes") &&
     toCents(account.totals.balance) > 0n
   ) {
     reasons.push("cost_sharing_unpaid");

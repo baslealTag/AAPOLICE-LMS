@@ -1467,3 +1467,220 @@ test("sponsors belong to one tenant and need permission", async () => {
     assert.equal((await call("POST", "/sponsorships", wrong, { as: a.as, key: `p${percent}` })).status, 400);
   }
 });
+
+// ---- Moving to another fee program ----
+
+const inDays = (count) => new Date(Date.now() + count * 24 * 60 * 60 * 1000);
+const addTerm = (uni, from, until, academicYearId = newId()) =>
+  models.AcademicTermModel.create({
+    tenantId: uni.tenantId,
+    academicYearId,
+    code: String(newId()),
+    name: name("Term"),
+    startDate: inDays(from),
+    endDate: inDays(until),
+  });
+// Cost sharing found by scope, and a normal program chosen by name.
+const twoPrograms = async (government = {}, normal = {}) => {
+  const uni = await institution({ ...GOVERNMENT, ...government });
+  const draft = await ok(
+    "POST",
+    "/policies",
+    {
+      ...PRIVATE,
+      code: "normal",
+      name: name("Normal"),
+      legalBasis: "x",
+      validFrom: "2025-01-01",
+      assignmentMode: "assigned_only",
+      ...normal,
+    },
+    { as: uni.as },
+  );
+  await ok("POST", `/policies/${draft._id}/publish`, {}, { as: uni.as });
+  const who = await addStudent(uni);
+  await approveAgreement(uni.as, who.enrollment);
+  const changes = `/enrollments/${who.enrollment._id}/policy-changes`;
+  const askFor = (term, policyCode = "normal", as = uni.as) =>
+    call("POST", changes, { academicTermId: term._id, policyCode, reason: "Request" }, { as });
+  const act = (change, step, body) =>
+    call("POST", `${changes}/${change._id}/${step}`, body, { as: uni.as });
+  const move = async (term, policyCode) => {
+    const asked = await askFor(term, policyCode);
+    assert.equal(asked.status, 201, JSON.stringify(asked));
+    const decided = await act(asked.data, "decision", { decision: "approved" });
+    assert.equal(decided.status, 200, JSON.stringify(decided));
+    return decided.data;
+  };
+  return { uni, who, changes, askFor, act, move };
+};
+
+test("cost sharing to normal payment starts with a new term, and the old debt stays", async () => {
+  const { uni, who, changes, askFor, act, move } = await twoPrograms();
+  const { as } = uni;
+  const running = await addTerm(uni, -40, 60);
+  const next = await addTerm(uni, 80, 200);
+  const old = await register(uni, who, running);
+  assert.equal((await confirm(as, old)).status, 200);
+  assert.equal(text((await accountOf(who.enrollment)).totals.balance), "1500.00");
+
+  // Not inside the running term, not in a past one, not to the same or an unknown one.
+  assert.equal((await askFor(running)).code, "term_already_charged");
+  assert.equal((await askFor(uni.terms[1])).code, "term_ended");
+  assert.equal((await askFor(next, "rules")).code, "same_policy");
+  assert.equal((await askFor(next, "nothing")).code, "no_financial_policy");
+
+  const asked = await askFor(next);
+  assert.equal(asked.status, 201);
+  assert.equal((await askFor(next)).code, "change_exists");
+  await act(asked.data, "cancel", { reason: "Mistake" });
+  await move(next);
+  assert.equal((await ok("GET", changes, null, { as })).length, 2);
+
+  // Add/drop in the running term still follows cost sharing.
+  await addCourse(uni, who, old, 2);
+  await ok("POST", `/term-registrations/${old._id}/charges`, {}, { as });
+  assert.equal(text((await accountOf(who.enrollment)).totals.balance), "1800.00");
+  assert.equal((await invoicesOf(who, running)).own, undefined);
+
+  // The next term is registered before it starts and is billed normally.
+  assert.equal((await confirm(as, await register(uni, who, next))).status, 200);
+  assert.equal(text((await invoicesOf(who, next)).own.totals.total), "10200.00");
+  const account = await accountOf(who.enrollment);
+  assert.equal(text(account.totals.balance), "1800.00");
+  assert.equal(account.status, "accruing", "repaid after study, not at the change");
+  const [, change] = await ok("GET", changes, null, { as });
+  assert.equal((await act(change, "cancel", { reason: "Late" })).code, "term_already_charged");
+  await checkLedger(who.student._id);
+});
+
+test("a change can wait for a new year, or be forbidden by the policy", async () => {
+  const yearly = await twoPrograms({ changeRules: { allowedAt: "new_year" } });
+  const year = newId();
+  const first = await addTerm(yearly.uni, 30, 100, year);
+  const second = await addTerm(yearly.uni, 110, 200, year);
+  assert.equal((await yearly.askFor(second)).code, "only_at_new_year");
+  await yearly.move(first);
+  const fixed = await twoPrograms({ changeRules: { allowedAt: "not_allowed" } });
+  assert.equal(
+    (await fixed.askFor(await addTerm(fixed.uni, 30, 100))).code,
+    "change_not_allowed",
+  );
+  // Another tenant and staff without the permission are refused.
+  assert.equal((await fixed.askFor(first, "normal", yearly.uni.as)).status, 404);
+  const visitor = await addStaff(yearly.uni.tenantId, []);
+  assert.equal((await yearly.askFor(first, "normal", visitor)).status, 403);
+});
+
+test("an approval is checked again when the term was charged meanwhile", async () => {
+  const { uni, who, askFor, act } = await twoPrograms();
+  const next = await addTerm(uni, 30, 100);
+  const { data } = await askFor(next);
+  assert.equal((await confirm(uni.as, await register(uni, who, next))).status, 200);
+  assert.equal(
+    (await act(data, "decision", { decision: "approved" })).code,
+    "term_already_charged",
+  );
+  assert.equal((await act(data, "decision", { decision: "rejected" })).status, 200);
+});
+
+test("normal payment to cost sharing needs an approved agreement first", async () => {
+  const { uni, who, move } = await twoPrograms();
+  const { as } = uni;
+  await models.StudentCostSharingAccountModel.deleteMany({ enrollmentId: who.enrollment._id });
+  await models.StudentProgramEnrollmentModel.updateOne(
+    { _id: who.enrollment._id },
+    { financialPolicyCode: "normal" },
+  );
+  const next = await addTerm(uni, 30, 100);
+  await move(next, "rules");
+  const registration = await register(uni, who, next);
+  assert.deepEqual((await confirm(as, registration)).details.reasons, ["sponsorship_not_approved"]);
+  const account = await ok(
+    "POST",
+    "/cost-sharing-accounts",
+    {
+      enrollmentId: who.enrollment._id,
+      academicTermId: next._id,
+      signedAt: "2026-01-01",
+      documentPath: "agreements/2.pdf",
+    },
+    { as },
+  );
+  await ok("POST", `/cost-sharing-accounts/${account._id}/agreement-decision`, { decision: "approved" }, { as });
+  assert.equal((await confirm(as, registration)).status, 200);
+  assert.equal(text((await accountOf(who.enrollment)).totals.balance), "1500.00");
+});
+
+test("after a change: old meal cash stops and the old debt keeps its certificate rule", async () => {
+  const { uni, who, move } = await twoPrograms({}, {
+    chargeRules: [{ category: "meal", treatment: "pay_now" }],
+    certificateRules: { payableDebt: "block", costSharingDebt: "block" },
+  });
+  const { as } = uni;
+  assert.equal((await confirm(as, await register(uni, who, uni.terms[1]))).status, 200);
+  const choice = await ok(
+    "POST",
+    "/service-choices",
+    {
+      enrollmentId: who.enrollment._id,
+      choice: "cash_allowance",
+      effectiveFrom: "2026-03",
+      payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1000123" },
+    },
+    { as },
+  );
+  await ok("POST", `/service-choices/${choice._id}/decision`, { decision: "approved" }, { as });
+  const term = await addTerm(uni, -40, 60);
+  await move(term);
+  assert.equal((await confirm(as, await register(uni, who, term))).status, 200);
+  const month = term.startDate.toISOString().slice(0, 7);
+  const run = await ok(
+    "POST",
+    "/service-costs/record-month",
+    { academicTermId: term._id, month },
+    { as },
+  );
+  assert.deepEqual(run.results, { "meal.recorded": 1 }, JSON.stringify(run));
+  assert.equal(await models.StudentAllowancePaymentModel.countDocuments({ enrollmentId: who.enrollment._id }), 0);
+
+  // The invoices are paid; only the 1500.00 of cost sharing is left.
+  const invoices = await models.StudentInvoiceModel.find({ studentId: who.student._id });
+  const total = money.sum(invoices.map((invoice) => money.toCents(invoice.totals.balance)));
+  await pay(as, { studentId: who.student._id, amount: money.toText(total) });
+  const application = await graduate(uni, who);
+  assert.equal((await certificate(as, application, "temporary_certificate")).status, 200);
+  assert.deepEqual((await certificate(as, application, "degree_certificate")).details.reasons, [
+    "cost_sharing_unsettled",
+  ]);
+  await checkLedger(who.student._id);
+});
+
+test("a policy may ask for the old debt to be paid before the new program starts", async () => {
+  const { uni, who, move } = await twoPrograms({ changeRules: { openDebt: "pay_first" } });
+  const { as } = uni;
+  assert.equal((await confirm(as, await register(uni, who, uni.terms[1]))).status, 200);
+  const next = await addTerm(uni, 30, 100);
+  assert.equal((await move(next)).openDebt, "pay_first");
+  const registration = await register(uni, who, next);
+  const blocked = await confirm(as, registration);
+  assert.equal(blocked.status, 409);
+  assert.deepEqual(blocked.details.reasons, ["cost_sharing_unpaid"]);
+
+  const account = await accountOf(who.enrollment);
+  await pay(as, {
+    studentId: who.student._id,
+    costSharingAccountId: account._id,
+    amount: "1000.00",
+  });
+  assert.equal((await confirm(as, registration)).status, 409, "a part is not enough");
+  await pay(as, {
+    studentId: who.student._id,
+    costSharingAccountId: account._id,
+    amount: "500.00",
+  });
+  assert.equal((await confirm(as, registration)).status, 200);
+  assert.equal(text((await invoicesOf(who, next)).own.totals.total), "10200.00");
+  assert.equal(text((await accountOf(who.enrollment)).totals.balance), "0.00");
+  await checkLedger(who.student._id);
+});

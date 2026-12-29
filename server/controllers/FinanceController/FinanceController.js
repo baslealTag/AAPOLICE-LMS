@@ -7,6 +7,7 @@ const payments = require("../../services/Finance/payments");
 const registration = require("../../services/Finance/registration");
 const monthly = require("../../services/Finance/monthlyServices");
 const costSharing = require("../../services/Finance/costSharing");
+const policyChanges = require("../../services/Finance/policyChanges");
 const certificates = require("../../services/Finance/certificates");
 const sponsors = require("../../services/Finance/sponsors");
 const records = require("../../services/Finance/records");
@@ -141,6 +142,20 @@ exports.decideSponsorships = handle((ctx, req) =>
 );
 exports.endSponsorship = handle((ctx, req) =>
   sponsors.endSponsorship(ctx, req.params.id, req.body),
+);
+
+exports.listPolicyChanges = handle((ctx, req) =>
+  policyChanges.listChanges(ctx, req.params.id),
+);
+exports.submitPolicyChange = handle(
+  (ctx, req) => policyChanges.submitChange(ctx, req.params.id, req.body),
+  CREATED,
+);
+exports.decidePolicyChange = handle((ctx, req) =>
+  policyChanges.decideChange(ctx, req.params.id, req.params.changeId, req.body),
+);
+exports.cancelPolicyChange = handle((ctx, req) =>
+  policyChanges.cancelChange(ctx, req.params.id, req.params.changeId, req.body),
 );
 
 exports.submitAgreement = handle(

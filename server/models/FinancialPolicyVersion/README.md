@@ -46,6 +46,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `debtRules` | object, see below |  |  | Which unpaid invoices count against a student, for registration and certificates. |
 | `repaymentRules` | object, see below |  |  | When a cost-sharing debt must be repaid. |
 | `certificateRules` | object, see below |  |  | What a graduate with a debt receives. |
+| `changeRules` | object, see below |  |  | When a student may leave this policy for another one. |
 | `legalBasis` | text |  |  | Regulation or senate decision behind the rules. Needed to publish. |
 | `validFrom` | date |  |  | First day it applies. Needed to publish. |
 | `validUntil` | date |  |  | First day it no longer applies. Empty = no end. |
@@ -132,6 +133,15 @@ What a graduate with a debt receives.
 | `costSharingDebt` | `block` \| `temporary_certificate` \| `ignore` |  | `block` | The same, for the cost-sharing debt. |
 | `officialTranscript` | `allow` \| `requires_settlement` |  | `allow` | `requires_settlement` = no official transcript while a debt is open that is not `ignore` above. A student copy is always allowed. |
 | `temporaryValidityMonths` | number |  |  | Empty = the temporary certificate does not expire. |
+
+### `changeRules`
+
+When a student may leave this policy for another one.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `allowedAt` | `not_allowed` \| `new_term` \| `new_year` |  | `new_term` | `new_term` = from the start of any term. `new_year` = only from the first term of an academic year. |
+| `openDebt` | `keep_as_debt` \| `pay_first` |  | `keep_as_debt` | The cost-sharing debt of a student who leaves for normal payment. `keep_as_debt` = repaid after study. `pay_first` = no term under the new policy is confirmed while any of it is open. |
 
 ## Lifecycle
 

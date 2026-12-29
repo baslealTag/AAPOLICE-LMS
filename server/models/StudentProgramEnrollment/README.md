@@ -30,7 +30,8 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `programId` | id of [ProgramModel](../Program/README.md) |  |  | Program the student was **admitted** to. |
 | `curriculumVersionId` | id of [CurriculumVersionModel](../CurriculumVersion/README.md) |  |  | Curriculum at admission. |
 | `academicPolicyVersionId` | id of [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) |  |  | Academic rules at admission. |
-| `financialPolicyCode` | text (lowercased) |  |  | Family code of the [financial policy](../FinancialPolicyVersion/README.md) chosen for this student. Empty = found by scope. |
+| `financialPolicyCode` | text (lowercased) |  |  | Family code of the [financial policy](../FinancialPolicyVersion/README.md) the student began with. Empty = found by scope. Do not edit it after the first term; add a change instead. |
+| `financialPolicyChanges[]` | list of objects, see below |  |  | Moves to another fee program, such as from cost sharing to normal payment. The last approved one that has started is in force. |
 | `pathwayVersionId` | id of [ProgramPathwayVersionModel](../ProgramPathwayVersion/README.md) |  |  | Rules for the first program choice, as known at admission. Kept for history. |
 | `campusId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Campus. |
 | `admissionDate` | date |  |  | Date of admission to this program. |
@@ -45,6 +46,25 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `externalId` | text |  |  | The id this record has in `sourceSystem`. Lets a repeated import find the same record instead of creating a duplicate. |
 | `importBatchId` | id of [ImportBatchModel](../ImportBatch/README.md) |  |  | The Excel import run that created the record. Empty when it was created in the app. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
+
+### `financialPolicyChanges[]`
+
+Moves to another fee program. Each one starts with a term, never inside one.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `fromPolicyCode` | text (lowercased) |  |  | Policy family before the change. Given by the system. |
+| `toPolicyCode` | text (lowercased) | yes |  | Policy family after the change. |
+| `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) | yes |  | First term under the new policy. |
+| `effectiveFrom` | date | yes |  | First day of that term. Given by the system. |
+| `reason` | text |  |  | Why the student wants it. |
+| `openDebt` | `keep_as_debt` \| `pay_first` |  |  | What happens to the old cost-sharing debt. Copied from the policy being left when the change is approved. |
+| `status` | `submitted` \| `approved` \| `rejected` \| `cancelled` |  | `submitted` | Only `approved` counts. |
+| `requestedAt` | date |  | now | When it was asked for. |
+| `requestedBy` | id of [UserModel](../User/README.md) |  |  | Who entered it. |
+| `decidedAt` | date |  |  | When it was approved, rejected or cancelled. |
+| `decidedBy` | id of [UserModel](../User/README.md) |  |  | Who did that. |
+| `decisionNote` | text |  |  | Remark or reason. |
 
 ## Lifecycle
 
@@ -94,6 +114,9 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `campusId` | [OrganizationUnitModel](../OrganizationUnit/README.md) |
 | `cohortId` | [CohortModel](../Cohort/README.md) |
 | `studyModeId` | [StudyModeModel](../StudyMode/README.md) |
+| `financialPolicyChanges[].academicTermId` | [AcademicTermModel](../AcademicTerm/README.md) |
+| `financialPolicyChanges[].requestedBy` | [UserModel](../User/README.md) |
+| `financialPolicyChanges[].decidedBy` | [UserModel](../User/README.md) |
 | `previousEnrollmentId` | [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
@@ -139,6 +162,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Always set `enrollmentNumber`.
+- Change the fee program only through `financialPolicyChanges`, from a term that is not charged yet.
 - The curriculum must belong to `programId`.
 - Nothing stops two active enrollments in the same program; check for accidental duplicates.
 

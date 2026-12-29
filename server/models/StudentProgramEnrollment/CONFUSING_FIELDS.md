@@ -29,3 +29,7 @@ A graduate has both. Someone who withdrew has only `endDate`.
 ## 6. Why does `financialPolicyCode` hold a code and not an id?
 
 The family is chosen once, but its rules may get a new version each year. Every invoice, cost and decision saves the exact version it used.
+
+## 7. Why is there a list of changes next to `financialPolicyCode`?
+
+`financialPolicyCode` is where the student began. A student who moves from cost sharing to normal payment gets an entry in `financialPolicyChanges`. Terms before it keep the old rules, and terms from `effectiveFrom` on use the new ones. The old cost-sharing debt stays and is repaid after study.

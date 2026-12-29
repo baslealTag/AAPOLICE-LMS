@@ -213,7 +213,7 @@ const sync = async (ctx, session, { registration, student, confirmed }) => {
 
   // A term keeps the rules and prices it was first charged with.
   const first = oldInvoice || oldCosts[0];
-  const lookup = { enrollment, academicYearId: term.academicYearId, date: new Date(), session };
+  const lookup = { enrollment, academicYearId: term.academicYearId, date: new Date(), onDate: term.startDate, session };
   const policy = first?.financialPolicyVersionId
     ? await models.FinancialPolicyVersionModel.findById(first.financialPolicyVersionId).session(session)
     : await findPolicy(ctx, lookup);
