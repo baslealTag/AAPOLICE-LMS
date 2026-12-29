@@ -51,6 +51,6 @@ None by this batch itself. A receipt is an `IssuedDocumentModel`, and an applica
 
 ## Questions to decide
 
-1. Do government-sponsored students get an invoice with a `cost_sharing` discount, or no invoice? Repayment after graduation is not designed here.
+1. Government-sponsored students: answered by [batch 14](BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md). Costs that are repaid later get no invoice.
 2. Which providers come first (CBE, telebirr, other), and is checking automatic or manual?
 3. Does add/drop create an extra invoice, or void and replace the first one? This design supports both.

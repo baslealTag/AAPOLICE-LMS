@@ -34,11 +34,26 @@ const studentInvoiceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
     },
+    // Empty = the student owes it. Set = this sponsor owes it, for this student;
+    // splitFromInvoiceId is then the student's own invoice.
+    sponsorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SponsorModel",
+    },
+    splitFromInvoiceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentInvoiceModel",
+    },
     // Exact price list used.
     feeScheduleVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "FeeScheduleVersionModel",
       required: true,
+    },
+    // Exact financial policy used. Empty when no policy took part.
+    financialPolicyVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FinancialPolicyVersionModel",
     },
     // Record being billed.
     source: {
@@ -54,6 +69,7 @@ const studentInvoiceSchema = new mongoose.Schema(
               "GraduationApplicationModel",
               "HousingAllocationModel",
               "StudentServiceRequestModel",
+              "StudentServiceCostModel", // A service charged by the month.
               "StudentInvoiceModel", // Late fee: the overdue invoice.
             ],
           },
@@ -89,6 +105,7 @@ const studentInvoiceSchema = new mongoose.Schema(
             },
           },
           category: { type: String, trim: true, lowercase: true }, // Copied from the fee item.
+          chargeBasis: { type: String, trim: true }, // Copied from the fee item.
           description: multilingualOptional,
           // Set for tuition charged per course or per credit.
           studentCourseRegistrationId: {
@@ -112,12 +129,16 @@ const studentInvoiceSchema = new mongoose.Schema(
               "scholarship",
               "waiver",
               "sponsorship",
-              "cost_sharing", // Amount deferred under government cost sharing.
               "other",
             ],
           },
           description: multilingualOptional,
           sponsorName: { type: String, trim: true },
+          // The promise behind a sponsor's part.
+          sponsorshipId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "StudentSponsorshipModel",
+          },
           // min does not work on Decimal128, so notNegative checks it.
           amount: {
             type: mongoose.Schema.Types.Decimal128,
@@ -221,6 +242,8 @@ studentInvoiceSchema.index({
   issuedAt: -1,
 });
 studentInvoiceSchema.index({ tenantId: 1, personId: 1, status: 1 });
+studentInvoiceSchema.index({ tenantId: 1, sponsorId: 1, status: 1 });
+studentInvoiceSchema.index({ tenantId: 1, splitFromInvoiceId: 1 });
 studentInvoiceSchema.index({ tenantId: 1, academicTermId: 1, status: 1 });
 // Overdue job.
 studentInvoiceSchema.index({ tenantId: 1, status: 1, dueAt: 1 });

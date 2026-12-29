@@ -117,6 +117,7 @@ The official award of the degree, a separate step after approval.
 | `awardTitle` | Amharic + English text |  |  | Title of the degree, copied from the program. |
 | `distinction` | Amharic + English text |  |  | Distinction, copied from the policy. |
 | `finalCgpa` | number |  |  | Final CGPA. |
+| `temporaryCertificateDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | Temporary certificate, given while a debt remains. |
 | `certificateDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | The certificate. |
 
 ## Lifecycle
@@ -176,6 +177,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `previousApplicationId` | [GraduationApplicationModel](../GraduationApplication/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `conferral.temporaryCertificateDocumentId` | [IssuedDocumentModel](../IssuedDocument/README.md) |
 
 **Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `audit.requirements[].requirementId`.
 
@@ -185,6 +187,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | --- | --- |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `transcript.graduationApplicationId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `previousApplicationId` |
+| [IssuedDocumentModel](../IssuedDocument/README.md) | `certificate.graduationApplicationId` |
+| [CertificateDecisionModel](../CertificateDecision/README.md) | `graduationApplicationId` |
 
 ## Rules the schema does not enforce
 
@@ -195,5 +199,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 10 standing credits and graduation](../designs/BATCH_10_STANDING_CREDITS_AND_GRADUATION.md)

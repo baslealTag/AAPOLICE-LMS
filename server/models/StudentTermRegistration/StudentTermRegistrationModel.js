@@ -97,6 +97,34 @@ const studentTermRegistrationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "WorkflowInstanceModel",
     },
+    // Last answer of the financial check. Checked again when confirming.
+    financialCheck: {
+      type: new mongoose.Schema(
+        {
+          checkedAt: Date,
+          outcome: {
+            type: String,
+            enum: ["not_checked", "eligible", "blocked", "waived"],
+            default: "not_checked",
+          },
+          financialPolicyVersionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "FinancialPolicyVersionModel",
+          },
+          priorBalance: mongoose.Schema.Types.Decimal128,
+          // Still to pay of this term before it can be confirmed.
+          currentTermDue: mongoose.Schema.Types.Decimal128,
+          reasons: { type: [{ type: String, trim: true }], default: [] }, // Codes: prior_balance
+          waivedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "UserModel",
+          },
+          waiverReason: { type: String, trim: true },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     registeredCredits: { type: Number, default: 0 }, // System-calculated.
     currentSlipDocumentId: {
       type: mongoose.Schema.Types.ObjectId,

@@ -23,6 +23,9 @@ const paymentSchema = new mongoose.Schema(
     personId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "PersonModel",
+      required: function () {
+        return !["sponsor", "government"].includes(this.payerType);
+      },
     },
     // Also empty while an applicant has no Student record yet.
     studentId: {
@@ -35,6 +38,12 @@ const paymentSchema = new mongoose.Schema(
       default: "student",
     },
     payerName: { type: String, trim: true },
+    // A registered sponsor. The payment then has no studentId: money it has not
+    // allocated belongs to the sponsor, never to a student.
+    sponsorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SponsorModel",
+    },
     method: {
       type: String,
       enum: [
@@ -52,13 +61,24 @@ const paymentSchema = new mongoose.Schema(
     currency: { type: String, trim: true, uppercase: true, default: "ETB" },
     amount: mongoose.Schema.Types.Decimal128, // Always positive, refunds included.
     paidAt: Date, // When the payer paid, not when staff recorded it.
-    // How the amount is split between invoices.
+    // Set when the whole payment repays a cost-sharing debt. It then has no
+    // allocations.
+    costSharingAccountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentCostSharingAccountModel",
+    },
+    // How the amount is split. Each part names an invoice, or in a sponsor's
+    // payment a cost-sharing debt.
     allocations: {
       type: [
         new mongoose.Schema({
           invoiceId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "StudentInvoiceModel",
+          },
+          costSharingAccountId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "StudentCostSharingAccountModel",
           },
           amount: mongoose.Schema.Types.Decimal128,
           allocatedAt: Date,
@@ -70,7 +90,8 @@ const paymentSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    // Remaining student credit: amount minus allocations. System-calculated.
+    // Amount minus allocations: credit of the student, or of the sponsor.
+    // System-calculated.
     unallocatedAmount: {
       type: mongoose.Schema.Types.Decimal128,
       default: 0,
@@ -182,6 +203,7 @@ paymentSchema.index(
   },
 );
 paymentSchema.index({ tenantId: 1, studentId: 1, status: 1, paidAt: -1 });
+paymentSchema.index({ tenantId: 1, sponsorId: 1, status: 1 });
 paymentSchema.index({ tenantId: 1, personId: 1, status: 1 });
 paymentSchema.index({ tenantId: 1, "allocations.invoiceId": 1 });
 paymentSchema.index({ tenantId: 1, status: 1, createdAt: 1 });

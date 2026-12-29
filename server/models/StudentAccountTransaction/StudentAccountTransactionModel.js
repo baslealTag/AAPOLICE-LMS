@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { appendOnly } = require("../../utils/appendOnly");
 const { multilingualOptional } = require("../../utils/Language/multilingual");
 
 // One line in a student's account statement. Append-only: lines are never
@@ -16,6 +17,25 @@ const studentAccountTransactionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
     },
+    // null = the ordinary account (invoices). Set = that cost-sharing debt.
+    // Each account, a sponsor's included, has its own balanceAfter; the
+    // sequence is shared.
+    costSharingAccountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentCostSharingAccountModel",
+      default: null,
+    },
+    // Set = what this sponsor owes for the student, not what the student owes.
+    sponsorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SponsorModel",
+      default: null,
+    },
+    // The service cost behind a cost-sharing charge.
+    serviceCostId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentServiceCostModel",
+    },
     enrollmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentProgramEnrollmentModel",
@@ -32,6 +52,7 @@ const studentAccountTransactionSchema = new mongoose.Schema(
         "opening_balance",
         "charge",
         "discount",
+        "waiver", // Cost-sharing debt forgiven by an approved decision.
         "penalty",
         "payment",
         "refund",
@@ -44,6 +65,7 @@ const studentAccountTransactionSchema = new mongoose.Schema(
     amount: mongoose.Schema.Types.Decimal128, // Always positive.
     balanceAfter: mongoose.Schema.Types.Decimal128, // Positive = student owes; negative = student has credit.
     description: multilingualOptional,
+    reason: { type: String, trim: true }, // Staff explanation of a waiver, adjustment or reversal.
     invoiceId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentInvoiceModel",
@@ -119,6 +141,14 @@ studentAccountTransactionSchema.index(
     },
   },
 );
+
+studentAccountTransactionSchema.index({
+  tenantId: 1,
+  costSharingAccountId: 1,
+  sequence: -1,
+});
+studentAccountTransactionSchema.index({ tenantId: 1, sponsorId: 1, postedAt: -1 });
+appendOnly(studentAccountTransactionSchema, "A ledger line");
 
 const StudentAccountTransactionModel = mongoose.model(
   "StudentAccountTransactionModel",

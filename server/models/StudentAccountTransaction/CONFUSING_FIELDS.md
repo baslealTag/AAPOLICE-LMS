@@ -26,3 +26,15 @@ The student had credit, received the money, and the credit is gone.
 ## 5. `postedAt` and `createdAt`
 
 Imported history has old accounting dates but was created today. Use `sequence`, not dates, for the order.
+
+## 6. One student, several balances
+
+`costSharingAccountId: null` is the ordinary account: invoices and payments. A line with an id belongs to that cost-sharing debt. `balanceAfter` is counted separately for each, but `sequence` is shared, so the numbers of one statement can have gaps.
+
+## 7. `discount` or `waiver`?
+
+A discount lowers an invoice. A waiver forgives part of a cost-sharing debt.
+
+## 8. A line with `sponsorId`
+
+It is what the sponsor owes for this student. Do not show it as the student's debt.

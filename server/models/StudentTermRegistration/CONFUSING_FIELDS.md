@@ -29,3 +29,7 @@ A rejected attempt stays with `current: "no"` when a new one is made. The unique
 ## 7. Old slips
 
 `currentSlipDocumentId` is only the newest. Earlier slips are IssuedDocuments with status `superseded`.
+
+## 8. `financialCheck` is a copy
+
+It shows the last answer, not today's. Confirming always reads the invoices again.

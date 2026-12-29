@@ -35,7 +35,7 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
     );
 
 test("batches 9-13 register 17 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 101);
+  assert.equal(Object.keys(models).length, 109);
   const modelNames = [
     ...batchModels,
     "IssuedDocumentModel",
@@ -164,7 +164,7 @@ test("a price list has a code and complete prices, but may cover everyone", () =
   );
   assert.deepEqual(
     feeErrors({
-      installmentPlan: [{ sequence: 0, percent: 101, dueDaysAfterIssue: -1 }],
+      installmentPlan: [{ sequence: 0, percent: 109, dueDaysAfterIssue: -1 }],
     }).length,
     3,
   );

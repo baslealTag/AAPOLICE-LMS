@@ -32,7 +32,10 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. Empty while the person is only an applicant. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The program. |
 | `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term. |
+| `sponsorId` | id of [SponsorModel](../Sponsor/README.md) |  |  | Empty = the student owes it. Set = this sponsor owes it, for this student. |
+| `splitFromInvoiceId` | id of [StudentInvoiceModel](../StudentInvoice/README.md) |  |  | On a sponsor's invoice: the student's own invoice. |
 | `feeScheduleVersionId` | id of [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | yes |  | Exact price list used. |
+| `financialPolicyVersionId` | id of [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) |  |  | Exact financial policy used. Empty when no policy took part. |
 | `source` | object, see below |  |  | The record being billed. |
 | `idempotencyKey` | text |  |  | Key that stops the same thing from being billed twice. |
 | `currency` | text (uppercased) |  | `ETB` | Currency code. |
@@ -59,7 +62,7 @@ The record being billed.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `subjectType` | `AdmissionApplicationModel` \| `InitialStudentRegistrationModel` \| `StudentTermRegistrationModel` \| `DocumentIssuanceRequestModel` \| `GraduationApplicationModel` \| `HousingAllocationModel` \| `StudentServiceRequestModel` \| `StudentInvoiceModel` |  |  | Name of its model. |
+| `subjectType` | `AdmissionApplicationModel` \| `InitialStudentRegistrationModel` \| `StudentTermRegistrationModel` \| `DocumentIssuanceRequestModel` \| `GraduationApplicationModel` \| `HousingAllocationModel` \| `StudentServiceRequestModel` \| `StudentServiceCostModel` \| `StudentInvoiceModel` |  |  | Name of its model. |
 | `subjectId` | id of the model named in `source.subjectType` |  |  | Its id. |
 
 ### `lines[]`
@@ -70,6 +73,7 @@ What is charged. Each has an `_id`.
 | --- | --- | --- | --- | --- |
 | `feeItemId` | id (no `ref`) | sometimes |  | The price, an item in the price list's `items[]`. Required, except on a late-fee invoice. |
 | `category` | text (lowercased) |  |  | Kind of fee, copied. |
+| `chargeBasis` | text |  |  | Copied from the fee item, such as `per_term`. |
 | `description` | Amharic + English text |  |  | Text on the invoice. |
 | `studentCourseRegistrationId` | id of [StudentCourseRegistrationModel](../StudentCourseRegistration/README.md) |  |  | The course, for tuition charged by course or credit. |
 | `quantity` | number |  | `1` | Credits, months, copies … |
@@ -82,9 +86,10 @@ What reduces the bill.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `type` | `scholarship` \| `waiver` \| `sponsorship` \| `cost_sharing` \| `other` |  |  | Kind of discount. |
+| `type` | `scholarship` \| `waiver` \| `sponsorship` \| `other` |  |  | Kind of discount. |
 | `description` | Amharic + English text |  |  | Text on the invoice. |
 | `sponsorName` | text |  |  | Sponsor, if any. |
+| `sponsorshipId` | id of [StudentSponsorshipModel](../StudentSponsorship/README.md) |  |  | The promise behind a sponsor's part. |
 | `amount` | exact decimal |  |  | Amount taken off. 0 or more. |
 | `approvedBy` | id of [UserModel](../User/README.md) |  |  | Who allowed it. |
 | `workflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | Its approval. |
@@ -131,6 +136,8 @@ A wrong invoice is voided and a new one created with `replacesInvoiceId`.
 | `tenantId`, `idempotencyKey` | **Unique**, only when `idempotencyKey` is set | The same thing is billed once. |
 | `tenantId`, `studentId`, `status`, `issuedAt` | Lookup | A student's invoices, newest first. |
 | `tenantId`, `personId`, `status` | Lookup | A person's invoices, applicants included. |
+| `tenantId`, `sponsorId`, `status` | Lookup | A sponsor's invoices. |
+| `tenantId`, `splitFromInvoiceId` | Lookup | The sponsors' parts of a student's invoice. |
 | `tenantId`, `academicTermId`, `status` | Lookup | Invoices of a term. |
 | `tenantId`, `status`, `dueAt` | Lookup | Finds overdue invoices. |
 | `tenantId`, `source.subjectType`, `source.subjectId` | Lookup | The invoices for one record. |
@@ -158,6 +165,10 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `replacesInvoiceId` | [StudentInvoiceModel](../StudentInvoice/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `financialPolicyVersionId` | [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) |
+| `sponsorId` | [SponsorModel](../Sponsor/README.md) |
+| `splitFromInvoiceId` | [StudentInvoiceModel](../StudentInvoice/README.md) |
+| `discounts[].sponsorshipId` | [StudentSponsorshipModel](../StudentSponsorship/README.md) |
 
 **Ids without a `ref`** (`populate` does not work on these; the field tables say what each one identifies): `lines[].feeItemId`.
 
@@ -169,6 +180,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentInvoiceModel](../StudentInvoice/README.md) | `replacesInvoiceId` |
 | [PaymentModel](../Payment/README.md) | `allocations[].invoiceId` |
 | [StudentAccountTransactionModel](../StudentAccountTransaction/README.md) | `invoiceId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `invoiceId` |
+| [StudentInvoiceModel](../StudentInvoice/README.md) | `splitFromInvoiceId` |
 
 ## Rules the schema does not enforce
 
@@ -181,5 +194,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 12 fees and payments](../designs/BATCH_12_FEES_AND_PAYMENTS.md)

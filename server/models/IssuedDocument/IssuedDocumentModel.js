@@ -257,6 +257,25 @@ const issuedDocumentSchema = new mongoose.Schema(
       ),
       default: undefined,
     },
+    // Certificates (documentType "temporary_certificate", "degree_certificate").
+    certificate: {
+      type: new mongoose.Schema(
+        {
+          graduationApplicationId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "GraduationApplicationModel",
+          },
+          certificateName: multilingual,
+          programName: multilingual,
+          awardTitle: multilingual,
+          distinction: multilingual,
+          conferredAt: Date,
+          validUntil: Date, // Temporary certificates only; empty = no expiry.
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     signatories: {
       type: [
         new mongoose.Schema(
@@ -377,6 +396,18 @@ issuedDocumentSchema.index({
   "transcript.terms.courses.courseResultId": 1,
   status: 1,
 });
+
+// One current certificate of each type per graduation.
+issuedDocumentSchema.index(
+  { tenantId: 1, "certificate.graduationApplicationId": 1, documentType: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "certificate.graduationApplicationId": { $type: "objectId" },
+      status: "current",
+    },
+  },
+);
 
 const IssuedDocumentModel = mongoose.model(
   "IssuedDocumentModel",

@@ -30,6 +30,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `programId` | id of [ProgramModel](../Program/README.md) |  |  | Program the student was **admitted** to. |
 | `curriculumVersionId` | id of [CurriculumVersionModel](../CurriculumVersion/README.md) |  |  | Curriculum at admission. |
 | `academicPolicyVersionId` | id of [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) |  |  | Academic rules at admission. |
+| `financialPolicyCode` | text (lowercased) |  |  | Family code of the [financial policy](../FinancialPolicyVersion/README.md) chosen for this student. Empty = found by scope. |
 | `pathwayVersionId` | id of [ProgramPathwayVersionModel](../ProgramPathwayVersion/README.md) |  |  | Rules for the first program choice, as known at admission. Kept for history. |
 | `campusId` | id of [OrganizationUnitModel](../OrganizationUnit/README.md) |  |  | Campus. |
 | `admissionDate` | date |  |  | Date of admission to this program. |
@@ -126,6 +127,12 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAccountTransactionModel](../StudentAccountTransaction/README.md) | `enrollmentId` |
 | [HousingApplicationModel](../HousingApplication/README.md) | `enrollmentId` |
 | [StudentServiceRequestModel](../StudentServiceRequest/README.md) | `enrollmentId` |
+| [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) | `enrollmentId` |
+| [StudentServiceChoiceModel](../StudentServiceChoice/README.md) | `enrollmentId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `enrollmentId` |
+| [StudentAllowancePaymentModel](../StudentAllowancePayment/README.md) | `enrollmentId` |
+| [CertificateDecisionModel](../CertificateDecision/README.md) | `enrollmentId` |
+| [StudentSponsorshipModel](../StudentSponsorship/README.md) | `enrollmentId` |
 
 ## Rules the schema does not enforce
 
@@ -137,4 +144,5 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)

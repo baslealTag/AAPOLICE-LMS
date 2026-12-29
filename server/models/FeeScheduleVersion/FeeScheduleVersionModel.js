@@ -69,6 +69,7 @@ const feeScheduleVersionSchema = new mongoose.Schema(
               "examination",
               "housing",
               "meal",
+              "meal_allowance", // Monthly cash paid instead of meals.
               "document",
               "graduation",
               "penalty",

@@ -26,3 +26,7 @@ A clearance is a sign-off for this graduation. A StudentHold blocks services at 
 ## 5. `certificateName` does not change the Person
 
 It is only the text for the certificate.
+
+## 6. Two certificate fields
+
+`conferral.temporaryCertificateDocumentId` is given while a debt remains. `conferral.certificateDocumentId` is always the final one.

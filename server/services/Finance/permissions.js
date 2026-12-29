@@ -1,0 +1,21 @@
+// The finance permissions, as PermissionModel code_name values.
+module.exports = [
+  ["view_finance", "View financial records", "የፋይናንስ መዝገቦችን ማየት", "no"],
+  ["manage_financial_policies", "Draft financial policies", "የፋይናንስ ፖሊሲ ማርቀቅ", "no"],
+  ["publish_financial_policies", "Publish and retire financial policies", "የፋይናንስ ፖሊሲ ማጽደቅ", "yes"],
+  ["manage_fee_schedules", "Draft fee schedules", "የክፍያ ተመን ማርቀቅ", "no"],
+  ["publish_fee_schedules", "Publish and retire fee schedules", "የክፍያ ተመን ማጽደቅ", "yes"],
+  ["issue_invoices", "Issue and void invoices", "የክፍያ መጠየቂያ ማውጣትና መሰረዝ", "yes"],
+  ["record_payments", "Record payments", "ክፍያ መመዝገብ", "no"],
+  ["confirm_payments", "Confirm payments", "ክፍያ ማረጋገጥ", "yes"],
+  ["reverse_financial_records", "Reverse payments, costs and entries", "የፋይናንስ መዝገብ መቀልበስ", "yes"],
+  ["confirm_term_registrations", "Confirm term registrations", "የሴሚስተር ምዝገባ ማረጋገጥ", "no"],
+  ["waive_registration_payment", "Confirm a registration despite a balance", "ያልተከፈለ ሂሳብ እያለ ምዝገባ መፍቀድ", "yes"],
+  ["manage_cost_sharing", "Manage cost-sharing agreements", "የወጪ መጋራት ውል ማስተዳደር", "no"],
+  ["adjust_cost_sharing", "Waive or adjust cost-sharing debts", "የወጪ መጋራት ዕዳ ማስተካከል", "yes"],
+  ["record_student_services", "Record meals, dormitory and allowances", "የተማሪ አገልግሎት መመዝገብ", "no"],
+  ["approve_allowances", "Approve and pay meal allowances", "የምግብ አበል ማጽደቅና መክፈል", "yes"],
+  ["manage_sponsors", "Manage sponsors and request sponsorships", "ስፖንሰሮችን ማስተዳደር", "no"],
+  ["approve_sponsorships", "Approve and end sponsorships", "ስፖንሰርሺፕ ማጽደቅና ማቋረጥ", "yes"],
+  ["issue_certificates", "Issue temporary and final certificates", "ጊዜያዊና ቋሚ ሰርተፍኬት መስጠት", "yes"],
+];

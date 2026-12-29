@@ -53,6 +53,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `issuanceRequestId` | id of [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) |  |  | The request it answers. Empty for automatic documents. |
 | `currentRenderId` | id of [IssuedDocumentRenderModel](../IssuedDocumentRender/README.md) |  |  | The newest finished PDF. |
 | `transcript` | object, see below |  |  | Content of a transcript, exactly as printed. |
+| `certificate` | object, see below |  |  | Only for `temporary_certificate` and `degree_certificate`: what is printed on it. |
 | `signatories[]` | list of objects, see below |  |  | People who signed, copied when issued. |
 | `stamps[]` | list of objects, see below |  |  | Stamps on it, copied when issued. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
@@ -170,6 +171,20 @@ Stamps on it, copied when issued.
 | `stamp` | text |  |  | Picture of the stamp. |
 | `stampHash` | text |  |  | Hash of the picture. |
 
+### `certificate`
+
+What is printed on a certificate, copied when it was issued.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `graduationApplicationId` | id of [GraduationApplicationModel](../GraduationApplication/README.md) |  |  | The graduation. |
+| `certificateName` | Amharic + English text |  |  | Name of the graduate. |
+| `programName` | Amharic + English text |  |  | Program. |
+| `awardTitle` | Amharic + English text |  |  | Degree title. |
+| `distinction` | Amharic + English text |  |  | Distinction, if any. |
+| `conferredAt` | date |  |  | When the degree was conferred. |
+| `validUntil` | date |  |  | Temporary certificates only. Empty = no expiry. |
+
 ## Lifecycle
 
 | Status | Meaning | QR code shows |
@@ -193,6 +208,7 @@ The content never changes. If a grade is corrected, a **new** document is issued
 | `tenantId`, `academicTermId`, `documentType`, `status` | Lookup | Documents of a term. |
 | `tenantId`, `issuanceRequestId` | Lookup | Documents made for a request. |
 | `tenantId`, `transcript.terms.courses.courseResultId`, `status` | Lookup | Transcripts that a grade change makes out of date. |
+| `tenantId`, `certificate.graduationApplicationId`, `documentType` | **Unique**, only when `certificate.graduationApplicationId` is set and `status` is `current` | One current certificate of each type per graduation. |
 
 The schema uses optimistic concurrency: if two people load the same record and both save, the second save fails with a version error instead of silently overwriting the first.
 
@@ -227,6 +243,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `signatories[].personId` | [PersonModel](../Person/README.md) |
 | `stamps[].stampId` | [StampModel](../Stamp/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |
+| `certificate.graduationApplicationId` | [GraduationApplicationModel](../GraduationApplication/README.md) |
 
 **Pointed to by**
 
@@ -240,6 +257,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `issuance.issuedDocumentId` |
 | [IssuedDocumentRenderModel](../IssuedDocumentRender/README.md) | `issuedDocumentId` |
 | [PaymentModel](../Payment/README.md) | `receiptDocumentId` |
+| [GraduationApplicationModel](../GraduationApplication/README.md) | `conferral.temporaryCertificateDocumentId` |
+| [CertificateDecisionModel](../CertificateDecision/README.md) | `issuedDocumentId` |
 
 ## Rules the schema does not enforce
 
@@ -255,6 +274,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 06 term registration and add drop](../designs/BATCH_06_TERM_REGISTRATION_AND_ADD_DROP.md)
 - [Batch 11 transcripts and document issuance](../designs/BATCH_11_TRANSCRIPTS_AND_DOCUMENT_ISSUANCE.md)

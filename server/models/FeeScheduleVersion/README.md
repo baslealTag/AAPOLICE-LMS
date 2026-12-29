@@ -60,7 +60,7 @@ The prices. Each has an `_id` that invoice lines store.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `name` | Amharic + English text | yes |  | Name on the invoice. |
-| `category` | `tuition` \| `registration` \| `laboratory` \| `examination` \| `housing` \| `meal` \| `document` \| `graduation` \| `penalty` \| `deposit` \| `other` | yes |  | Kind of fee. |
+| `category` | `tuition` \| `registration` \| `laboratory` \| `examination` \| `housing` \| `meal` \| `meal_allowance` \| `document` \| `graduation` \| `penalty` \| `deposit` \| `other` | yes |  | Kind of fee. |
 | `chargeBasis` | `per_credit` \| `per_course` \| `per_term` \| `per_year` \| `per_month` \| `per_request` \| `one_time` | yes |  | What one `amount` pays for. |
 | `amount` | exact decimal | yes |  | Price of one unit. 0 or more; 0 means free. |
 | `repeatAmount` | exact decimal |  |  | Price for a repeated course. Empty means the same as `amount`. 0 or more. |
@@ -145,6 +145,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | --- | --- |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `previousVersionId` |
 | [StudentInvoiceModel](../StudentInvoice/README.md) | `feeScheduleVersionId` |
+| [StudentServiceCostModel](../StudentServiceCost/README.md) | `feeScheduleVersionId` |
 
 ## Rules the schema does not enforce
 
@@ -156,5 +157,6 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 ## See also
 
+- [Batch 14 financial policies and cost sharing](../designs/BATCH_14_FINANCIAL_POLICIES_AND_COST_SHARING.md)
 - [Fields that might confuse you](CONFUSING_FIELDS.md)
 - [Batch 12 fees and payments](../designs/BATCH_12_FEES_AND_PAYMENTS.md)

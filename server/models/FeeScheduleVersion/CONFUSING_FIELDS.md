@@ -28,3 +28,7 @@ An empty `programIds` means every program, not none.
 ## 5. `refundable` does not mean "will be refunded"
 
 It only lets `refundRules` apply.
+
+## 6. `meal` and `meal_allowance`
+
+`meal` is what a month in the cafeteria costs. `meal_allowance` is the cash paid to a student who does not eat there. The two prices can differ.
