@@ -342,6 +342,9 @@ To keep the tables short, three fields that most models share are not listed:
 |  | `campusId` | [OrganizationUnitModel](OrganizationUnit/README.md) |
 |  | `cohortId` | [CohortModel](Cohort/README.md) |
 |  | `studyModeId` | [StudyModeModel](StudyMode/README.md) |
+|  | `financialPolicyChanges[].academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `financialPolicyChanges[].requestedBy` | [UserModel](User/README.md) |
+|  | `financialPolicyChanges[].decidedBy` | [UserModel](User/README.md) |
 |  | `previousEnrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
 | [StudentProgramPlacementModel](StudentProgramPlacement/README.md) | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
 |  | `curriculumVersionId` | [CurriculumVersionModel](CurriculumVersion/README.md) |

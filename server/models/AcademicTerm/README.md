@@ -82,6 +82,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 | Model | Field |
 | --- | --- |
+| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].academicTermId` |
 | [RegistrationCampaignModel](../RegistrationCampaign/README.md) | `academicTermId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `academicTermId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `transcript.terms[].academicTermId` |

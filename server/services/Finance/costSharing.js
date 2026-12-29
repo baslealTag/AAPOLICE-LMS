@@ -13,7 +13,7 @@ const {
   lockStudent,
   audit,
 } = require("./core");
-const { findPolicy } = require("./versions");
+const { findPolicy, publishedAt } = require("./versions");
 const ledger = require("./ledger");
 const costs = require("./costs");
 const invoices = require("./invoices");
@@ -35,6 +35,22 @@ const logAccount = (ctx, session, account, action, reason, details = {}) =>
     },
   });
 
+// The rules for the cost-sharing debt. A student who left cost sharing keeps
+// the rules of the policy the debt was made under, in its newest version.
+const debtPolicyOf = async (ctx, session, account, policy) => {
+  if (!account || costs.usesCostSharing(policy)) return policy;
+  const first = await models.FinancialPolicyVersionModel.findById(
+    account.financialPolicyVersionId,
+  ).session(session);
+  const newest = await models.FinancialPolicyVersionModel.findOne({
+    ...publishedAt(ctx, new Date()),
+    code: first.code,
+  })
+    .sort({ version: -1 })
+    .session(session);
+  return newest || first;
+};
+
 // Saves the student's signed agreement; an office then approves it.
 const submitAgreement = (ctx, body) => {
   const enrollmentId = readId(body?.enrollmentId, "enrollmentId");
@@ -55,6 +71,7 @@ const submitAgreement = (ctx, body) => {
       enrollment,
       academicYearId: term?.academicYearId,
       date: new Date(),
+      onDate: term?.startDate,
       session,
     });
     const account = await costs.accountFor(ctx, session, enrollment, policy, "ETB");
@@ -233,6 +250,7 @@ const reverseCost = (ctx, id, body) => {
 };
 
 module.exports = {
+  debtPolicyOf,
   submitAgreement,
   decideAgreement,
   end,

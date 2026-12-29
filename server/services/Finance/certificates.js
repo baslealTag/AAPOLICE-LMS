@@ -30,9 +30,19 @@ const payableOf = async (ctx, session, policy, enrollment) => {
   ).session(session);
   return sum(invoices.map((invoice) => toCents(invoice.totals.balance)));
 };
-const debtsOf = (policy, payable, shared) => [
-  { name: "payable", balance: payable, rule: policy.certificateRules.payableDebt },
-  { name: "cost_sharing", balance: shared, rule: policy.certificateRules.costSharingDebt },
+const debtsOf = (policy, debtPolicy, payable, shared) => [
+  {
+    name: "payable",
+    balance: payable,
+    rule: policy.certificateRules.payableDebt,
+    transcript: policy.certificateRules.officialTranscript,
+  },
+  {
+    name: "cost_sharing",
+    balance: shared,
+    rule: debtPolicy.certificateRules.costSharingDebt,
+    transcript: debtPolicy.certificateRules.officialTranscript,
+  },
 ];
 
 const reasonsFor = (type, { academic, unposted, debts }) => {
@@ -170,13 +180,14 @@ const issueCertificate = (ctx, applicationId, body) => {
     }
     const payable = await payableOf(ctx, session, policy, enrollment);
     const shared = account ? toCents(account.totals.balance) : 0n;
+    const debtPolicy = await costSharing.debtPolicyOf(ctx, session, account, policy);
     const reasons = reasonsFor(type, {
       academic,
       unposted: await models.StudentServiceCostModel.exists({
         ...owner,
         status: "pending",
       }).session(session),
-      debts: debtsOf(policy, payable, shared),
+      debts: debtsOf(policy, debtPolicy, payable, shared),
     });
 
     const document = reasons.length
@@ -235,11 +246,15 @@ const checkTranscript = async (ctx, enrollmentId, query) => {
   });
   const payable = await payableOf(ctx, null, policy, enrollment);
   const shared = account ? toCents(account.totals.balance) : 0n;
-  const withheld =
-    copyType === "official" &&
-    policy.certificateRules.officialTranscript === "requires_settlement";
-  const reasons = debtsOf(policy, payable, shared)
-    .filter((debt) => withheld && debt.balance > 0n && debt.rule !== "ignore")
+  const debtPolicy = await costSharing.debtPolicyOf(ctx, null, account, policy);
+  const reasons = debtsOf(policy, debtPolicy, payable, shared)
+    .filter(
+      (debt) =>
+        copyType === "official" &&
+        debt.transcript === "requires_settlement" &&
+        debt.balance > 0n &&
+        debt.rule !== "ignore",
+    )
     .map((debt) => `${debt.name}_unsettled`);
   return {
     allowed: !reasons.length,

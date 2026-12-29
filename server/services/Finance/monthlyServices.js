@@ -152,6 +152,7 @@ const decideChoice = (ctx, id, body) => {
         enrollment,
         academicYearId: term?.academicYearId,
         date: latest(record.effectiveFrom, term?.startDate),
+        onDate: term?.startDate,
         session,
       });
       if (policy.serviceRules.mealAllowance !== "yes") {
@@ -200,13 +201,25 @@ const priceFor = (fee, category, roomType) => {
   return item;
 };
 
-const mealService = async (ctx, session, { enrollment, policy, fee, month, period }) => {
+const mealService = async (ctx, session, input) => {
+  const { enrollment, policy, fee, term, month, period } = input;
   if (!costs.ruleFor(policy, "meal")) return null;
   const choice = await choiceInForce(ctx, enrollment._id, month, session);
-  const mode = choice?.choice || policy.serviceRules.defaultMealChoice;
+  // Meal cash chosen under an earlier fee program ends with that program.
+  const allowance = policy.serviceRules.mealAllowance === "yes";
+  const old =
+    choice?.choice === "cash_allowance" &&
+    !allowance &&
+    enrollment.financialPolicyChanges.some(
+      (change) =>
+        change.status === "approved" &&
+        change.effectiveFrom >= choice.effectiveFrom &&
+        change.effectiveFrom <= term.startDate,
+    );
+  const mode = (!old && choice?.choice) || policy.serviceRules.defaultMealChoice;
   if (mode === "not_used") return null;
   const cash = mode === "cash_allowance";
-  if (cash && policy.serviceRules.mealAllowance !== "yes") {
+  if (cash && !allowance) {
     throw conflict("allowance_not_allowed", "The financial policy has no meal allowance.");
   }
   return {
@@ -216,7 +229,7 @@ const mealService = async (ctx, session, { enrollment, policy, fee, month, perio
     item: priceFor(fee, cash ? "meal_allowance" : "meal"),
     ...period,
     periodKey: `meal:${monthText(month)}`,
-    source: choice && {
+    source: choice && !old && {
       subjectType: "StudentServiceChoiceModel",
       subjectId: choice._id,
     },
@@ -372,6 +385,7 @@ const recordEnrollmentMonth = (ctx, { registration, term, month }) =>
       enrollment,
       academicYearId: term.academicYearId,
       date: period.periodStart,
+      onDate: term.startDate,
       session,
     };
     const policy = await findPolicy(ctx, lookup);
@@ -379,7 +393,7 @@ const recordEnrollmentMonth = (ctx, { registration, term, month }) =>
       return [];
     }
     const fee = await findFeeSchedule(ctx, { ...lookup, policy });
-    const context = { enrollment, policy, fee, month, period };
+    const context = { enrollment, policy, fee, term, month, period };
     const services = [
       await mealService(ctx, session, context),
       ...(await housingServices(ctx, session, context)),
@@ -387,7 +401,7 @@ const recordEnrollmentMonth = (ctx, { registration, term, month }) =>
     const results = [];
     for (const service of services) {
       results.push(
-        await recordService(ctx, session, { ...context, service, student, term }),
+        await recordService(ctx, session, { ...context, service, student }),
       );
     }
     return results;

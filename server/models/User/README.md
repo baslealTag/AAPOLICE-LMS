@@ -114,6 +114,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAllowancePaymentModel](../StudentAllowancePayment/README.md) | `approvedBy` |
 | [CertificateDecisionModel](../CertificateDecision/README.md) | `decidedBy` |
 | [StudentSponsorshipModel](../StudentSponsorship/README.md) | `decidedBy` |
+| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].requestedBy` |
+| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].decidedBy` |
 | [StudentSponsorshipModel](../StudentSponsorship/README.md) | `endedBy` |
 
 ## Rules the schema does not enforce
