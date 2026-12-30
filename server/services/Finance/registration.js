@@ -10,7 +10,7 @@ const {
   audit,
   sameId,
 } = require("./core");
-const { findPolicy } = require("./versions");
+const { changesUntil, findPolicy } = require("./versions");
 const { countedDebts } = require("./invoices");
 const { debtPolicyOf } = require("./costSharing");
 const { usesCostSharing } = require("./costs");
@@ -131,11 +131,8 @@ const checkPast = async (ctx, session, registration) => {
   // A student who left cost sharing may have to clear that debt first.
   const payFirst =
     !usesCostSharing(policy) &&
-    enrollment.financialPolicyChanges.some(
-      (change) =>
-        change.status === "approved" &&
-        change.effectiveFrom <= term.startDate &&
-        change.openDebt === "pay_first",
+    (await changesUntil(ctx, enrollment, term.startDate, session)).some(
+      (change) => change.openDebt === "pay_first",
     );
   if (
     account &&

@@ -82,7 +82,6 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 | Model | Field |
 | --- | --- |
-| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].academicTermId` |
 | [RegistrationCampaignModel](../RegistrationCampaign/README.md) | `academicTermId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `academicTermId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `transcript.terms[].academicTermId` |
@@ -107,6 +106,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAccountTransactionModel](../StudentAccountTransaction/README.md) | `academicTermId` |
 | [HousingApplicationModel](../HousingApplication/README.md) | `academicTermId` |
 | [HousingAllocationModel](../HousingAllocation/README.md) | `academicTermId` |
+| [FinancialPolicyChangeRequestModel](../FinancialPolicyChangeRequest/README.md) | `academicTermId` |
 | [StudentServiceCostModel](../StudentServiceCost/README.md) | `academicTermId` |
 | [StudentSponsorshipModel](../StudentSponsorship/README.md) | `academicTermIds[]` |
 

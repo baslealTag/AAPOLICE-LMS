@@ -176,9 +176,17 @@ const financialPolicyVersionSchema = new mongoose.Schema(
         {
           // enrollment = only invoices of the same program enrollment; student
           // = also those of the student's other programs here.
-          scope: { type: String, enum: ["student", "enrollment"], default: "student" },
+          scope: {
+            type: String,
+            enum: ["student", "enrollment"],
+            default: "student",
+          },
           // Does an invoice the sponsor has not paid count against the student?
-          sponsorInvoices: { type: String, enum: ["ignore", "count"], default: "ignore" },
+          sponsorInvoices: {
+            type: String,
+            enum: ["ignore", "count"],
+            default: "ignore",
+          },
         },
         { _id: false },
       ),
@@ -217,8 +225,8 @@ const financialPolicyVersionSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
-    // When a student under this policy may move to another one. A change never
-    // starts inside a term.
+    // How a student under this policy may move to another one. A change never
+    // starts inside a term. The requests are FinancialPolicyChangeRequest.
     changeRules: {
       type: new mongoose.Schema(
         {
@@ -227,6 +235,24 @@ const financialPolicyVersionSchema = new mongoose.Schema(
             enum: ["not_allowed", "new_term", "new_year"],
             default: "new_term",
           },
+          // Policy families the student may move to. Empty = any that fits.
+          allowedPolicyCodes: {
+            type: [{ type: String, trim: true, lowercase: true }],
+            default: [],
+          },
+          // Ask at least this many days before the term starts. Empty = no
+          // last day; the term must only be uncharged.
+          requestDaysBefore: { type: Number, min: 0 },
+          // standard = staff who manage cost sharing approve; senior = only
+          // staff with approve_senior_policy_changes.
+          approval: {
+            type: String,
+            enum: ["standard", "senior"],
+            default: "standard",
+          },
+          // May a student ask for something outside these rules? Such a
+          // request always needs the senior approval.
+          exceptionAllowed: { type: String, enum: yesNo, default: "no" },
           // The cost-sharing debt of a student who leaves for normal payment.
           // keep_as_debt = repaid after study. pay_first = the new program's
           // terms cannot be confirmed while any of it is open.
@@ -290,5 +316,8 @@ financialPolicyVersionSchema.index(
   },
 );
 
-const FinancialPolicyVersionModel = mongoose.model("FinancialPolicyVersionModel", financialPolicyVersionSchema);
+const FinancialPolicyVersionModel = mongoose.model(
+  "FinancialPolicyVersionModel",
+  financialPolicyVersionSchema,
+);
 module.exports = FinancialPolicyVersionModel;

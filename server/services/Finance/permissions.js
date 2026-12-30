@@ -12,6 +12,7 @@ module.exports = [
   ["confirm_term_registrations", "Confirm term registrations", "የሴሚስተር ምዝገባ ማረጋገጥ", "no"],
   ["waive_registration_payment", "Confirm a registration despite a balance", "ያልተከፈለ ሂሳብ እያለ ምዝገባ መፍቀድ", "yes"],
   ["manage_cost_sharing", "Manage cost-sharing agreements", "የወጪ መጋራት ውል ማስተዳደር", "no"],
+  ["approve_senior_policy_changes", "Approve exceptional fee program changes", "ልዩ የክፍያ ፕሮግራም ለውጥ ማጽደቅ", "yes"],
   ["adjust_cost_sharing", "Waive or adjust cost-sharing debts", "የወጪ መጋራት ዕዳ ማስተካከል", "yes"],
   ["record_student_services", "Record meals, dormitory and allowances", "የተማሪ አገልግሎት መመዝገብ", "no"],
   ["approve_allowances", "Approve and pay meal allowances", "የምግብ አበል ማጽደቅና መክፈል", "yes"],

@@ -1,5 +1,7 @@
 **Purpose Of The Model (FinancialPolicyVersionModel):** is a tenant's versioned money rules: how each cost is treated, when a debt blocks registration, and which certificate a graduate with a debt receives.
 
+**Purpose Of The Model (FinancialPolicyChangeRequestModel):** is one student's request to move to another fee program, and the record of the move when it is approved.
+
 **Purpose Of The Model (StudentCostSharingAccountModel):** is one student's cost-sharing agreement and debt for one program enrollment.
 
 **Purpose Of The Model (StudentServiceChoiceModel):** is a student's choice between university meals and a monthly cash allowance.
@@ -17,7 +19,7 @@
 # Batch 14: financial policies and cost sharing
 
 Status: **implemented, 2026-12-29**, in the models, `services/Finance/` and `/api/finance`.
-Models, in order: FinancialPolicyVersionModel -> StudentCostSharingAccountModel -> StudentServiceChoiceModel -> StudentServiceCostModel -> StudentAllowancePaymentModel -> CertificateDecisionModel -> SponsorModel -> StudentSponsorshipModel.
+Models, in order: FinancialPolicyVersionModel -> FinancialPolicyChangeRequestModel -> StudentCostSharingAccountModel -> StudentServiceChoiceModel -> StudentServiceCostModel -> StudentAllowancePaymentModel -> CertificateDecisionModel -> SponsorModel -> StudentSponsorshipModel.
 
 The fields are explained in each model's README. This page explains how they work together.
 
@@ -61,7 +63,7 @@ must confirm the values before publishing; `legalBasis` records the source.
 
 ## How the policy is found
 
-1. The last approved entry of `StudentProgramEnrollment.financialPolicyChanges` that has started, otherwise `financialPolicyCode`, when one is set.
+1. The last approved FinancialPolicyChangeRequest of the enrollment that has started, otherwise `StudentProgramEnrollment.financialPolicyCode`, when one is set.
 2. Otherwise the published, `automatic` policy whose scope fits. The most specific one wins.
 3. In a family, the newest version that is valid on that day.
 
@@ -84,18 +86,38 @@ A waiver never replaces a missing agreement or an office's hold.
 ### Changing the fee program
 
 A student can move from cost sharing to normal payment, or back, but only with
-a new term. `changeRules.allowedAt` in the student's present policy decides:
-`new_term`, `new_year` (first term of an academic year) or `not_allowed`.
+a new term. The rules belong to the organization and the request to the student:
 
-1. `POST /enrollments/:id/policy-changes` names the first term, the new policy and the reason.
-2. `POST /enrollments/:id/policy-changes/:changeId/decision` approves or rejects it. Every check runs again.
+| Question | Where |
+| --- | --- |
+| Is a change allowed, and from when? | `changeRules.allowedAt`: `new_term`, `new_year` (first term of an academic year) or `not_allowed` |
+| To which programs? | `changeRules.allowedPolicyCodes` |
+| Until when may one ask? | `changeRules.requestDaysBefore` |
+| What happens to the old debt? | `changeRules.openDebt` |
+| Who approves? | `changeRules.approval` |
+| May a student ask for an exception? | `changeRules.exceptionAllowed` |
+| Which student moved, from what to what, and when? | FinancialPolicyChangeRequest |
+
+The rules are read from the policy the student is leaving.
+
+1. `POST /policy-changes` names the enrollment, the first term, the new policy and the reason.
+2. `POST /policy-changes/:id/decision` approves or rejects it. Every check runs again.
 3. The student may register for that term before it starts. It is billed under the new policy.
+
+`GET /policy-changes?status=submitted` lists the requests that wait for a decision.
+
+**Exceptions.** A request outside the rules is refused, unless it is sent with
+`exception: "yes"` and the policy has `exceptionAllowed: "yes"`. It then records
+the rules it breaks in `brokenRules`, and only staff with
+`approve_senior_policy_changes` can approve it. To keep an old debt although the
+policy says `pay_first`, the request also names `openDebt: "keep_as_debt"`. An
+exception never starts inside a charged term.
 
 The change is refused when the student is already charged or registered in that
 term or a later one. Until then an approved change can still be cancelled.
 
 - **Earlier terms** keep their policy, also when add/drop comes later.
-- **The old cost-sharing debt** follows `changeRules.openDebt` of the policy being left. `keep_as_debt`: it is repaid after study. `pay_first`: no term under the new policy is confirmed until the debt is paid. The rule is copied to the change when it is approved. Either way, the old policy still decides about certificates and transcripts.
+- **The old cost-sharing debt** follows `changeRules.openDebt` of the policy being left. `keep_as_debt`: it is repaid after study. `pay_first`: no term under the new policy is confirmed until the debt is paid. The rule is copied to the request when it is approved, so a later policy version cannot change the deal. Either way, the old policy still decides about certificates and transcripts.
 - **Meal cash** chosen under the old policy stops when the new one has none.
 - **Moving into cost sharing** also needs an approved agreement before the term is confirmed.
 
@@ -202,4 +224,4 @@ government's part and Hana owes 7500.00.
 1. Is the meal cash also a debt that the graduate repays? `mealAllowanceRecoverable` must be answered before such a policy is published. Addis Ababa University says students bear 100% of food cost and counts cash as a benefit, which points to `yes`.
 2. Does the debt carry interest or a service charge after graduation? Not built, because no official rate was found.
 3. May a graduate receive the final certificate while repaying by salary? Then use `costSharingDebt: "ignore"`. Check it against [Regulation 154/2008](https://justice.gov.et/en/law/higher-education-cost-sharing-council-of-ministers-regulation-council-of-ministers-regulation-no-154-2008/), whose text is a scan that could not be read here.
-4. May a student change the fee program with every new term, or only with a new year? The default is `new_term`. Must the old debt be paid first? `openDebt` decides; the default is `keep_as_debt`.
+4. May a student change the fee program with every new term, or only with a new year? The default is `new_term`. Must the old debt be paid first? `openDebt` decides; the default is `keep_as_debt`. Until which day may one ask, and are exceptions possible? The defaults are no last day and no exceptions.

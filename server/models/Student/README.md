@@ -91,6 +91,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [HousingApplicationModel](../HousingApplication/README.md) | `preferredRoommateIds[]` |
 | [HousingAllocationModel](../HousingAllocation/README.md) | `studentId` |
 | [StudentServiceRequestModel](../StudentServiceRequest/README.md) | `studentId` |
+| [FinancialPolicyChangeRequestModel](../FinancialPolicyChangeRequest/README.md) | `studentId` |
 | [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) | `studentId` |
 | [StudentServiceChoiceModel](../StudentServiceChoice/README.md) | `studentId` |
 | [StudentServiceCostModel](../StudentServiceCost/README.md) | `studentId` |

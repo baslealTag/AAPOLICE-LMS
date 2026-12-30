@@ -144,18 +144,15 @@ exports.endSponsorship = handle((ctx, req) =>
   sponsors.endSponsorship(ctx, req.params.id, req.body),
 );
 
-exports.listPolicyChanges = handle((ctx, req) =>
-  policyChanges.listChanges(ctx, req.params.id),
-);
 exports.submitPolicyChange = handle(
-  (ctx, req) => policyChanges.submitChange(ctx, req.params.id, req.body),
+  (ctx, req) => policyChanges.submitChange(ctx, req.body),
   CREATED,
 );
 exports.decidePolicyChange = handle((ctx, req) =>
-  policyChanges.decideChange(ctx, req.params.id, req.params.changeId, req.body),
+  policyChanges.decideChange(ctx, req.params.id, req.body),
 );
 exports.cancelPolicyChange = handle((ctx, req) =>
-  policyChanges.cancelChange(ctx, req.params.id, req.params.changeId, req.body),
+  policyChanges.cancelChange(ctx, req.params.id, req.body),
 );
 
 exports.submitAgreement = handle(

@@ -357,13 +357,23 @@ const publishedAt = (ctx, date) => ({
   $or: [{ validUntil: null }, { validUntil: { $gt: date } }],
 });
 
+// The approved moves to another fee program that have started on a day, the
+// last one first.
+const changesUntil = (ctx, enrollment, date, session) =>
+  models.FinancialPolicyChangeRequestModel.find({
+    tenantId: ctx.tenantId,
+    enrollmentId: enrollment._id,
+    status: "approved",
+    effectiveFrom: { $lte: date },
+  })
+    .sort({ effectiveFrom: -1 })
+    .session(session || null);
+
 // The policy family named for a student on a day: the last approved change that
 // has started, otherwise the one the enrollment began with.
-const codeOn = (enrollment, date) => {
-  const started = (enrollment.financialPolicyChanges || [])
-    .filter((change) => change.status === "approved" && change.effectiveFrom <= date)
-    .sort((a, b) => b.effectiveFrom - a.effectiveFrom);
-  return started[0]?.toPolicyCode || enrollment.financialPolicyCode;
+const codeOn = async (ctx, enrollment, date, session) => {
+  const [last] = await changesUntil(ctx, enrollment, date, session);
+  return last?.toPolicyCode || enrollment.financialPolicyCode;
 };
 
 // `date` chooses the version. `onDate` chooses the student's family; for a term
@@ -374,7 +384,7 @@ const findPolicy = async (
   { enrollment, academicYearId, date, onDate = date, code, session },
 ) => {
   const filter = publishedAt(ctx, date);
-  const wanted = code || codeOn(enrollment, onDate);
+  const wanted = code || (await codeOn(ctx, enrollment, onDate, session));
   if (wanted) filter.code = wanted;
   else filter.assignmentMode = "automatic";
   const versions = await models.FinancialPolicyVersionModel.find(filter).session(
@@ -401,6 +411,7 @@ module.exports = {
   policies: versionsOf("policy"),
   feeSchedules: versionsOf("fee"),
   publishedAt,
+  changesUntil,
   findPolicy,
   findFeeSchedule,
 };

@@ -13,7 +13,7 @@ const {
   lockStudent,
   audit,
 } = require("./core");
-const { findPolicy, findFeeSchedule } = require("./versions");
+const { changesUntil, findPolicy, findFeeSchedule } = require("./versions");
 const costs = require("./costs");
 
 const { StudentServiceChoiceModel, StudentServiceCostModel, StudentAllowancePaymentModel } =
@@ -210,11 +210,8 @@ const mealService = async (ctx, session, input) => {
   const old =
     choice?.choice === "nonCafe" &&
     !allowance &&
-    enrollment.financialPolicyChanges.some(
-      (change) =>
-        change.status === "approved" &&
-        change.effectiveFrom >= choice.effectiveFrom &&
-        change.effectiveFrom <= term.startDate,
+    (await changesUntil(ctx, enrollment, term.startDate, session)).some(
+      (change) => change.effectiveFrom >= choice.effectiveFrom,
     );
   const mode = (!old && choice?.choice) || policy.serviceRules.defaultMealChoice;
   if (mode === "not_used") return null;
