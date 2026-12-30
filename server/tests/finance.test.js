@@ -500,7 +500,7 @@ test("5. a month has cafeteria service or cash, never both", async () => {
       "/service-choices",
       {
         enrollmentId: who.enrollment._id,
-        choice: "cash_allowance",
+        choice: "nonCafe",
         effectiveFrom,
         payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1000123" },
       },
@@ -582,7 +582,7 @@ test("5b. a policy may keep the meal cash out of the student's debt", async () =
     "/service-choices",
     {
       enrollmentId: who.enrollment._id,
-      choice: "cash_allowance",
+      choice: "nonCafe",
       effectiveFrom: "2025-09",
       payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1" },
     },
@@ -1624,7 +1624,7 @@ test("after a change: old meal cash stops and the old debt keeps its certificate
     "/service-choices",
     {
       enrollmentId: who.enrollment._id,
-      choice: "cash_allowance",
+      choice: "nonCafe",
       effectiveFrom: "2026-03",
       payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1000123" },
     },

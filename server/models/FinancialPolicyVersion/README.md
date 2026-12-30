@@ -86,7 +86,7 @@ Meals and the monthly cash allowance.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `mealAllowance` | `yes` \| `no` |  | `no` | May a student take cash instead of meals? |
+| `mealAllowance` | `yes` \| `no` |  | `no` | May a student be nonCafe, taking cash instead of meals? |
 | `mealAllowanceRecoverable` | `yes` \| `no` |  |  | Does that cash also count toward the student's debt? Needed to publish when `mealAllowance` is `yes`. |
 | `defaultMealChoice` | `in_kind` \| `not_used` |  | `in_kind` | Used when the student has made no choice. |
 | `partialMonth` | `full_month` \| `daily` |  | `daily` | First and last month of a term: full price, or by days in the term. |

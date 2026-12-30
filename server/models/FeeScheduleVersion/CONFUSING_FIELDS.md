@@ -31,4 +31,4 @@ It only lets `refundRules` apply.
 
 ## 6. `meal` and `meal_allowance`
 
-`meal` is what a month in the cafeteria costs. `meal_allowance` is the cash paid to a student who does not eat there. The two prices can differ.
+`meal` is what a month in the cafeteria costs. `meal_allowance` is the cash paid to a nonCafe student, who does not eat there. The two prices can differ.

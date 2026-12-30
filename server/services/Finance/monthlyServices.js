@@ -56,12 +56,12 @@ const submitChoice = async (ctx, body) => {
   const enrollmentId = readId(body?.enrollmentId, "enrollmentId");
   const choice = readChoice(
     body.choice,
-    ["in_kind", "cash_allowance", "not_used"],
+    ["in_kind", "nonCafe", "not_used"],
     "choice",
   );
   const effectiveFrom = readMonth(body.effectiveFrom, "effectiveFrom");
   const payoutAccount =
-    choice === "cash_allowance"
+    choice === "nonCafe"
       ? {
           provider: readText(body.payoutAccount?.provider, "payoutAccount.provider"),
           accountName: readText(body.payoutAccount?.accountName, "payoutAccount.accountName"),
@@ -136,7 +136,7 @@ const decideChoice = (ctx, id, body) => {
     if (decision !== "rejected") {
       await refuseRecordedMonths(ctx, session, record.enrollmentId, record.effectiveFrom);
     }
-    if (decision === "approved" && record.choice === "cash_allowance") {
+    if (decision === "approved" && record.choice === "nonCafe") {
       const enrollment = await loadOwned(
         ctx,
         "StudentProgramEnrollmentModel",
@@ -208,7 +208,7 @@ const mealService = async (ctx, session, input) => {
   // Meal cash chosen under an earlier fee program ends with that program.
   const allowance = policy.serviceRules.mealAllowance === "yes";
   const old =
-    choice?.choice === "cash_allowance" &&
+    choice?.choice === "nonCafe" &&
     !allowance &&
     enrollment.financialPolicyChanges.some(
       (change) =>
@@ -218,7 +218,7 @@ const mealService = async (ctx, session, input) => {
     );
   const mode = (!old && choice?.choice) || policy.serviceRules.defaultMealChoice;
   if (mode === "not_used") return null;
-  const cash = mode === "cash_allowance";
+  const cash = mode === "nonCafe";
   if (cash && !allowance) {
     throw conflict("allowance_not_allowed", "The financial policy has no meal allowance.");
   }

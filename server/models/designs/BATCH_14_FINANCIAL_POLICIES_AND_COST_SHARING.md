@@ -106,7 +106,7 @@ run again.
 
 - **Dormitory:** students with a checked-in HousingAllocation.
 - **Cafeteria:** students whose choice is `in_kind`.
-- **Cash:** students whose approved choice is `cash_allowance`. This creates an allowance to approve and pay. Its cost counts only when it is paid, so a failed transfer creates no debt.
+- **Cash (nonCafe students):** students whose approved choice is `nonCafe`. This creates an allowance to approve and pay. Its cost counts only when it is paid, so a failed transfer creates no debt.
 
 Cafeteria and cash share one `periodKey`, and a unique index allows one live
 record for each, so a month can never have both.

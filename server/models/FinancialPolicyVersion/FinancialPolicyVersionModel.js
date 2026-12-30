@@ -103,7 +103,7 @@ const financialPolicyVersionSchema = new mongoose.Schema(
     serviceRules: {
       type: new mongoose.Schema(
         {
-          // May a student take a monthly cash allowance instead of meals?
+          // May a student be nonCafe: a monthly cash allowance instead of meals?
           mealAllowance: { type: String, enum: yesNo, default: "no" },
           // Does that cash also count toward the student's debt? No default:
           // it must be decided before publishing when mealAllowance is yes.

@@ -1,6 +1,6 @@
 # StudentServiceChoiceModel
 
-A student's choice between university meals and a monthly cash allowance. It starts on the first day of a month and stays in force until a newer approved choice starts.
+A student's choice between university meals and a monthly cash allowance. A student who takes the cash is called a **nonCafe** student. The choice starts on the first day of a month and stays in force until a newer approved choice starts.
 
 ## Who uses it and when
 
@@ -11,7 +11,7 @@ A student's choice between university meals and a monthly cash allowance. It sta
 ## Example
 
 ```js
-{ studentId: hana, enrollmentId: hanaCivil, service: "meal", choice: "cash_allowance", effectiveFrom: "2026-11-01",
+{ studentId: hana, enrollmentId: hanaCivil, service: "meal", choice: "nonCafe", effectiveFrom: "2026-11-01",
   payoutAccount: { provider: "cbe", accountName: "Hana Tesfaye", accountNumber: "1000..." }, status: "approved" }
 ```
 
@@ -25,9 +25,9 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | yes |  | The program enrollment. One student can have several. |
 | `service` | `meal` |  | `meal` | Only meals today. |
-| `choice` | `in_kind` \| `cash_allowance` \| `not_used` | yes |  | `in_kind` = cafeteria. `cash_allowance` = monthly cash. `not_used` = neither. |
+| `choice` | `in_kind` \| `nonCafe` \| `not_used` | yes |  | `in_kind` = cafeteria. `nonCafe` = monthly cash instead of meals. `not_used` = neither. |
 | `effectiveFrom` | date | yes |  | First day of a month, UTC. |
-| `payoutAccount` | object, see below |  |  | Where the cash is sent. For `cash_allowance` only. **Hidden** from normal queries. |
+| `payoutAccount` | object, see below |  |  | Where the cash is sent. For `nonCafe` only. **Hidden** from normal queries. |
 | `status` | `submitted` \| `approved` \| `rejected` \| `cancelled` |  | `submitted` | See Lifecycle. |
 | `decidedAt` | date |  |  | When it was decided. |
 | `decidedBy` | id of [UserModel](../User/README.md) |  |  | Who decided. |
@@ -39,7 +39,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 
 ### `payoutAccount`
 
-Where the cash is sent. For `cash_allowance` only. **Hidden** from normal queries.
+Where the cash is sent. For `nonCafe` only. **Hidden** from normal queries.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 The services in `services/Finance/` check these. Code that writes to the collection directly must check them too.
 
-- `cash_allowance` needs a policy with `mealAllowance: "yes"` and a full `payoutAccount`.
+- `nonCafe` needs a policy with `mealAllowance: "yes"` and a full `payoutAccount`.
 - A choice cannot start in a month whose meals are already recorded.
 
 ## See also
