@@ -51,7 +51,7 @@ The record that caused it. Missing for a hold placed by hand.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `subjectType` | `StudentInvoiceModel` \| `StudentAcademicStandingModel` \| `HousingAllocationModel` |  |  | Name of its model. |
+| `subjectType` | `StudentInvoiceModel` \| `StudentAcademicStandingModel` \| `DisciplinaryCaseModel` \| `HousingAllocationModel` |  |  | Name of its model. |
 | `subjectId` | id of the model named in `source.subjectType` |  |  | Its id. |
 
 ### `waivers[]`

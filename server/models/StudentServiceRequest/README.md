@@ -27,7 +27,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `requestNumber` | text |  |  | Number people use. Given by the system. |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The program, when it matters. |
-| `serviceType` | `id_card` \| `leave_of_absence` \| `withdrawal` \| `readmission` \| `counselling` \| `disability_support` \| `health` \| `housing_maintenance` \| `complaint` \| `other` |  |  | What is asked for. |
+| `serviceType` | `id_card` \| `leave_of_absence` \| `withdrawal` \| `counselling` \| `disability_support` \| `health` \| `housing_maintenance` \| `complaint` \| `other` |  |  | What is asked for. |
 | `subject` | text |  |  | Short title. |
 | `description` | text |  |  | Explanation. |
 | `attachmentPaths[]` | list of: text |  |  | Paths of private files. |
@@ -143,7 +143,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Remove `staff` messages before sending the request to a student. The schema does not hide them.
-- Leave, withdrawal and readmission must also change the status of StudentProgramEnrollment, in the same transaction.
+- Leave and withdrawal must also change the status of StudentProgramEnrollment, in the same transaction.
 
 ## See also
 

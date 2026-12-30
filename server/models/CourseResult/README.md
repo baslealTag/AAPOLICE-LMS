@@ -143,6 +143,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [GradeChangeRequestModel](../GradeChangeRequest/README.md) | `application.resultingCourseResultId` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `lines[].sourceCourses[].courseResultId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `courseResultIds[]` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `coursesToRepeat[].courseResultId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `audit.requirements[].courseResultId` |
 
 ## Rules the schema does not enforce

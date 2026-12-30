@@ -62,6 +62,7 @@ const studentHoldSchema = new mongoose.Schema(
             enum: [
               "StudentInvoiceModel",
               "StudentAcademicStandingModel",
+              "DisciplinaryCaseModel",
               "HousingAllocationModel",
             ],
           },

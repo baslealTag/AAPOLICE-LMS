@@ -43,6 +43,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `gpaRules` | object, see below |  |  | How GPA is calculated. |
 | `standingRules[]` | list of objects, see below |  |  | Rules for a student's academic standing. |
 | `progressionRules[]` | list of objects, see below |  |  | What is needed to move to a given year of study. |
+| `readmissionRules` | object, see below |  |  | How long a suspended student stays out, and who may come back. |
 | `gradeChangeRules` | object, see below |  |  | Time limits for appeals and Incompletes. |
 | `graduationRules` | object, see below |  |  | Grades needed to graduate. |
 | `validFrom` | date |  |  | From when it is given to new records. |
@@ -112,6 +113,27 @@ What is needed to move to a given year of study.
 | `minimumCgpa` | number |  |  | CGPA needed. |
 | `description` | Amharic + English text |  |  | Explanation for people. |
 
+### `readmissionRules`
+
+How long a student suspended for **grades** stays out, and who may come back. Each request is a [ReadmissionRequest](../ReadmissionRequest/README.md). For misconduct the committee decides the length, in a [DisciplinaryCase](../DisciplinaryCase/README.md).
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `minimumTermsOut` | number, 1 or more |  |  | Regular terms a suspended student must stay out. Copied to the standing decision. |
+| `cgpaRules[]` | list of objects, see below |  |  | CGPA needed to come back. Empty = no CGPA limit. |
+| `maximumReadmissions` | number |  |  | How often one enrollment may be readmitted after a suspension for grades. Empty = no limit. |
+| `exceptionAllowed` | `yes` \| `no` |  | `no` | May the approver accept a student outside these rules? |
+| `workflowDefinitionId` | id of [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |  |  | Approval route. Empty = the registrar decides directly. |
+
+### `readmissionRules.cgpaRules[]`
+
+CGPA needed to come back. The rule with the highest `minimumCompletedTerms` reached applies.
+
+| Field | Type / allowed values | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `minimumCompletedTerms` | number | yes |  | Applies from this many completed terms on. |
+| `minimumCgpa` | number | yes |  | CGPA must be at least this. |
+
 ### `gradeChangeRules`
 
 Time limits for appeals and Incompletes. Empty means no limit was set.
@@ -175,6 +197,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `gradingScaleVersionId` | [GradingScaleVersionModel](../GradingScaleVersion/README.md) |
 | `creditLoadRules.underloadWorkflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
 | `creditLoadRules.overloadWorkflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
+| `readmissionRules.workflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
 | `previousVersionId` | [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) |
 | `importBatchId` | [ImportBatchModel](../ImportBatch/README.md) |
 | `createdBy` | [UserModel](../User/README.md) |

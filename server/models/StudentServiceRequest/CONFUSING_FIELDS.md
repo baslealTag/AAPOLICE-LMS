@@ -10,6 +10,7 @@ Plain field-by-field descriptions are in [README.md](README.md). This page cover
 | dormitory place | HousingApplication |
 | grade appeal | GradeChangeRequest |
 | add or drop a course | CourseSelectionRequest |
+| coming back after a suspension or withdrawal | ReadmissionRequest |
 
 A **repair** in the dormitory does belong here.
 

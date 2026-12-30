@@ -69,6 +69,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [ELearningCourseModel](../ELearningCourse/README.md) | `courseId` |
 | [QuestionBankModel](../QuestionBank/README.md) | `courseIds[]` |
 | [QuestionModel](../Question/README.md) | `courseIds[]` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `coursesToRepeat[].courseId` |
 
 ## Rules the schema does not enforce
 

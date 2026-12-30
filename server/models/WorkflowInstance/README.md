@@ -110,6 +110,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [GradeChangeRequestModel](../GradeChangeRequest/README.md) | `workflowInstanceId` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `workflowInstanceId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `workflowInstanceId` |
+| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `workflowInstanceId` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `workflowInstanceId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `workflowInstanceId` |
 | [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `workflowInstanceId` |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `approvalWorkflowInstanceId` |

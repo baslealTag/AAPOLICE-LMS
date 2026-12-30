@@ -99,7 +99,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [GradeChangeRequestModel](../GradeChangeRequest/README.md) | `academicTermId` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `effectiveTermId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `academicTermId` |
-| [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `decision.returnTermId` |
+| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `decision.termId`, `appeal.previousDecision.termId` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `returnTermId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `graduationTermId` |
 | [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `academicTermId` |
 | [StudentInvoiceModel](../StudentInvoice/README.md) | `academicTermId` |

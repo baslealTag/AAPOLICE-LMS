@@ -30,3 +30,15 @@ If Abebe was on probation in the last two terms, it is 2, whatever happens this 
 ## 6. One corrected grade changes many records
 
 CGPA builds up. If a grade of semester 1 changes in semester 4, the standings of semesters 1 to 4 all need new versions.
+
+## 7. Why is there no return term?
+
+When a student is suspended after Semester 2, next year's terms may not be in the system yet. So the decision says only how long: `minimumTermsOut`. The term is chosen in a [ReadmissionRequest](../ReadmissionRequest/README.md) once it exists and the failed courses are given again.
+
+## 8. `suspended` and `dismissed`
+
+A suspended student may ask to come back to the same program. A dismissed one may not.
+
+## 9. Suspended for behavior?
+
+Not here. This model is about grades. Misconduct is a [DisciplinaryCase](../DisciplinaryCase/README.md).

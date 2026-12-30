@@ -91,6 +91,8 @@ module.exports = {
   StudentHoldModel: require("./StudentHold/StudentHoldModel"),
   AcademicCreditRecognitionModel: require("./AcademicCreditRecognition/AcademicCreditRecognitionModel"),
   StudentAcademicStandingModel: require("./StudentAcademicStanding/StudentAcademicStandingModel"),
+  DisciplinaryCaseModel: require("./DisciplinaryCase/DisciplinaryCaseModel"),
+  ReadmissionRequestModel: require("./ReadmissionRequest/ReadmissionRequestModel"),
   GraduationApplicationModel: require("./GraduationApplication/GraduationApplicationModel"),
   TranscriptFormatVersionModel: require("./TranscriptFormatVersion/TranscriptFormatVersionModel"),
   DocumentIssuanceRequestModel: require("./DocumentIssuanceRequest/DocumentIssuanceRequestModel"),
