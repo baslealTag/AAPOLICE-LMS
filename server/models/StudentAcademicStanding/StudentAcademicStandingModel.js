@@ -123,10 +123,15 @@ const studentAcademicStandingSchema = new mongoose.Schema(
               "dismissed",
             ],
           },
-          // suspended only: first term the student may register again.
-          returnTermId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "AcademicTermModel",
+          // suspended only: regular terms the student must stay out, copied from
+          // the policy so a later version cannot change it. The term of return
+          // is chosen later, in ReadmissionRequest.
+          minimumTermsOut: {
+            type: Number,
+            min: 1,
+            required() {
+              return this.outcome === "suspended";
+            },
           },
           decidedAt: Date,
           decidedBy: {

@@ -127,6 +127,42 @@ const academicPolicyVersionSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // For suspensions about grades; misconduct is in DisciplinaryCaseModel.
+    // Used by StudentAcademicStandingModel and ReadmissionRequestModel.
+    readmissionRules: {
+      type: new mongoose.Schema(
+        {
+          // Regular terms a suspended student must stay out. Copied to the
+          // standing decision.
+          minimumTermsOut: { type: Number, min: 1 },
+          // CGPA needed to come back. The rule with the highest
+          // minimumCompletedTerms reached applies. Empty = no CGPA limit.
+          cgpaRules: {
+            type: [
+              new mongoose.Schema(
+                {
+                  minimumCompletedTerms: { type: Number, min: 0, required: true },
+                  minimumCgpa: { type: Number, min: 0, required: true },
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          // How often one enrollment may be readmitted. Empty = no limit.
+          maximumReadmissions: { type: Number, min: 0 },
+          // May the approver accept a student outside these rules?
+          exceptionAllowed: { type: String, enum: ["yes", "no"], default: "no" },
+          // Approval route. Empty = the registrar decides directly.
+          workflowDefinitionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "WorkflowDefinitionModel",
+          },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     // Used by GradeChangeRequestModel. Empty = no limit set.
     gradeChangeRules: {
       type: new mongoose.Schema(

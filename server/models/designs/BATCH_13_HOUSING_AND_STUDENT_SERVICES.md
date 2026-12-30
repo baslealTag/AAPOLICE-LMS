@@ -33,7 +33,7 @@ None.
 - Before saving an allocation, check for overlapping dates. The unique index stops two students in one bed for the same period, but not a whole-year and a one-term allocation of the same bed.
 - Changing rooms ends the old allocation and creates the new one in one transaction.
 - Remove `staff` messages before returning a service request to a student.
-- An approved leave, withdrawal or readmission request must also update StudentProgramEnrollment `status` in the same transaction as `resolution`.
+- An approved leave or withdrawal request must also update StudentProgramEnrollment `status` in the same transaction as `resolution`.
 - Show `specialNeeds` and restricted requests only to authorized staff.
 
 ## Examples

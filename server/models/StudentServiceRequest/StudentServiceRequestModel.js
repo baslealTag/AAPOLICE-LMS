@@ -3,7 +3,8 @@ const { multilingualOptional } = require("../../utils/Language/multilingual");
 
 // A general request to a student-service office, such as a new ID card, leave
 // of absence or a dormitory repair. Requests that have their own model
-// (documents, housing places, grade changes, add/drop) do not belong here.
+// (documents, housing places, grade changes, add/drop, readmission) do not
+// belong here.
 const studentServiceRequestSchema = new mongoose.Schema(
   {
     tenantId: {
@@ -28,7 +29,6 @@ const studentServiceRequestSchema = new mongoose.Schema(
         "id_card",
         "leave_of_absence",
         "withdrawal",
-        "readmission",
         "counselling",
         "disability_support",
         "health",

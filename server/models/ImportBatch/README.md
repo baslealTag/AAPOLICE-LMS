@@ -105,6 +105,8 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentHoldModel](../StudentHold/README.md) | `importBatchId` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `importBatchId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `importBatchId` |
+| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `importBatchId` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `importBatchId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `importBatchId` |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `importBatchId` |
 | [StudentInvoiceModel](../StudentInvoice/README.md) | `importBatchId` |

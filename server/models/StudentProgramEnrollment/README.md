@@ -59,7 +59,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `cancelled` | Admission cancelled |
 | `transferred` | Moved elsewhere |
 
-The usual path is `admitted` → `active` → `completed`. `on_leave` and `suspended` can go back to `active`. For the final states fill `endDate`, and for `completed` also `completionDate`. Every change should be written to AuditLog.
+The usual path is `admitted` → `active` → `completed`. `on_leave` and `suspended` can go back to `active`; `suspended`, and `withdrawn` when the same enrollment is reopened, only through an approved [ReadmissionRequest](../ReadmissionRequest/README.md). For the final states fill `endDate`, and for `completed` also `completionDate`. Every change should be written to AuditLog.
 
 ## Indexes and uniqueness
 
@@ -121,6 +121,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `enrollmentId` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `sourceEnrollmentId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `enrollmentId` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `enrollmentId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `enrollmentId` |
 | [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `enrollmentId` |
 | [StudentInvoiceModel](../StudentInvoice/README.md) | `enrollmentId` |

@@ -12,6 +12,8 @@ const batchModels = [
   "StudentHoldModel",
   "AcademicCreditRecognitionModel",
   "StudentAcademicStandingModel",
+  "DisciplinaryCaseModel",
+  "ReadmissionRequestModel",
   "GraduationApplicationModel",
   "TranscriptFormatVersionModel",
   "DocumentIssuanceRequestModel",
@@ -34,8 +36,8 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
         JSON.stringify(keys) === JSON.stringify(expectedKeys) && check(options),
     );
 
-test("batches 9-13 register 17 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 110);
+test("batches 9-13 register 19 models with project conventions", () => {
+  assert.equal(Object.keys(models).length, 112);
   const modelNames = [
     ...batchModels,
     "IssuedDocumentModel",
@@ -269,6 +271,170 @@ test("standing separates the policy recommendation from the decision", () => {
   assert.equal(standing.decision.outcome, undefined);
   assert.equal(standing.termTotals.gpa, null);
   assert.equal(standing.progression.outcome, "not_evaluated");
+});
+
+test("a suspension says how long, never in which term the student returns", async () => {
+  const Model = models.StudentAcademicStandingModel;
+  assert.equal(Model.schema.path("decision").schema.path("returnTermId"), undefined);
+  const suspended = (decision) =>
+    new Model({ tenantId: newId(), decision: { outcome: "suspended", ...decision } });
+  await suspended({ minimumTermsOut: 1 }).validate();
+  await assert.rejects(suspended({}).validate(), /minimumTermsOut/);
+  await assert.rejects(suspended({ minimumTermsOut: 0 }).validate(), /minimumTermsOut/);
+  // Other outcomes need no waiting time.
+  await new Model({ tenantId: newId(), decision: { outcome: "probation" } }).validate();
+});
+
+test("the academic policy holds the readmission rules", () => {
+  const empty = new models.AcademicPolicyVersionModel({ tenantId: newId(), name });
+  assert.equal(empty.readmissionRules.exceptionAllowed, "no");
+  assert.equal(empty.readmissionRules.maximumReadmissions, undefined);
+  const { readmissionRules } = new models.AcademicPolicyVersionModel({
+    tenantId: newId(),
+    name,
+    readmissionRules: {
+      minimumTermsOut: 1,
+      maximumReadmissions: 1,
+      cgpaRules: [
+        { minimumCompletedTerms: 1, minimumCgpa: 1 },
+        { minimumCompletedTerms: 3, minimumCgpa: 1.75 },
+      ],
+    },
+  });
+  assert.equal(readmissionRules.cgpaRules[1].minimumCgpa, 1.75);
+});
+
+test("a readmission names its return term, its suspension and the courses to repeat", async () => {
+  const values = {
+    tenantId: newId(),
+    studentId: newId(),
+    enrollmentId: newId(),
+    basis: "suspension",
+    standingId: newId(),
+    returnTermId: newId(),
+    coursesToRepeat: [{ courseId: newId(), courseResultId: newId() }],
+  };
+  const Model = models.ReadmissionRequestModel;
+  const request = new Model(values);
+  await request.validate();
+  assert.equal(request.status, "submitted");
+  assert.equal(request.open, "yes");
+  assert.equal(request.exception, "no");
+  assert.equal(request.courseCheck.outcome, "not_checked");
+  for (const field of ["returnTermId", "standingId", "enrollmentId", "studentId", "basis"]) {
+    await assert.rejects(new Model({ ...values, [field]: undefined }).validate(), new RegExp(field));
+  }
+  await assert.rejects(new Model({ ...values, coursesToRepeat: [{}] }).validate(), /courseId/);
+  // Somebody who left by choice has no suspension to answer.
+  await new Model({ ...values, basis: "withdrawal", standingId: undefined }).validate();
+});
+
+test("one open readmission per enrollment, and one approved per suspension", () => {
+  const Model = models.ReadmissionRequestModel;
+  assert.ok(
+    hasIndex(
+      Model,
+      { tenantId: 1, enrollmentId: 1 },
+      (options) => options.unique && options.partialFilterExpression.open === "yes",
+    ),
+  );
+  assert.ok(
+    hasIndex(
+      Model,
+      { tenantId: 1, standingId: 1 },
+      (options) => options.unique && options.partialFilterExpression.status === "approved",
+    ),
+  );
+});
+
+test("a disciplinary suspension says how long and from when, without a return term", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const values = { tenantId: newId(), studentId: newId(), category: "cheating" };
+  const decided = (decision) => new Model({ ...values, status: "decided", decision });
+  const suspension = {
+    outcome: "suspended",
+    minimumTermsOut: 4,
+    termId: newId(),
+    termCounts: "yes",
+  };
+  const reported = new Model(values);
+  await reported.validate();
+  assert.equal(reported.status, "reported");
+  assert.equal(reported.decision.outcome, undefined);
+  await decided(suspension).validate();
+  for (const field of ["minimumTermsOut", "termId", "termCounts"]) {
+    await assert.rejects(
+      decided({ ...suspension, [field]: undefined }).validate(),
+      new RegExp(field),
+    );
+  }
+  await assert.rejects(decided({ ...suspension, minimumTermsOut: 0 }).validate(), /minimumTermsOut/);
+  // The other outcomes have no waiting time.
+  for (const outcome of ["no_violation", "warning", "expelled"]) {
+    await decided({ outcome }).validate();
+  }
+  await assert.rejects(new Model({ ...values, studentId: undefined }).validate(), /studentId/);
+});
+
+test("an appeal keeps the decision it replaced, and staff notes stay hidden", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const appealed = new Model({
+    tenantId: newId(),
+    studentId: newId(),
+    category: "cheating",
+    decision: { outcome: "warning" },
+    appeal: {
+      outcome: "changed",
+      previousDecision: { outcome: "suspended", minimumTermsOut: 4 },
+    },
+  });
+  await appealed.validate();
+  assert.equal(appealed.decision.outcome, "warning");
+  assert.equal(appealed.appeal.previousDecision.minimumTermsOut, 4);
+  assert.equal(Model.schema.path("internalNote").options.select, false);
+});
+
+test("a student returns from a disciplinary suspension by naming the case", async () => {
+  const Model = models.ReadmissionRequestModel;
+  const values = {
+    tenantId: newId(),
+    studentId: newId(),
+    enrollmentId: newId(),
+    basis: "disciplinary",
+    disciplinaryCaseId: newId(),
+    returnTermId: newId(),
+  };
+  // No standing: this suspension is not about grades.
+  await new Model(values).validate();
+  await assert.rejects(
+    new Model({ ...values, disciplinaryCaseId: undefined }).validate(),
+    /disciplinaryCaseId/,
+  );
+  // One case can suspend several programs; each one is reopened once.
+  assert.ok(
+    hasIndex(
+      Model,
+      { tenantId: 1, disciplinaryCaseId: 1, enrollmentId: 1 },
+      (options) => options.unique && options.partialFilterExpression.status === "approved",
+    ),
+  );
+});
+
+test("a hold can name the disciplinary case that caused it", () => {
+  assert.ok(
+    models.StudentHoldModel.schema
+      .path("source")
+      .schema.path("subjectType")
+      .enumValues.includes("DisciplinaryCaseModel"),
+  );
+});
+
+test("readmission has its own model and is no longer a general service request", () => {
+  assert.ok(
+    !models.StudentServiceRequestModel.schema
+      .path("serviceType")
+      .enumValues.includes("readmission"),
+  );
 });
 
 test("graduation keeps audit, clearances and conferral apart", async () => {

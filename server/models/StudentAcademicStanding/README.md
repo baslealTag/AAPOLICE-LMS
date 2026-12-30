@@ -96,7 +96,7 @@ The official standing. Empty until confirmed.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `outcome` | `good_standing` \| `warning` \| `probation` \| `suspended` \| `dismissed` |  |  | Standing decided. |
-| `returnTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | First term a suspended student may register again. |
+| `minimumTermsOut` | number, 1 or more | for `suspended` |  | Regular terms the student must stay out. Copied from the policy's `readmissionRules`. The term of return is chosen later, in a [ReadmissionRequest](../ReadmissionRequest/README.md). |
 | `decidedAt` | date |  |  | When. |
 | `decidedBy` | id of [UserModel](../User/README.md) |  |  | Who. |
 | `note` | Amharic + English text |  |  | Explanation. |
@@ -146,7 +146,6 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `curriculumVersionId` | [CurriculumVersionModel](../CurriculumVersion/README.md) |
 | `courseResultIds[]` | [CourseResultModel](../CourseResult/README.md) |
 | `creditRecognitionIds[]` | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) |
-| `decision.returnTermId` | [AcademicTermModel](../AcademicTerm/README.md) |
 | `decision.decidedBy` | [UserModel](../User/README.md) |
 | `workflowDefinitionId` | [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |
 | `workflowInstanceId` | [WorkflowInstanceModel](../WorkflowInstance/README.md) |
@@ -162,6 +161,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | --- | --- |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `transcript.terms[].academicStandingId` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `previousStandingId` |
+| [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `standingId` |
 
 ## Rules the schema does not enforce
 
@@ -171,6 +171,8 @@ MongoDB will accept records that break these rules, so controllers and services 
 - Check the policy's `standingRules` by priority. If none matches, save `undetermined`.
 - Repeated courses follow the policy's `gpaRules.repeatHandling`.
 - Confirming `suspended` or `dismissed` must also change the status of StudentProgramEnrollment.
+- A suspended student registers again only after an approved ReadmissionRequest.
+- When a corrected grade leads to a new version that no longer says `suspended` or `dismissed`, set the enrollment back and cancel an open ReadmissionRequest. No readmission is needed.
 
 ## See also
 
