@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { monthStart } = require("../../utils/monthStart");
 
 // A student's choice between university meals and a monthly cash allowance.
+// A student who takes the cash is called a nonCafe student.
 // The newest approved choice that has started is in force, so a month can
 // never have both.
 const studentServiceChoiceSchema = new mongoose.Schema(
@@ -24,12 +25,12 @@ const studentServiceChoiceSchema = new mongoose.Schema(
     service: { type: String, enum: ["meal"], default: "meal" },
     choice: {
       type: String,
-      enum: ["in_kind", "cash_allowance", "not_used"],
+      enum: ["in_kind", "nonCafe", "not_used"],
       required: true,
     },
     // First day of a month, UTC.
     effectiveFrom: { type: Date, required: true, validate: monthStart },
-    // cash_allowance only. Private; hidden from normal queries.
+    // nonCafe only. Private; hidden from normal queries.
     payoutAccount: {
       type: new mongoose.Schema(
         {

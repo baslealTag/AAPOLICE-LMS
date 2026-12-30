@@ -500,7 +500,7 @@ test("5. a month has cafeteria service or cash, never both", async () => {
       "/service-choices",
       {
         enrollmentId: who.enrollment._id,
-        choice: "cash_allowance",
+        choice: "nonCafe",
         effectiveFrom,
         payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1000123" },
       },
@@ -582,7 +582,7 @@ test("5b. a policy may keep the meal cash out of the student's debt", async () =
     "/service-choices",
     {
       enrollmentId: who.enrollment._id,
-      choice: "cash_allowance",
+      choice: "nonCafe",
       effectiveFrom: "2025-09",
       payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1" },
     },
@@ -1500,11 +1500,22 @@ const twoPrograms = async (government = {}, normal = {}) => {
   await ok("POST", `/policies/${draft._id}/publish`, {}, { as: uni.as });
   const who = await addStudent(uni);
   await approveAgreement(uni.as, who.enrollment);
-  const changes = `/enrollments/${who.enrollment._id}/policy-changes`;
-  const askFor = (term, policyCode = "normal", as = uni.as) =>
-    call("POST", changes, { academicTermId: term._id, policyCode, reason: "Request" }, { as });
-  const act = (change, step, body) =>
-    call("POST", `${changes}/${change._id}/${step}`, body, { as: uni.as });
+  const changes = `/policy-changes?enrollmentId=${who.enrollment._id}`;
+  const askFor = (term, policyCode = "normal", as = uni.as, more = {}) =>
+    call(
+      "POST",
+      "/policy-changes",
+      {
+        enrollmentId: who.enrollment._id,
+        academicTermId: term._id,
+        policyCode,
+        reason: "Request",
+        ...more,
+      },
+      { as },
+    );
+  const act = (change, step, body, as = uni.as) =>
+    call("POST", `/policy-changes/${change._id}/${step}`, body, { as });
   const move = async (term, policyCode) => {
     const asked = await askFor(term, policyCode);
     assert.equal(asked.status, 201, JSON.stringify(asked));
@@ -1549,7 +1560,7 @@ test("cost sharing to normal payment starts with a new term, and the old debt st
   const account = await accountOf(who.enrollment);
   assert.equal(text(account.totals.balance), "1800.00");
   assert.equal(account.status, "accruing", "repaid after study, not at the change");
-  const [, change] = await ok("GET", changes, null, { as });
+  const [change] = await ok("GET", `${changes}&status=approved`, null, { as });
   assert.equal((await act(change, "cancel", { reason: "Late" })).code, "term_already_charged");
   await checkLedger(who.student._id);
 });
@@ -1624,7 +1635,7 @@ test("after a change: old meal cash stops and the old debt keeps its certificate
     "/service-choices",
     {
       enrollmentId: who.enrollment._id,
-      choice: "cash_allowance",
+      choice: "nonCafe",
       effectiveFrom: "2026-03",
       payoutAccount: { provider: "cbe", accountName: "Hana", accountNumber: "1000123" },
     },
@@ -1683,4 +1694,149 @@ test("a policy may ask for the old debt to be paid before the new program starts
   assert.equal(text((await invoicesOf(who, next)).own.totals.total), "10200.00");
   assert.equal(text((await accountOf(who.enrollment)).totals.balance), "0.00");
   await checkLedger(who.student._id);
+});
+
+test("a policy change is its own record and leaves the enrollment alone", async () => {
+  const { uni, who, askFor, move } = await twoPrograms();
+  const next = await addTerm(uni, 30, 100);
+  const before = await models.StudentProgramEnrollmentModel.findById(who.enrollment._id).lean();
+  const change = await move(next);
+  const after = await models.StudentProgramEnrollmentModel.findById(who.enrollment._id).lean();
+  assert.deepEqual(after, before);
+  assert.equal(change.studentId, String(who.student._id));
+  assert.equal(change.fromPolicyCode, "rules");
+  assert.equal(change.toPolicyCode, "normal");
+  assert.equal(change.exception, "no");
+  assert.equal(change.openDebt, "keep_as_debt");
+
+  // The office lists the open requests of all its students, and only its own.
+  const other = await addStudent(uni);
+  const asked = await askFor(next, "normal", uni.as, { enrollmentId: other.enrollment._id });
+  assert.equal(asked.status, 201, JSON.stringify(asked));
+  const open = await ok("GET", "/policy-changes?status=submitted", null, { as: uni.as });
+  assert.deepEqual(open.map((item) => item._id), [asked.data._id]);
+  const stranger = await twoPrograms();
+  assert.deepEqual(await ok("GET", "/policy-changes", null, { as: stranger.uni.as }), []);
+  assert.equal(
+    (await stranger.act(asked.data, "decision", { decision: "approved" })).status,
+    404,
+  );
+});
+
+test("the database keeps one open policy change for each enrollment", async () => {
+  const values = {
+    tenantId: newId(),
+    studentId: newId(),
+    enrollmentId: newId(),
+    toPolicyCode: "normal",
+    academicTermId: newId(),
+    effectiveFrom: inDays(30),
+    reason: "Request",
+  };
+  const Model = models.FinancialPolicyChangeRequestModel;
+  await Model.create(values);
+  await assert.rejects(Model.create(values), { code: 11000 });
+  await Model.create({ ...values, status: "approved" });
+  await assert.rejects(Model.create({ ...values, status: "approved" }), { code: 11000 });
+  await Model.create({ ...values, status: "rejected" });
+});
+
+test("the policy names the allowed programs and the last day to ask", async () => {
+  const listed = await twoPrograms({ changeRules: { allowedPolicyCodes: ["evening"] } });
+  assert.equal(
+    (await listed.askFor(await addTerm(listed.uni, 30, 100))).code,
+    "target_not_allowed",
+  );
+  const early = await twoPrograms({
+    changeRules: { allowedPolicyCodes: ["normal"], requestDaysBefore: 14 },
+  });
+  assert.equal((await early.askFor(await addTerm(early.uni, 10, 25))).code, "too_late");
+  // Asked for in time; the office may decide after the last day.
+  const next = await addTerm(early.uni, 30, 100);
+  const { data } = await early.askFor(next);
+  await models.AcademicTermModel.updateOne({ _id: next._id }, { startDate: inDays(5) });
+  await models.FinancialPolicyChangeRequestModel.updateOne(
+    { _id: data._id },
+    { requestedAt: inDays(-20) },
+  );
+  assert.equal((await early.act(data, "decision", { decision: "approved" })).status, 200);
+});
+
+test("an exception to the change rules needs a higher approver", async () => {
+  const rules = { allowedAt: "not_allowed", requestDaysBefore: 60, openDebt: "pay_first" };
+  const strict = await twoPrograms({ changeRules: rules });
+  const plea = { exception: "yes", openDebt: "keep_as_debt" };
+  const soon = await addTerm(strict.uni, 30, 100);
+  assert.equal(
+    (await strict.askFor(soon, "normal", strict.uni.as, plea)).code,
+    "exception_not_allowed",
+  );
+
+  const { uni, who, askFor, act } = await twoPrograms({
+    changeRules: { ...rules, exceptionAllowed: "yes" },
+  });
+  assert.equal((await confirm(uni.as, await register(uni, who, uni.terms[1]))).status, 200);
+  const next = await addTerm(uni, 30, 100);
+  // Never an exception by accident.
+  assert.equal((await askFor(next)).code, "change_not_allowed");
+  const asked = await askFor(next, "normal", uni.as, plea);
+  assert.equal(asked.status, 201, JSON.stringify(asked));
+  assert.equal(asked.data.exception, "yes");
+  assert.deepEqual(asked.data.brokenRules, [
+    "change_not_allowed",
+    "too_late",
+    "different_open_debt",
+  ]);
+
+  const officer = await addStaff(
+    uni.tenantId,
+    (await models.PermissionModel.find({ code_name: "manage_cost_sharing" })).map((p) => p._id),
+  );
+  const refused = await act(asked.data, "decision", { decision: "approved" }, officer);
+  assert.equal(refused.status, 403);
+  const approved = await act(asked.data, "decision", { decision: "approved" });
+  assert.equal(approved.status, 200, JSON.stringify(approved));
+  assert.equal(approved.data.openDebt, "keep_as_debt");
+  // The old debt does not block, although the policy says pay_first.
+  assert.equal((await confirm(uni.as, await register(uni, who, next))).status, 200);
+});
+
+test("an exception never moves a student inside a charged term", async () => {
+  const { uni, who, askFor } = await twoPrograms({ changeRules: { exceptionAllowed: "yes" } });
+  const running = await addTerm(uni, -40, 60);
+  assert.equal((await confirm(uni.as, await register(uni, who, running))).status, 200);
+  assert.equal(
+    (await askFor(running, "normal", uni.as, { exception: "yes" })).code,
+    "term_already_charged",
+  );
+});
+
+test("a request inside the rules is not an exception, but the policy may still want a higher approver", async () => {
+  const { uni, askFor, act } = await twoPrograms({ changeRules: { approval: "senior" } });
+  const { data } = await askFor(await addTerm(uni, 30, 100), "normal", uni.as, {
+    exception: "yes",
+  });
+  assert.equal(data.exception, "no");
+  const officer = await addStaff(
+    uni.tenantId,
+    (await models.PermissionModel.find({ code_name: "manage_cost_sharing" })).map((p) => p._id),
+  );
+  assert.equal((await act(data, "decision", { decision: "approved" }, officer)).status, 403);
+  assert.equal((await act(data, "decision", { decision: "approved" })).status, 200);
+});
+
+test("a later policy version cannot change an approved deal", async () => {
+  const { uni, who, move } = await twoPrograms({ changeRules: { openDebt: "keep_as_debt" } });
+  const { as } = uni;
+  assert.equal((await confirm(as, await register(uni, who, uni.terms[1]))).status, 200);
+  const next = await addTerm(uni, 30, 100);
+  await move(next);
+  const newer = await ok(
+    "POST",
+    "/policies",
+    { previousVersionId: uni.policy._id, changeRules: { openDebt: "pay_first" } },
+    { as },
+  );
+  await ok("POST", `/policies/${newer._id}/publish`, {}, { as });
+  assert.equal((await confirm(as, await register(uni, who, next))).status, 200);
 });

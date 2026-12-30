@@ -100,6 +100,7 @@ module.exports = {
   PaymentModel: require("./Payment/PaymentModel"),
   StudentAccountTransactionModel: require("./StudentAccountTransaction/StudentAccountTransactionModel"),
   FinancialPolicyVersionModel: require("./FinancialPolicyVersion/FinancialPolicyVersionModel"),
+  FinancialPolicyChangeRequestModel: require("./FinancialPolicyChangeRequest/FinancialPolicyChangeRequestModel"),
   StudentCostSharingAccountModel: require("./StudentCostSharingAccount/StudentCostSharingAccountModel"),
   StudentServiceChoiceModel: require("./StudentServiceChoice/StudentServiceChoiceModel"),
   StudentServiceCostModel: require("./StudentServiceCost/StudentServiceCostModel"),

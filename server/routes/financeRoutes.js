@@ -76,23 +76,14 @@ router.post(
 router.post("/sponsorships/:id/end", may("approve_sponsorships"), controller.endSponsorship);
 
 // Moving a student to another fee program, from a new term or year.
-router.get(
-  "/enrollments/:id/policy-changes",
-  may("view_finance"),
-  controller.listPolicyChanges,
-);
+router.post("/policy-changes", may("manage_cost_sharing"), controller.submitPolicyChange);
 router.post(
-  "/enrollments/:id/policy-changes",
-  may("manage_cost_sharing"),
-  controller.submitPolicyChange,
-);
-router.post(
-  "/enrollments/:id/policy-changes/:changeId/decision",
+  "/policy-changes/:id/decision",
   may("manage_cost_sharing"),
   controller.decidePolicyChange,
 );
 router.post(
-  "/enrollments/:id/policy-changes/:changeId/cancel",
+  "/policy-changes/:id/cancel",
   may("manage_cost_sharing"),
   controller.cancelPolicyChange,
 );

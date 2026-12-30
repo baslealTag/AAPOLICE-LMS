@@ -9,6 +9,10 @@ const LISTS = {
     "StudentAccountTransactionModel",
     ["studentId", "costSharingAccountId", "sponsorId"],
   ],
+  "policy-changes": [
+    "FinancialPolicyChangeRequestModel",
+    ["studentId", "enrollmentId", "academicTermId"],
+  ],
   "cost-sharing-accounts": ["StudentCostSharingAccountModel", ["studentId", "enrollmentId"]],
   "service-choices": ["StudentServiceChoiceModel", ["studentId", "enrollmentId"]],
   "service-costs": [

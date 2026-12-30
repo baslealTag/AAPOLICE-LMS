@@ -107,6 +107,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [TenantConnectionModel](../TenantConnection/README.md) | `requestedBy`, `approvedByTarget` |
 | [StudentTermRegistrationModel](../StudentTermRegistration/README.md) | `financialCheck.waivedBy` |
 | [FinancialPolicyVersionModel](../FinancialPolicyVersion/README.md) | `publishedBy` |
+| [FinancialPolicyChangeRequestModel](../FinancialPolicyChangeRequest/README.md) | `requestedBy`, `decidedBy` |
 | [StudentCostSharingAccountModel](../StudentCostSharingAccount/README.md) | `agreement.decidedBy` |
 | [StudentServiceChoiceModel](../StudentServiceChoice/README.md) | `decidedBy` |
 | [StudentServiceCostModel](../StudentServiceCost/README.md) | `postedBy` |
@@ -114,8 +115,6 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentAllowancePaymentModel](../StudentAllowancePayment/README.md) | `approvedBy` |
 | [CertificateDecisionModel](../CertificateDecision/README.md) | `decidedBy` |
 | [StudentSponsorshipModel](../StudentSponsorship/README.md) | `decidedBy` |
-| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].requestedBy` |
-| [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | `financialPolicyChanges[].decidedBy` |
 | [StudentSponsorshipModel](../StudentSponsorship/README.md) | `endedBy` |
 
 ## Rules the schema does not enforce

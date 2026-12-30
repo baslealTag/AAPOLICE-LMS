@@ -64,6 +64,7 @@ Amounts are text with at most two decimals, such as `"1500.00"`. `POST /payments
 | `GET /sponsors/:id/statement`, `/enrollments/:id/transcript-clearance` | `view_finance` |
 | `POST /payments/:id/reverse`, `/ledger/:id/reverse`, `/service-costs/:id/reverse` | `reverse_financial_records` |
 | `POST /cost-sharing-accounts`, `/:id/agreement-decision`, `/:id/end-study` | `manage_cost_sharing` |
+| `POST /policy-changes`, `/:id/decision`, `/:id/cancel` | `manage_cost_sharing`; to approve an exception also `approve_senior_policy_changes` |
 | `POST /cost-sharing-accounts/:id/entries` | `adjust_cost_sharing` |
 | `POST /service-choices`, `/service-choices/:id/decision`, `/service-costs/record-month` | `record_student_services` |
 | `POST /allowances/:id/approve`, `/pay`, `/fail`, `/cancel` | `approve_allowances` |

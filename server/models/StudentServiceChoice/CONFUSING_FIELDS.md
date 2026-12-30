@@ -13,3 +13,7 @@ A month is either cafeteria or cash, never both, so a choice cannot start in the
 ## 3. No choice at all
 
 The policy's `defaultMealChoice` applies.
+
+## 4. `nonCafe` and `not_used`
+
+A `nonCafe` student gets the monthly cash allowance instead of meals. A `not_used` student gets neither meals nor cash.
