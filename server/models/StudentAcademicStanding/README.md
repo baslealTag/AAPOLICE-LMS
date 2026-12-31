@@ -170,9 +170,9 @@ MongoDB will accept records that break these rules, so controllers and services 
 - Use only approved, current CourseResults.
 - Check the policy's `standingRules` by priority. If none matches, save `undetermined`.
 - Repeated courses follow the policy's `gpaRules.repeatHandling`.
-- Confirming `suspended` or `dismissed` must also change the status of StudentProgramEnrollment.
+- Confirming `suspended` or `dismissed` must also change the status of StudentProgramEnrollment and place an `academic` [StudentHold](../StudentHold/README.md) without an end date.
 - A suspended student registers again only after an approved ReadmissionRequest.
-- When a corrected grade leads to a new version that no longer says `suspended` or `dismissed`, set the enrollment back and cancel an open ReadmissionRequest. No readmission is needed.
+- When a corrected grade leads to a new version that no longer says `suspended` or `dismissed`, set the enrollment back, release the hold and cancel an open ReadmissionRequest. No readmission is needed.
 
 ## See also
 

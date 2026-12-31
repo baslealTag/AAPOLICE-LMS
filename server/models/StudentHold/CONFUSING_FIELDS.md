@@ -22,6 +22,6 @@ Look for holds with this `enrollmentId` **or** with none.
 
 `subjectType` holds the model's name, so `populate("source.subjectId")` finds the right collection.
 
-## 6. A disciplinary hold has no end date
+## 6. A hold for a suspension has no end date
 
-After a two-year suspension the student does not get in by waiting. The hold ends when their [ReadmissionRequest](../ReadmissionRequest/README.md) is approved, so leave `effectiveUntil` empty.
+After a suspension, for grades or for misconduct, the student does not get in by waiting. The hold ends when their [ReadmissionRequest](../ReadmissionRequest/README.md) is approved, so leave `effectiveUntil` empty.
