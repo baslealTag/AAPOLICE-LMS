@@ -133,7 +133,7 @@ MongoDB will accept records that break these rules, so controllers and services 
 - For `disciplinary`, count from `decision.termId` and `decision.termCounts` in the case. Returning earlier is refused and cannot be an exception; only the committee can shorten its own decision.
 - For `suspension`, the other `readmissionRules` of the student's own policy version. `maximumReadmissions` counts only returns with this basis. A request that breaks one is refused, or is an exception when the policy allows exceptions.
 - Look for a CourseOffering of each course in the return term. With `none_offered`, warn the office and suggest the next term with the same `regularTermNumber` as the failed one. An approval then needs a `decision.note`.
-- For `disciplinary`, approving also releases the hold of the case.
+- For `suspension` and `disciplinary`, approving also releases the hold of the standing or the case.
 - Approving also sets StudentProgramEnrollment to `active`, in the same transaction. A second suspension that is not answered yet keeps the enrollment `suspended`. Cancelling an approved request sets everything back.
 - After a long absence, confirm which curriculum the student continues with.
 - Registration refuses every term before `returnTermId`.

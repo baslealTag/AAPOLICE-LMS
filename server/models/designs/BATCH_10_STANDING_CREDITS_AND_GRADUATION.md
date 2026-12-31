@@ -42,12 +42,13 @@ Field meanings are in the schema comments and in each model's `README.md` and
 - A requirement can be recognized once, and not when the course was already passed.
 - Confirming `suspended` or `dismissed` must also update StudentProgramEnrollment `status`.
 - For `suspended`, copy `readmissionRules.minimumTermsOut` to the decision.
+- An academic `suspended` or `dismissed` also places an `academic` hold without an end date, with the standing as its `source`.
 - Refuse registration of a suspended student until a ReadmissionRequest is approved, and then for every term before its `returnTermId`.
 - A disciplinary `suspended` or `expelled` places the hold and updates every open StudentProgramEnrollment, in the same transaction.
 - Refuse any readmission of an expelled or academically dismissed student, also one asked for as a `withdrawal`.
-- Registration checks StudentProgramEnrollment `status` as well as holds. The finance check in `services/Finance/registration.js` looks only at holds and money, and an academic suspension places no hold.
+- Registration checks StudentProgramEnrollment `status` as well as holds. The finance check in `services/Finance/registration.js` looks only at holds and money.
 - A student suspended during a term also has the term and course registrations withdrawn and the housing allocation ended. Otherwise meals and allowances go on.
-- Approving a readmission sets StudentProgramEnrollment to `active` and releases the hold of a disciplinary case, in the same transaction.
+- Approving a readmission sets StudentProgramEnrollment to `active` and releases the hold of the suspension, in the same transaction.
 - When none of the courses to repeat is given in the return term, warn and suggest the next term with the same `regularTermNumber`. The office may still approve with a note.
 - Revoking a credit recognition needs a new standing version for its effective term and every later term.
 - Run the audit and the hold check again just before conferral.
