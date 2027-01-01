@@ -26,7 +26,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `studentIdentifierId` | id of [StudentIdentifierModel](../StudentIdentifier/README.md) |  |  | Student number used for this program. |
 | `enrollmentGroupId` | id of [StudentEnrollmentGroupModel](../StudentEnrollmentGroup/README.md) |  |  | Link to related enrollments, such as a dual degree. Usually empty. |
-| `enrollmentNumber` | text |  |  | Number of this admission. |
+| `enrollmentNumber` | text |  |  | Number of this admission. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `programId` | id of [ProgramModel](../Program/README.md) |  |  | Program the student was **admitted** to. |
 | `curriculumVersionId` | id of [CurriculumVersionModel](../CurriculumVersion/README.md) |  |  | Curriculum at admission. |
 | `academicPolicyVersionId` | id of [AcademicPolicyVersionModel](../AcademicPolicyVersion/README.md) |  |  | Academic rules at admission. |

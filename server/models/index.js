@@ -114,4 +114,7 @@ module.exports = {
   HousingApplicationModel: require("./HousingApplication/HousingApplicationModel"),
   HousingAllocationModel: require("./HousingAllocation/HousingAllocationModel"),
   StudentServiceRequestModel: require("./StudentServiceRequest/StudentServiceRequestModel"),
+  // How record numbers look, and the last one used.
+  RecordNumberFormatModel: require("./RecordNumberFormat/RecordNumberFormatModel"),
+  RecordNumberCounterModel: require("./RecordNumberCounter/RecordNumberCounterModel"),
 };

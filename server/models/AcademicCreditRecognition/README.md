@@ -25,7 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `requestNumber` | text |  |  | Number people use. Given by the system. |
+| `requestNumber` | text |  |  | Number people use. Given by the system. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | Program that **receives** the credits. |
 | `curriculumVersionId` | id of [CurriculumVersionModel](../CurriculumVersion/README.md) |  |  | That program's curriculum. |

@@ -26,7 +26,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) |  |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `documentNumber` | text |  |  | Number printed on the document. |
+| `documentNumber` | text |  |  | Number printed on the document. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `letterHeaderFooterVersionId` | id of [LetterHeaderFooterVersionModel](../LetterHeaderFooterVersion/README.md) |  |  | Letterhead used. |
 | `documentType` | text (lowercased) |  |  | Kind of document, such as `registration_slip`, `semester_transcript` or `cumulative_transcript`. Free text, stored in lowercase. |
 | `copyType` | `official` \| `student_copy` |  | `official` | `official`, or `student_copy` for the student's own use. |

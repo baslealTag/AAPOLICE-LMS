@@ -37,7 +37,7 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
     );
 
 test("batches 9-13 register 19 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 112);
+  assert.equal(Object.keys(models).length, 114);
   const modelNames = [
     ...batchModels,
     "IssuedDocumentModel",
@@ -392,6 +392,75 @@ test("an appeal keeps the decision it replaced, and staff notes stay hidden", as
   assert.equal(appealed.decision.outcome, "warning");
   assert.equal(appealed.appeal.previousDecision.minimumTermsOut, 4);
   assert.equal(Model.schema.path("internalNote").options.select, false);
+});
+
+test("a committee can order community service without suspending the student", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const values = { tenantId: newId(), studentId: newId(), category: "property_damage" };
+  const decided = (decision, rest) => new Model({ ...values, decision, ...rest });
+  const communityService = { task: name, hours: 40, dueAt: new Date("2027-01-30") };
+  await decided({ outcome: "community_service", communityService }).validate();
+  // It can also come on top of a suspension.
+  await decided({
+    outcome: "suspended",
+    minimumTermsOut: 1,
+    termId: newId(),
+    termCounts: "yes",
+    communityService,
+  }).validate();
+  await assert.rejects(decided({ outcome: "community_service" }).validate(), /communityService/);
+  for (const field of ["task", "hours", "dueAt"]) {
+    await assert.rejects(
+      decided({
+        outcome: "community_service",
+        communityService: { ...communityService, [field]: undefined },
+      }).validate(),
+      new RegExp(`communityService.${field}`),
+    );
+  }
+  await assert.rejects(
+    decided({
+      outcome: "community_service",
+      communityService: { ...communityService, hours: 0 },
+    }).validate(),
+    /hours/,
+  );
+});
+
+test("work done is kept apart from the decision, and unfinished work opens a linked case", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const values = { tenantId: newId(), studentId: newId(), category: "property_damage" };
+  assert.equal(new Model(values).communityServiceProgress, undefined);
+  const working = new Model({ ...values, communityServiceProgress: { hoursDone: 12 } });
+  await working.validate();
+  assert.equal(working.communityServiceProgress.status, "pending");
+  await assert.rejects(
+    new Model({ ...values, communityServiceProgress: { hoursDone: -1 } }).validate(),
+    /hoursDone/,
+  );
+  await new Model({
+    ...values,
+    category: "community_service_not_done",
+    previousCaseId: newId(),
+  }).validate();
+  await assert.rejects(
+    new Model({ ...values, category: "community_service_not_done" }).validate(),
+    /previousCaseId/,
+  );
+  // An appeal that replaces the work with a warning keeps the old order.
+  const changed = new Model({
+    ...values,
+    decision: { outcome: "warning" },
+    appeal: {
+      outcome: "changed",
+      previousDecision: {
+        outcome: "community_service",
+        communityService: { task: name, hours: 40, dueAt: new Date() },
+      },
+    },
+  });
+  await changed.validate();
+  assert.equal(changed.appeal.previousDecision.communityService.hours, 40);
 });
 
 test("a student returns from a disciplinary suspension by naming the case", async () => {

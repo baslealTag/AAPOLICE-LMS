@@ -28,6 +28,22 @@ The student asks to return with a [ReadmissionRequest](../ReadmissionRequest/REA
 
 Read only `decision`. `appeal.previousDecision` is history.
 
-## 6. `description` and `internalNote`
+## 6. Not every punishment is a suspension
+
+| Punishment | `outcome` | `minimumTermsOut` | `communityService` |
+| --- | --- | --- | --- |
+| Only a warning | `warning` | empty | empty |
+| 40 hours in the library | `community_service` | empty | filled |
+| One semester out | `suspended` | 1 | empty |
+| One semester out, and 40 hours of work | `suspended` | 1 | filled |
+| Out for good | `expelled` | empty | empty |
+
+`minimumTermsOut` is needed only for `suspended`. Do not put 0 or 1 there for a student who stays.
+
+## 7. `communityService` and `communityServiceProgress`
+
+The first is what the committee ordered: 40 hours. The second is what the student has done: 12 hours so far.
+
+## 8. `description` and `internalNote`
 
 The student reads `description`. Names of witnesses belong in `internalNote`, which must be asked for with `.select("+internalNote")`.
