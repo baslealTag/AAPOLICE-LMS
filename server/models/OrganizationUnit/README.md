@@ -90,7 +90,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [QuestionBankModel](../QuestionBank/README.md) | `ownerUnitId` |
 | [GradeReportSubmissionModel](../GradeReportSubmission/README.md) | `offeringUnitId` |
 | [StudentHoldModel](../StudentHold/README.md) | `responsibleUnitId` |
-| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `handlingUnitId` |
+| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `handlingUnitId`, `decision.communityService.supervisingUnitId`, `appeal.previousDecision.communityService.supervisingUnitId` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `clearances[].organizationUnitId` |
 | [TranscriptFormatVersionModel](../TranscriptFormatVersion/README.md) | `organizationUnitId` |
 | [FeeScheduleVersionModel](../FeeScheduleVersion/README.md) | `organizationUnitId` |

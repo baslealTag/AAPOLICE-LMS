@@ -37,7 +37,7 @@ const hasIndex = (model, expectedKeys, check = () => true) =>
     );
 
 test("batches 9-13 register 19 models with project conventions", () => {
-  assert.equal(Object.keys(models).length, 112);
+  assert.equal(Object.keys(models).length, 114);
   const modelNames = [
     ...batchModels,
     "IssuedDocumentModel",
@@ -394,6 +394,75 @@ test("an appeal keeps the decision it replaced, and staff notes stay hidden", as
   assert.equal(Model.schema.path("internalNote").options.select, false);
 });
 
+test("a committee can order community service without suspending the student", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const values = { tenantId: newId(), studentId: newId(), category: "property_damage" };
+  const decided = (decision, rest) => new Model({ ...values, decision, ...rest });
+  const communityService = { task: name, hours: 40, dueAt: new Date("2027-01-30") };
+  await decided({ outcome: "community_service", communityService }).validate();
+  // It can also come on top of a suspension.
+  await decided({
+    outcome: "suspended",
+    minimumTermsOut: 1,
+    termId: newId(),
+    termCounts: "yes",
+    communityService,
+  }).validate();
+  await assert.rejects(decided({ outcome: "community_service" }).validate(), /communityService/);
+  for (const field of ["task", "hours", "dueAt"]) {
+    await assert.rejects(
+      decided({
+        outcome: "community_service",
+        communityService: { ...communityService, [field]: undefined },
+      }).validate(),
+      new RegExp(`communityService.${field}`),
+    );
+  }
+  await assert.rejects(
+    decided({
+      outcome: "community_service",
+      communityService: { ...communityService, hours: 0 },
+    }).validate(),
+    /hours/,
+  );
+});
+
+test("work done is kept apart from the decision, and unfinished work opens a linked case", async () => {
+  const Model = models.DisciplinaryCaseModel;
+  const values = { tenantId: newId(), studentId: newId(), category: "property_damage" };
+  assert.equal(new Model(values).communityServiceProgress, undefined);
+  const working = new Model({ ...values, communityServiceProgress: { hoursDone: 12 } });
+  await working.validate();
+  assert.equal(working.communityServiceProgress.status, "pending");
+  await assert.rejects(
+    new Model({ ...values, communityServiceProgress: { hoursDone: -1 } }).validate(),
+    /hoursDone/,
+  );
+  await new Model({
+    ...values,
+    category: "community_service_not_done",
+    previousCaseId: newId(),
+  }).validate();
+  await assert.rejects(
+    new Model({ ...values, category: "community_service_not_done" }).validate(),
+    /previousCaseId/,
+  );
+  // An appeal that replaces the work with a warning keeps the old order.
+  const changed = new Model({
+    ...values,
+    decision: { outcome: "warning" },
+    appeal: {
+      outcome: "changed",
+      previousDecision: {
+        outcome: "community_service",
+        communityService: { task: name, hours: 40, dueAt: new Date() },
+      },
+    },
+  });
+  await changed.validate();
+  assert.equal(changed.appeal.previousDecision.communityService.hours, 40);
+});
+
 test("a student returns from a disciplinary suspension by naming the case", async () => {
   const Model = models.ReadmissionRequestModel;
   const values = {
@@ -472,6 +541,129 @@ test("transcripts extend IssuedDocument and keep every render", async () => {
       (options) => options.unique,
     ),
   );
+});
+
+// The paths a record is refused for, sorted.
+const refusedPaths = (Model, values) =>
+  Object.keys(
+    new Model({ tenantId: newId(), ...values }).validateSync()?.errors || {},
+  ).sort();
+
+test("a document request, even a draft, names its student, program, type and sender", () => {
+  const Model = models.DocumentIssuanceRequestModel;
+  const context = {
+    studentId: newId(),
+    enrollmentId: newId(),
+    documentType: "cumulative_transcript",
+    requestedBy: newId(),
+  };
+  assert.deepEqual(refusedPaths(Model, {}), Object.keys(context).sort());
+  assert.deepEqual(refusedPaths(Model, context), []);
+  for (const copies of [0, -1, 1.5]) {
+    assert.deepEqual(refusedPaths(Model, { ...context, copies }), ["copies"]);
+  }
+  // Only a certificate names the graduation it is for.
+  for (const documentType of ["temporary_certificate", "Degree_Certificate"]) {
+    assert.deepEqual(refusedPaths(Model, { ...context, documentType }), [
+      "graduationApplicationId",
+    ]);
+    assert.deepEqual(
+      refusedPaths(Model, {
+        ...context,
+        documentType,
+        graduationApplicationId: newId(),
+      }),
+      [],
+    );
+  }
+});
+
+test("a completed render has its file, hash, fingerprint and date", () => {
+  const Model = models.IssuedDocumentRenderModel;
+  const context = { issuedDocumentId: newId(), renderNumber: 1 };
+  assert.deepEqual(refusedPaths(Model, {}), ["issuedDocumentId", "renderNumber"]);
+  assert.deepEqual(refusedPaths(Model, { ...context, renderNumber: 0 }), [
+    "renderNumber",
+  ]);
+  for (const status of ["pending", "failed"]) {
+    assert.deepEqual(refusedPaths(Model, { ...context, status }), []);
+  }
+  assert.deepEqual(refusedPaths(Model, { ...context, status: "completed" }), [
+    "contentFingerprint",
+    "documentHash",
+    "filePath",
+    "renderedAt",
+  ]);
+});
+
+test("a render can be finished or retried, but never changed once completed", async (t) => {
+  const Model = models.IssuedDocumentRenderModel;
+  // No database: only the write itself is replaced, the hooks still run.
+  t.mock.method(Model.collection, "updateOne", async () => ({
+    matchedCount: 1,
+    modifiedCount: 1,
+  }));
+  t.mock.method(Model.collection, "findOne", async () => ({ _id: newId() }));
+  const stored = (values) =>
+    Model.hydrate({
+      _id: newId(),
+      __v: 0,
+      tenantId: newId(),
+      issuedDocumentId: newId(),
+      renderNumber: 1,
+      ...values,
+    });
+  const file = {
+    contentFingerprint: "f1c9",
+    filePath: "private/1.pdf",
+    documentHash: "aa01",
+    renderedAt: new Date(),
+  };
+  const refused = /cannot be changed or deleted/;
+
+  const render = stored({ status: "pending" });
+  await render.set({ status: "failed", lastError: "timeout" }).save();
+  await render.set({ status: "completed", ...file }).save();
+  await assert.rejects(render.set({ documentHash: "x" }).save(), refused);
+
+  const completed = stored({ status: "completed", ...file });
+  await assert.rejects(completed.set({ status: "pending" }).save(), refused);
+  await assert.rejects(completed.deleteOne(), refused);
+  // A record loaded without its status is not known to be open.
+  const partial = Model.hydrate({ _id: newId(), renderNumber: 1 }, { renderNumber: 1 });
+  await assert.rejects(partial.set({ renderNumber: 2 }).save(), refused);
+  await assert.rejects(Model.updateOne({}, { filePath: "x" }), refused);
+  await assert.rejects(Model.deleteMany({}), refused);
+});
+
+test("a transcript format has a code, a version chain and a printable layout", () => {
+  const errors = (values) =>
+    refusedPaths(models.TranscriptFormatVersionModel, {
+      code: "bsc_transcript",
+      name,
+      ...values,
+    });
+  assert.deepEqual(errors({}), []);
+  assert.deepEqual(errors({ code: undefined }), ["code"]);
+  assert.deepEqual(errors({ version: 2 }), ["previousVersionId"]);
+  assert.deepEqual(errors({ version: 2, previousVersionId: newId() }), []);
+  assert.deepEqual(errors({ previousVersionId: newId() }), ["previousVersionId"]);
+  assert.deepEqual(errors({ page: { bodyColumns: 2 } }), []);
+  for (const bodyColumns of [0, 1.5, 3]) {
+    assert.ok(errors({ page: { bodyColumns } }).includes("page.bodyColumns"));
+  }
+  assert.deepEqual(
+    errors({
+      columns: [{ label: name }],
+      signatureBlocks: [{ officialTitle: name }],
+    }),
+    ["columns.0.field", "columns.0.sequence", "signatureBlocks.0.sequence"],
+  );
+  const column = { field: "grade", label: name, sequence: 1 };
+  assert.deepEqual(errors({ columns: [{ ...column, widthPercent: 10 }] }), []);
+  assert.deepEqual(errors({ columns: [{ ...column, widthPercent: 101 }] }), [
+    "columns.0.widthPercent",
+  ]);
 });
 
 test("money is stored exactly as Decimal128", async () => {

@@ -25,7 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `applicationNumber` | text |  |  | Number people use. Given by the system. |
+| `applicationNumber` | text |  |  | Number people use. Given by the system. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The enrollment that ends with this award. |
 | `placementId` | id of [StudentProgramPlacementModel](../StudentProgramPlacement/README.md) |  |  | The student's last placement. |
@@ -189,6 +189,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `previousApplicationId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `certificate.graduationApplicationId` |
 | [CertificateDecisionModel](../CertificateDecision/README.md) | `graduationApplicationId` |
+| [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `graduationApplicationId` |
 
 ## Rules the schema does not enforce
 

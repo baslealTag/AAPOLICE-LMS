@@ -1,11 +1,40 @@
 const mongoose = require("mongoose");
-const { multilingualOptional } = require("../../utils/Language/multilingual");
+const {
+  multilingualOptional,
+  multilingualRequired,
+} = require("../../utils/Language/multilingual");
 
-const outcomes = ["no_violation", "warning", "suspended", "expelled"];
+const outcomes = [
+  "no_violation",
+  "warning",
+  "community_service",
+  "suspended",
+  "expelled",
+];
 
 function forSuspension() {
   return this.outcome === "suspended";
 }
+
+function forCommunityService() {
+  return this.outcome === "community_service";
+}
+
+// Work the student must do, as ordered. What was done is kept in
+// communityServiceProgress, so an appeal never mixes the two.
+const communityServiceSchema = new mongoose.Schema(
+  {
+    task: multilingualRequired, // Shown to the student.
+    hours: { type: Number, min: 1, required: true },
+    dueAt: { type: Date, required: true }, // Last day to finish.
+    // Office where the student works and that confirms the hours.
+    supervisingUnitId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "OrganizationUnitModel",
+    },
+  },
+  { _id: false },
+);
 
 // One accusation of misconduct against one student, from the report to the
 // final decision. It is separate from StudentAcademicStanding, which is about
@@ -36,9 +65,18 @@ const disciplinaryCaseSchema = new mongoose.Schema(
         "property_damage",
         "substance_abuse",
         "forgery",
+        "community_service_not_done",
         "other",
       ],
       required: true,
+    },
+    // The case whose community service was not done.
+    previousCaseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DisciplinaryCaseModel",
+      required() {
+        return this.category === "community_service_not_done";
+      },
     },
     description: multilingualOptional, // The accusation, shown to the student.
     internalNote: { type: String, trim: true, select: false }, // Staff only.
@@ -83,6 +121,7 @@ const disciplinaryCaseSchema = new mongoose.Schema(
     decision: {
       type: new mongoose.Schema(
         {
+          // community_service = keeps studying and does the work.
           // suspended = may come back; expelled = may not.
           outcome: { type: String, enum: outcomes },
           // The next three are for suspended only.
@@ -101,6 +140,12 @@ const disciplinaryCaseSchema = new mongoose.Schema(
             type: String,
             enum: ["yes", "no"],
             required: forSuspension,
+          },
+          // Needed for community_service. May also be added to warning or
+          // suspended.
+          communityService: {
+            type: communityServiceSchema,
+            required: forCommunityService,
           },
           decidedAt: Date,
           decidedBy: {
@@ -138,6 +183,7 @@ const disciplinaryCaseSchema = new mongoose.Schema(
                   ref: "AcademicTermModel",
                 },
                 termCounts: { type: String, enum: ["yes", "no"] },
+                communityService: communityServiceSchema,
                 decidedAt: Date,
                 decidedBy: {
                   type: mongoose.Schema.Types.ObjectId,
@@ -153,7 +199,29 @@ const disciplinaryCaseSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
+    // Work done so far. Created when the decision orders community service.
+    communityServiceProgress: {
+      type: new mongoose.Schema(
+        {
+          // not_done = the last day passed. cancelled = an appeal removed it.
+          status: {
+            type: String,
+            enum: ["pending", "completed", "not_done", "cancelled"],
+            default: "pending",
+          },
+          hoursDone: { type: Number, min: 0, default: 0 },
+          confirmedAt: Date,
+          confirmedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "UserModel",
+          },
+          note: multilingualOptional,
+        },
+        { _id: false },
+      ),
+    },
     // closed = final: no appeal came in time, or the appeal was decided.
+    // Community service may still be going on.
     // cancelled = reported by mistake or taken back before a decision.
     status: {
       type: String,
@@ -190,6 +258,12 @@ disciplinaryCaseSchema.index(
 );
 disciplinaryCaseSchema.index({ tenantId: 1, studentId: 1, status: 1 });
 disciplinaryCaseSchema.index({ tenantId: 1, handlingUnitId: 1, status: 1 });
+// Work that is waiting or late.
+disciplinaryCaseSchema.index({
+  tenantId: 1,
+  "communityServiceProgress.status": 1,
+  "decision.communityService.dueAt": 1,
+});
 disciplinaryCaseSchema.index(
   { tenantId: 1, workflowInstanceId: 1 },
   {

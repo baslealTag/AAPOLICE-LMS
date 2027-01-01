@@ -27,7 +27,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `requestNumber` | text |  |  | Number people use. Given by the system. |
+| `requestNumber` | text |  |  | Number people use. Given by the system. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student. |
 | `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | yes |  | The program the student returns to. |
 | `basis` | `suspension` \| `disciplinary` \| `withdrawal` | yes |  | Why the student was away: grades, misconduct or by choice. |
@@ -127,7 +127,7 @@ No other model points to this one.
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - For `suspension`, the standing is `confirmed`, `current`, says `suspended` and belongs to the same enrollment.
-- For `disciplinary`, the case belongs to the student, its `decision` says `suspended`, and no appeal is waiting.
+- For `disciplinary`, the case belongs to the student, its `decision` says `suspended`, and no appeal is waiting. When it also ordered community service, show the office whether the work is `completed` before it decides.
 - Refuse a student with an `expelled` decision in force, or an enrollment whose current standing is `dismissed`, whatever the `basis`. Both have the enrollment status `withdrawn`, so a `withdrawal` request must check for them.
 - For `suspension`, the number of regular terms between the failed term and the return term is at least `decision.minimumTermsOut`. Fewer means `returns_too_early`.
 - For `disciplinary`, count from `decision.termId` and `decision.termCounts` in the case. Returning earlier is refused and cannot be an exception; only the committee can shorten its own decision.

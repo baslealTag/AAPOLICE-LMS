@@ -10,7 +10,7 @@ One version of a transcript's body layout: columns, grouping, GPA lines and sign
 ## Example
 
 ```js
-{ code: "bsc_transcript", version: 2, name: { en: "BSc transcript 2026", am: "የቢኤስሲ ትራንስክሪፕት 2026" },
+{ code: "bsc_transcript", version: 2, previousVersionId: bscTranscript1, name: { en: "BSc transcript 2026", am: "የቢኤስሲ ትራንስክሪፕት 2026" },
   documentTypes: ["cumulative_transcript"], appliesToAdmissionFrom: "2026-09-01", language: "bilingual",
   columns: [ { field: "course_code", label: { en: "Code", am: "ኮድ" }, sequence: 1, widthPercent: 15 },
              { field: "grade", label: { en: "Grade", am: "ውጤት" }, sequence: 2, widthPercent: 10 } ],
@@ -25,7 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `code` | text (lowercased) |  |  | Short name of the layout, the same for all its versions. Stored in lowercase. |
+| `code` | text (lowercased) | yes |  | Short name of the layout, the same for all its versions. Stored in lowercase. |
 | `version` | number |  | `1` | Version number, starting at 1. |
 | `name` | Amharic + English text | yes |  | Name. |
 | `description` | Amharic + English text |  |  | Notes. |
@@ -35,7 +35,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `academicLevelIds[]` | list of: id of [AcademicLevelModel](../AcademicLevel/README.md) |  |  | Only these levels. Empty means all. |
 | `cohortIds[]` | list of: id of [CohortModel](../Cohort/README.md) |  |  | Only these intakes. Empty means: use the admission dates. |
 | `appliesToAdmissionFrom` | date |  |  | For students admitted from this date. |
-| `appliesToAdmissionUntil` | date |  |  | For students admitted until this date. |
+| `appliesToAdmissionUntil` | date |  |  | Latest admission date it applies to. |
 | `language` | `en` \| `am` \| `bilingual` |  | `en` | Language of the document. |
 | `page` | object, see below |  |  | Paper settings. |
 | `columns[]` | list of objects, see below |  |  | Columns of the course table. |
@@ -43,7 +43,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `signatureBlocks[]` | list of objects, see below |  |  | Places for signatures. |
 | `footnote` | Amharic + English text |  |  | Text at the bottom. |
 | `renderer` | object, see below |  |  | Program part that draws it. |
-| `previousVersionId` | id of [TranscriptFormatVersionModel](../TranscriptFormatVersion/README.md) |  |  | The version before. |
+| `previousVersionId` | id of [TranscriptFormatVersionModel](../TranscriptFormatVersion/README.md) | sometimes |  | The version before. Required when `version` is above 1, and refused on version 1. |
 | `status` | `draft` \| `published` \| `retired` |  | `draft` | `draft`, `published` or `retired`. |
 | `publishedAt` | date |  |  | When it was published. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
@@ -56,7 +56,7 @@ Paper settings.
 | --- | --- | --- | --- | --- |
 | `size` | `a4` \| `a3` \| `letter` |  | `a4` | Paper size. |
 | `orientation` | `portrait` \| `landscape` |  | `portrait` | Upright or sideways. |
-| `bodyColumns` | number |  | `1` | 1 = terms below each other, 2 = side by side. |
+| `bodyColumns` | `1` \| `2` |  | `1` | 1 = terms below each other, 2 = side by side. |
 
 ### `columns[]`
 
@@ -64,10 +64,10 @@ Columns of the course table.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `field` | `course_code` \| `course_name` \| `credits` \| `score` \| `grade` \| `grade_point` \| `quality_points` \| `remark` |  |  | What it shows. `quality_points` = credits × grade point. |
+| `field` | `course_code` \| `course_name` \| `credits` \| `score` \| `grade` \| `grade_point` \| `quality_points` \| `remark` | yes |  | What it shows. `quality_points` = credits × grade point. `remark` = written by the renderer, such as a repeated attempt that does not count. |
 | `label` | Amharic + English text | yes |  | Heading. |
-| `sequence` | number |  |  | Printing order. |
-| `widthPercent` | number |  |  | Width, in percent. |
+| `sequence` | number | yes |  | Printing order, from 1. |
+| `widthPercent` | number |  |  | Width, in percent: 1 to 100. |
 
 ### `display`
 
@@ -92,7 +92,7 @@ Places for signatures.
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `officialTitle` | Amharic + English text | yes |  | Title under the line. |
-| `sequence` | number |  |  | Order. |
+| `sequence` | number | yes |  | Order, from 1. |
 
 ### `renderer`
 
@@ -146,6 +146,11 @@ The schema uses optimistic concurrency: if two people load the same record and b
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
 - Column widths should add up to 100. The schema does not check.
+- Each `field` and each `sequence` is used once in `columns`, and each `sequence` once in `signatureBlocks`.
+- `previousVersionId` must be the version just before, with the same `code`.
+- `appliesToAdmissionFrom` must not be after `appliesToAdmissionUntil`.
+- Refuse every edit of a `published` or `retired` version. Reprints read the layout from here, so an edit would change them.
+- An empty scope list matches everybody. A query for one document type must also accept an empty `documentTypes`.
 
 ## See also
 

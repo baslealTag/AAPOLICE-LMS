@@ -21,16 +21,16 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `issuedDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | The document. |
-| `renderNumber` | number |  |  | 1, 2, 3 … for this document. |
+| `issuedDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) | yes |  | The document. |
+| `renderNumber` | number | yes |  | 1, 2, 3 … for this document. |
 | `reason` | `initial` \| `reprint` \| `regeneration` |  | `initial` | `initial`, `reprint`, or `regeneration` when the file was lost or damaged. |
 | `issuanceRequestId` | id of [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) |  |  | Request for this copy. Empty for automatic documents. |
 | `letterHeaderFooterVersionId` | id of [LetterHeaderFooterVersionModel](../LetterHeaderFooterVersion/README.md) |  |  | Letterhead used. |
 | `transcriptFormatVersionId` | id of [TranscriptFormatVersionModel](../TranscriptFormatVersion/README.md) |  |  | Transcript layout used. |
 | `renderer` | object, see below |  |  | Program part that drew it. |
-| `contentFingerprint` | text |  |  | Fingerprint of the information. Must equal the document's. |
-| `filePath` | text |  |  | Path of the private PDF. |
-| `documentHash` | text |  |  | SHA-256 of exactly this file. |
+| `contentFingerprint` | text | sometimes |  | Fingerprint of the information. Must equal the document's. Required once `status` is `completed`. |
+| `filePath` | text | sometimes |  | Path of the private PDF. Required once `status` is `completed`. |
+| `documentHash` | text | sometimes |  | SHA-256 of exactly this file. Required once `status` is `completed`. |
 | `fileSizeBytes` | number |  |  | Size, in bytes. |
 | `pageCount` | number |  |  | Number of pages. |
 | `idempotencyKey` | text |  |  | Key that stops the same print from being made twice. |
@@ -38,7 +38,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | `lastAttemptAt` | date |  |  | Last try. |
 | `lastError` | text |  |  | What went wrong last time. |
 | `status` | `pending` \| `completed` \| `failed` |  | `pending` | `pending`, `completed` or `failed`. |
-| `renderedAt` | date |  |  | When it was finished. |
+| `renderedAt` | date | sometimes |  | When it was finished. Required once `status` is `completed`. |
 | `renderedBy` | id of [UserModel](../User/README.md) |  |  | Who asked for it. |
 | `createdBy` | id of [UserModel](../User/README.md) |  |  | The user account that created the record. |
 
@@ -54,6 +54,8 @@ Program part that drew it.
 ## Lifecycle
 
 `pending` → `completed`, or `failed` → tried again. When completed, copy the path and hash to the IssuedDocument and set its `currentRenderId`.
+
+A `completed` render cannot be changed or deleted through Mongoose. Until then, change it by loading it and calling `save()`; update and delete queries are always refused.
 
 ## Indexes and uniqueness
 
@@ -91,7 +93,9 @@ The schema uses optimistic concurrency: if two people load the same record and b
 
 MongoDB will accept records that break these rules, so controllers and services must check them.
 
-- Never delete or overwrite a completed render.
+- Never delete or overwrite a completed render in the collection directly, and never overwrite its file.
+- After finding a PDF by `documentHash`, read the IssuedDocument's `status` and report `superseded` or `revoked`. A real file can belong to a document that is no longer valid.
+- If two prints take the same `renderNumber`, the unique index refuses the second. Read the highest number again and retry.
 
 ## See also
 

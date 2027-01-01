@@ -95,7 +95,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [StudentHoldModel](../StudentHold/README.md) | `placedBy`, `waivers[].grantedBy`, `release.releasedBy` |
 | [AcademicCreditRecognitionModel](../AcademicCreditRecognition/README.md) | `approvedBy`, `revokedBy` |
 | [StudentAcademicStandingModel](../StudentAcademicStanding/README.md) | `decision.decidedBy` |
-| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `reportedBy`, `decision.decidedBy`, `appeal.decidedBy`, `appeal.previousDecision.decidedBy` |
+| [DisciplinaryCaseModel](../DisciplinaryCase/README.md) | `reportedBy`, `decision.decidedBy`, `appeal.decidedBy`, `appeal.previousDecision.decidedBy`, `communityServiceProgress.confirmedBy` |
 | [ReadmissionRequestModel](../ReadmissionRequest/README.md) | `decision.decidedBy`, `requestedBy` |
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `clearances[].clearedBy`, `decision.decidedBy`, `conferral.conferredBy` |
 | [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `requestedBy`, `delivery.deliveredBy`, `cancelledBy` |

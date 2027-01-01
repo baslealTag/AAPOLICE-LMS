@@ -25,7 +25,7 @@ A blank **Required** cell means the schema accepts the record without the field;
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
-| `requestNumber` | text |  |  | Number made by the system. May be empty while a draft. |
+| `requestNumber` | text |  |  | Number made by the system. May be empty while a draft. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
 | `exceptionType` | `application` \| `initial_registration` \| `term_registration` |  |  | What was missed. Must match the purpose of the missed window. |
 | `campaignId` | id of [RegistrationCampaignModel](../RegistrationCampaign/README.md) |  |  | The campaign. |
 | `campaignWindowId` | id (no `ref`) |  |  | The missed window, an item in the campaign's `windows[]`. |

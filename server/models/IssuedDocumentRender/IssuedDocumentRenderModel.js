@@ -1,7 +1,15 @@
 const mongoose = require("mongoose");
+const { appendOnly } = require("../../utils/appendOnly");
+const { wholeNumber } = require("../../utils/wholeNumber");
+
+// A finished PDF must be downloadable and verifiable.
+const isCompleted = function () {
+  return this.status === "completed";
+};
 
 // One generated PDF file of an issued document. A reprint adds a new render
 // and never overwrites an old one, so every PDF handed out can be verified.
+// A completed render cannot be changed or deleted.
 const issuedDocumentRenderSchema = new mongoose.Schema(
   {
     tenantId: {
@@ -12,8 +20,15 @@ const issuedDocumentRenderSchema = new mongoose.Schema(
     issuedDocumentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "IssuedDocumentModel",
+      required: true,
     },
-    renderNumber: Number, // 1, 2, ... per issued document.
+    // 1, 2, ... per issued document.
+    renderNumber: {
+      type: Number,
+      min: 1,
+      required: true,
+      validate: wholeNumber,
+    },
     reason: {
       type: String,
       enum: ["initial", "reprint", "regeneration"], // regeneration = file lost or damaged.
@@ -43,9 +58,10 @@ const issuedDocumentRenderSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
-    contentFingerprint: { type: String, trim: true }, // Must equal the issued document's fingerprint.
-    filePath: { type: String, trim: true }, // Private generated PDF path.
-    documentHash: { type: String, trim: true }, // SHA-256 of this exact PDF file.
+    // Must equal the issued document's fingerprint.
+    contentFingerprint: { type: String, trim: true, required: isCompleted },
+    filePath: { type: String, trim: true, required: isCompleted }, // Private generated PDF path.
+    documentHash: { type: String, trim: true, required: isCompleted }, // SHA-256 of this exact PDF file.
     fileSizeBytes: Number,
     pageCount: Number,
     idempotencyKey: { type: String, trim: true },
@@ -57,7 +73,7 @@ const issuedDocumentRenderSchema = new mongoose.Schema(
       enum: ["pending", "completed", "failed"],
       default: "pending",
     },
-    renderedAt: Date,
+    renderedAt: { type: Date, required: isCompleted },
     renderedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
@@ -74,7 +90,8 @@ issuedDocumentRenderSchema.index(
   { tenantId: 1, issuedDocumentId: 1, renderNumber: 1 },
   { unique: true },
 );
-// Finds which document an uploaded PDF belongs to.
+// Finds which document an uploaded PDF belongs to. Whether it is still valid is
+// IssuedDocument.status; "completed" here only means the file was made.
 issuedDocumentRenderSchema.index({ tenantId: 1, documentHash: 1 });
 issuedDocumentRenderSchema.index({ tenantId: 1, issuanceRequestId: 1 });
 issuedDocumentRenderSchema.index({ tenantId: 1, status: 1, createdAt: 1 });
@@ -85,6 +102,11 @@ issuedDocumentRenderSchema.index(
     partialFilterExpression: { idempotencyKey: { $type: "string" } },
   },
 );
+
+appendOnly(issuedDocumentRenderSchema, "A completed render", [
+  "pending",
+  "failed",
+]);
 
 const IssuedDocumentRenderModel = mongoose.model(
   "IssuedDocumentRenderModel",

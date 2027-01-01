@@ -3,9 +3,18 @@ const {
   multilingualRequired,
   multilingualOptional,
 } = require("../../utils/Language/multilingual");
+const { wholeNumber } = require("../../utils/wholeNumber");
+
+const sequence = {
+  type: Number,
+  min: 1,
+  required: true,
+  validate: wholeNumber,
+};
 
 // Versioned body layout of a transcript: columns, grouping and GPA display.
 // Header, footer and watermark images stay in LetterHeaderFooterVersionModel.
+// A published version is never edited; reprints draw from it again.
 const transcriptFormatVersionSchema = new mongoose.Schema(
   {
     tenantId: {
@@ -14,7 +23,7 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
       required: true,
     },
     // Stable family code; each revision has its own document ID and version.
-    code: { type: String, trim: true, lowercase: true },
+    code: { type: String, trim: true, lowercase: true, required: true },
     version: { type: Number, default: 1 },
     name: multilingualRequired,
     description: multilingualOptional,
@@ -43,7 +52,7 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
       default: [],
     }, // Optional explicit intake cohorts; otherwise use the admission-date range.
     appliesToAdmissionFrom: Date,
-    appliesToAdmissionUntil: Date,
+    appliesToAdmissionUntil: Date, // Inclusive, as on the letterhead.
     language: {
       type: String,
       enum: ["en", "am", "bilingual"],
@@ -58,7 +67,14 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
             enum: ["portrait", "landscape"],
             default: "portrait",
           },
-          bodyColumns: { type: Number, default: 1 }, // 2 = terms printed side by side.
+          // 2 = terms printed side by side.
+          bodyColumns: {
+            type: Number,
+            min: 1,
+            max: 2,
+            default: 1,
+            validate: wholeNumber,
+          },
         },
         { _id: false },
       ),
@@ -79,12 +95,13 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
                 "grade",
                 "grade_point",
                 "quality_points", // credits x grade point
-                "remark",
+                "remark", // Written by the renderer, such as a repeated attempt left out of the GPA.
               ],
+              required: true,
             },
             label: multilingualRequired,
-            sequence: Number,
-            widthPercent: Number,
+            sequence,
+            widthPercent: { type: Number, min: 1, max: 100 },
           },
           { _id: false },
         ),
@@ -132,7 +149,7 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
         new mongoose.Schema(
           {
             officialTitle: multilingualRequired, // Registrar, Dean.
-            sequence: Number,
+            sequence,
           },
           { _id: false },
         ),
@@ -151,9 +168,19 @@ const transcriptFormatVersionSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
+    // Version 1 has none; every later version names the one before it.
     previousVersionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "TranscriptFormatVersionModel",
+      required: function () {
+        return this.version > 1;
+      },
+      validate: {
+        validator: function (value) {
+          return value == null || !(this.version <= 1);
+        },
+        message: "Version 1 cannot have a previous version",
+      },
     },
     status: {
       type: String,
