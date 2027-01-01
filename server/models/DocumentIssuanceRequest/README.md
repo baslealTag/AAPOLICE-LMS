@@ -25,20 +25,21 @@ A blank **Required** cell means the schema accepts the record without the field;
 | --- | --- | --- | --- | --- |
 | `tenantId` | id of [OrganizationModel](../Organization/README.md) | yes |  | The organization (university) that owns this record. Controllers take it from the signed-in session, never from the request body, and filter every query by it. |
 | `requestNumber` | text |  |  | Number people use. Given by the system. Its look is set in [RecordNumberFormatModel](../RecordNumberFormat/README.md). |
-| `studentId` | id of [StudentModel](../Student/README.md) |  |  | The student the document is about. |
-| `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |  |  | The program. |
-| `documentType` | text (lowercased) |  |  | Kind of document, the same values as in IssuedDocument. |
+| `studentId` | id of [StudentModel](../Student/README.md) | yes |  | The student the document is about. |
+| `enrollmentId` | id of [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) | yes |  | The program. |
+| `documentType` | text (lowercased) | yes |  | Kind of document, the same values as in IssuedDocument. |
 | `academicTermId` | id of [AcademicTermModel](../AcademicTerm/README.md) |  |  | The term, for documents about one term. |
+| `graduationApplicationId` | id of [GraduationApplicationModel](../GraduationApplication/README.md) | sometimes |  | The graduation a certificate is for. Required when `documentType` is `temporary_certificate` or `degree_certificate`. |
 | `copyType` | `official` \| `student_copy` |  | `official` | `official` or `student_copy`. |
 | `language` | `en` \| `am` \| `bilingual` |  | `en` | Language wanted. |
-| `copies` | number |  | `1` | Number of paper copies. |
+| `copies` | number |  | `1` | Number of paper copies. A whole number, 1 or more. |
 | `purpose` | `employment` \| `further_study` \| `scholarship` \| `visa` \| `personal` \| `other` |  |  | What it is for. |
 | `purposeNote` | Amharic + English text |  |  | More detail. |
-| `requestedBy` | id of [UserModel](../User/README.md) |  |  | Person who asked. |
+| `requestedBy` | id of [UserModel](../User/README.md) | yes |  | Person who asked. |
 | `onBehalfOf` | `yes` \| `no` |  | `no` | `yes` when someone other than the student asks. A consent letter is then needed. |
 | `attachmentPaths[]` | list of: text |  |  | Paths of private files, such as a consent letter. |
 | `delivery` | object, see below |  |  | How the document reaches the receiver. |
-| `eligibility` | object, see below |  |  | Last check for holds and unapproved grades. |
+| `eligibility` | object, see below |  |  | Last check for holds, debts and unapproved grades. |
 | `invoiceId` | id of [StudentInvoiceModel](../StudentInvoice/README.md) |  |  | The fee. Empty when it is free. |
 | `workflowDefinitionId` | id of [WorkflowDefinitionModel](../WorkflowDefinition/README.md) |  |  | Approval route used. |
 | `workflowInstanceId` | id of [WorkflowInstanceModel](../WorkflowInstance/README.md) |  |  | The running approval. |
@@ -69,14 +70,14 @@ How the document reaches the receiver.
 
 ### `eligibility`
 
-Last check for holds and unapproved grades.
+Last check for holds, debts and unapproved grades.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `checkedAt` | date |  |  | When. |
 | `outcome` | `not_checked` \| `eligible` \| `blocked` |  | `not_checked` | Result. |
 | `blockingHoldIds[]` | list of: id of [StudentHoldModel](../StudentHold/README.md) |  |  | Holds that block it. |
-| `reasons[]` | list of: text |  |  | Other reasons. |
+| `reasons[]` | list of: text |  |  | Other reasons, as codes such as `cost_sharing_unsettled`. |
 
 ### `issuance`
 
@@ -88,7 +89,7 @@ Creating the document, a separate step after approval.
 | `attempts` | number |  | `0` | Number of tries. |
 | `lastAttemptAt` | date |  |  | Last try. |
 | `lastError` | text |  |  | What went wrong last time. |
-| `issuedDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | The document created. |
+| `issuedDocumentId` | id of [IssuedDocumentModel](../IssuedDocument/README.md) |  |  | The document created, or the current one when this request is a reprint. |
 | `issuedAt` | date |  |  | When. |
 
 ## Lifecycle
@@ -129,6 +130,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | `studentId` | [StudentModel](../Student/README.md) |
 | `enrollmentId` | [StudentProgramEnrollmentModel](../StudentProgramEnrollment/README.md) |
 | `academicTermId` | [AcademicTermModel](../AcademicTerm/README.md) |
+| `graduationApplicationId` | [GraduationApplicationModel](../GraduationApplication/README.md) |
 | `requestedBy` | [UserModel](../User/README.md) |
 | `delivery.deliveredBy` | [UserModel](../User/README.md) |
 | `eligibility.blockingHoldIds[]` | [StudentHoldModel](../StudentHold/README.md) |
@@ -152,6 +154,9 @@ MongoDB will accept records that break these rules, so controllers and services 
 
 - Check holds again just before issuing.
 - Release a document only when the fee is paid.
+- The student, enrollment and graduation belong together and to the same tenant.
+- Issue a certificate with `issueCertificate` and ask `checkTranscript` before a transcript, both in `services/Finance/certificates.js`. They apply the debt rules. Every certificate answer, with its balances and policy version, is kept in [CertificateDecisionModel](../CertificateDecision/README.md).
+- When nothing in the document changed, use the current IssuedDocument and add a render. Do not create a second document.
 
 ## See also
 

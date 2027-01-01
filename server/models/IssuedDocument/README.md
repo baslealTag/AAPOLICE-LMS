@@ -150,7 +150,7 @@ Transferred or exempted courses, printed separately.
 
 ### `signatories[]`
 
-People who signed, copied when issued.
+People who signed, copied when issued. On a transcript they are in the order of the format's `signatureBlocks`.
 
 | Field | Type / allowed values | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |

@@ -1,5 +1,12 @@
 const mongoose = require("mongoose");
 const { multilingualOptional } = require("../../utils/Language/multilingual");
+const { wholeNumber } = require("../../utils/wholeNumber");
+
+const isCertificate = function () {
+  return ["temporary_certificate", "degree_certificate"].includes(
+    this.documentType,
+  );
+};
 
 // A request for an official document such as a transcript, from asking to
 // delivery. The document itself is an IssuedDocument created after approval.
@@ -16,17 +23,26 @@ const documentIssuanceRequestSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentModel",
+      required: true,
     },
     enrollmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "StudentProgramEnrollmentModel",
+      required: true,
     },
     // Same values as IssuedDocument.documentType, such as cumulative_transcript.
-    documentType: { type: String, trim: true, lowercase: true },
+    documentType: { type: String, trim: true, lowercase: true, required: true },
     // Only for documents about one term, such as a semester transcript.
     academicTermId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AcademicTermModel",
+    },
+    // Certificates only. An integrated BSc+MSc enrollment has one graduation per
+    // award level, so the enrollment alone does not say which certificate.
+    graduationApplicationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "GraduationApplicationModel",
+      required: isCertificate,
     },
     copyType: {
       type: String,
@@ -38,7 +54,7 @@ const documentIssuanceRequestSchema = new mongoose.Schema(
       enum: ["en", "am", "bilingual"],
       default: "en",
     },
-    copies: { type: Number, default: 1 },
+    copies: { type: Number, min: 1, default: 1, validate: wholeNumber },
     purpose: {
       type: String,
       enum: [
@@ -54,6 +70,7 @@ const documentIssuanceRequestSchema = new mongoose.Schema(
     requestedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserModel",
+      required: true,
     },
     // "yes" when someone else asks for the student; consent is then required.
     onBehalfOf: { type: String, enum: ["yes", "no"], default: "no" },
@@ -86,7 +103,7 @@ const documentIssuanceRequestSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
-    // Last check for holds and unapproved grades. Checked again at issuance.
+    // Last check for holds, debts and unapproved grades. Checked again at issuance.
     eligibility: {
       type: new mongoose.Schema(
         {
@@ -132,6 +149,8 @@ const documentIssuanceRequestSchema = new mongoose.Schema(
           attempts: { type: Number, default: 0 },
           lastAttemptAt: Date,
           lastError: { type: String, trim: true },
+          // New, or the current document when nothing changed: then only another
+          // IssuedDocumentRender is made.
           issuedDocumentId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "IssuedDocumentModel",

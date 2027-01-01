@@ -12,11 +12,11 @@ LetterHeaderFooterVersion holds the top, bottom and watermark. This model descri
 
 ## 3. `repeatedCourses` does not change the GPA
 
-It only decides what is printed. The GPA follows the academic policy.
+It only decides what is printed. The GPA follows the academic policy. With `all_attempts`, add a `remark` column: there the renderer marks attempts whose `countsTowardGpa` is `no`.
 
 ## 4. `signatureBlocks` are empty places
 
-Who really signs is saved in `IssuedDocument.signatories`.
+Who really signs is saved in `IssuedDocument.signatories`, in the order of the blocks: the first signatory goes in the first block. Titles are not compared, because their wording can differ.
 
 ## 5. `renderer` needs a developer
 

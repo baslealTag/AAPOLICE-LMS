@@ -17,3 +17,11 @@ Reprint: somebody wanted another copy. Regeneration: the stored file was lost or
 ## 4. `pending` and `failed`
 
 Nothing can be downloaded yet. `failed` can be tried again.
+
+## 5. `completed` does not mean "valid"
+
+It only says the file was made. Whether the document still counts is `IssuedDocument.status`: a PDF of a revoked certificate is still a `completed` render.
+
+## 6. Where is the layout of a certificate?
+
+Certificates have no format model. `renderer.code` and `renderer.version` say which program part drew them. `copyType` and the QR data belong to the document, so read them there.

@@ -189,6 +189,7 @@ The schema uses optimistic concurrency: if two people load the same record and b
 | [GraduationApplicationModel](../GraduationApplication/README.md) | `previousApplicationId` |
 | [IssuedDocumentModel](../IssuedDocument/README.md) | `certificate.graduationApplicationId` |
 | [CertificateDecisionModel](../CertificateDecision/README.md) | `graduationApplicationId` |
+| [DocumentIssuanceRequestModel](../DocumentIssuanceRequest/README.md) | `graduationApplicationId` |
 
 ## Rules the schema does not enforce
 

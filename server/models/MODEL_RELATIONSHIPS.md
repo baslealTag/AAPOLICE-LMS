@@ -742,6 +742,7 @@ To keep the tables short, three fields that most models share are not listed:
 | [DocumentIssuanceRequestModel](DocumentIssuanceRequest/README.md) | `studentId` | [StudentModel](Student/README.md) |
 |  | `enrollmentId` | [StudentProgramEnrollmentModel](StudentProgramEnrollment/README.md) |
 |  | `academicTermId` | [AcademicTermModel](AcademicTerm/README.md) |
+|  | `graduationApplicationId` | [GraduationApplicationModel](GraduationApplication/README.md) |
 |  | `requestedBy` | [UserModel](User/README.md) |
 |  | `delivery.deliveredBy` | [UserModel](User/README.md) |
 |  | `eligibility.blockingHoldIds[]` | [StudentHoldModel](StudentHold/README.md) |
@@ -970,7 +971,7 @@ Useful before you change or delete something.
 | [StudentAcademicStandingModel](StudentAcademicStanding/README.md) | IssuedDocument (`transcript.terms[].academicStandingId`); StudentHold (`source.subjectId`); StudentAcademicStanding (`previousStandingId`); ReadmissionRequest (`standingId`) |
 | [DisciplinaryCaseModel](DisciplinaryCase/README.md) | StudentHold (`source.subjectId`); ReadmissionRequest (`disciplinaryCaseId`); DisciplinaryCase (`previousCaseId`) |
 | [AcademicCreditRecognitionModel](AcademicCreditRecognition/README.md) | IssuedDocument (`transcript.recognizedCredits[].creditRecognitionId`); AcademicCreditRecognition (`previousRecognitionId`); StudentAcademicStanding (`creditRecognitionIds[]`); GraduationApplication (`audit.requirements[].creditRecognitionId`) |
-| [GraduationApplicationModel](GraduationApplication/README.md) | IssuedDocument (`transcript.graduationApplicationId`, `certificate.graduationApplicationId`); GraduationApplication (`previousApplicationId`); StudentInvoice (`source.subjectId`); CertificateDecision (`graduationApplicationId`) |
+| [GraduationApplicationModel](GraduationApplication/README.md) | IssuedDocument (`transcript.graduationApplicationId`, `certificate.graduationApplicationId`); GraduationApplication (`previousApplicationId`); StudentInvoice (`source.subjectId`); CertificateDecision (`graduationApplicationId`); DocumentIssuanceRequest (`graduationApplicationId`) |
 | [StudentHoldModel](StudentHold/README.md) | GraduationApplication (`clearances[].holdId`); DocumentIssuanceRequest (`eligibility.blockingHoldIds[]`) |
 | [IssuedDocumentModel](IssuedDocument/README.md) | DocumentRevocation (`documentId`); IssuedDocument (`replacesId`); StudentTermRegistration (`currentSlipDocumentId`); GradeChangeRequest (`application.affectedDocumentIds[]`); GraduationApplication (`conferral.certificateDocumentId`, `conferral.temporaryCertificateDocumentId`); DocumentIssuanceRequest (`issuance.issuedDocumentId`); IssuedDocumentRender (`issuedDocumentId`); Payment (`receiptDocumentId`); CertificateDecision (`issuedDocumentId`) |
 | [TranscriptFormatVersionModel](TranscriptFormatVersion/README.md) | IssuedDocument (`transcriptFormatVersionId`); TranscriptFormatVersion (`previousVersionId`); IssuedDocumentRender (`transcriptFormatVersionId`) |
